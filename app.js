@@ -148,6 +148,9 @@ const DataRepository = {
     }
     const savedSettings = await this.get('settings', null);
     if (savedSettings) AppState.settings = { ...AppState.settings, ...savedSettings };
+    if (typeof window !== 'undefined' && window.location.hostname.endsWith('vercel.app') && !String(AppState.settings.apiBaseUrl || '').trim()) {
+      AppState.settings.apiBaseUrl = 'https://twodgame-epcz.onrender.com';
+    }
     // Normalize teamId consistently across stored teams and allocations
     AppState.teams = (AppState.teams || []).map(t => {
       const id = Utils.normalizeTeamNumber(t.teamId || t.teamNumber);
