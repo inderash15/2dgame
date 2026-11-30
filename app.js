@@ -2348,8 +2348,44 @@ const App = {
 
     LibraryModule.refreshFilters();
     if (AuthModule.isAuthenticated()) AdminUI.renderOverview();
+  },
+  initCoordinatorPasses() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('.coord-pass-card').forEach(card => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const rx = (((y / rect.height) - 0.5) * -8).toFixed(2);
+        const ry = (((x / rect.width) - 0.5) * 8).toFixed(2);
+        card.style.setProperty('--mx', `${((x / rect.width) * 100).toFixed(1)}%`);
+        card.style.setProperty('--my', `${((y / rect.height) * 100).toFixed(1)}%`);
+        card.style.setProperty('--rx', `${rx}deg`);
+        card.style.setProperty('--ry', `${ry}deg`);
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.setProperty('--rx', '0deg');
+        card.style.setProperty('--ry', '0deg');
+      });
+    });
+  },
+  copyCoordinatorPhone(btn) {
+    const phone = btn?.dataset?.phone || '';
+    if (!phone) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(phone).catch(() => {});
+    }
+    btn.classList.add('copied');
+    btn.innerHTML = '<i data-lucide="check" width="13"></i>';
+    if (window.lucide) lucide.createIcons();
+    Utils.toast(`Copied ${phone}`, 'success');
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = '<i data-lucide="copy" width="13"></i>';
+      if (window.lucide) lucide.createIcons();
+    }, 1600);
   }
 };
 
-window.addEventListener('DOMContentLoaded', () => App.init());
+window.addEventListener('DOMContentLoaded', () => { App.init(); App.initCoordinatorPasses(); });
   
