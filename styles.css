@@ -558,145 +558,159 @@ html.dark .alert-warn { background: var(--gold-tint); color: var(--amber-primary
 }
 
 /* ==========================================================================
-   EVENT COORDINATORS — POLAROID CONTACT CARDS
+   EVENT COORDINATORS — MODERN SAAS CONTACT CARDS
    ========================================================================== */
 .coordinators-band {
-  margin-top: 1.85rem;
-  padding: 1.5rem 1.25rem 1.75rem;
+  margin-top: 1.75rem;
+  padding: 1.35rem;
   border-radius: var(--radius-lg);
-  background: radial-gradient(circle at 50% 45%, rgba(201, 164, 90, 0.08), transparent 70%),
-              var(--bg-surface);
+  background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
-  text-align: center;
 }
-html.dark .coordinators-band {
-  background: radial-gradient(circle at 50% 45%, rgba(201, 164, 90, 0.12), transparent 72%),
-              rgba(255, 255, 255, 0.03);
-  border-color: rgba(255, 255, 255, 0.1);
+.coordinators-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 .coordinators-eyebrow {
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--gold-deep);
-  margin-bottom: 0.25rem;
 }
 html.dark .coordinators-eyebrow { color: var(--amber-primary); }
 .coordinators-heading {
-  font-size: 1.35rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
-  margin-bottom: 1.35rem;
 }
-.polaroid-deck {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 1.15rem;
-  padding: 0.5rem 0.25rem 0.75rem;
+.coord-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.95rem;
 }
-.polaroid-card {
-  width: 158px;
-  background: #FFFFFF;
-  color: #1F2024;
-  border-radius: 6px;
-  padding: 0.65rem 0.65rem 0.85rem;
-  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+.coord-saas-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 1.05rem;
+  box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
-  position: relative;
-  transform: rotate(var(--tilt, 0deg)) translateY(var(--offset, 0px));
+  justify-content: space-between;
+  gap: 0.85rem;
+  transition: var(--transition);
 }
-html.dark .polaroid-card {
-  background: #FCFBF8;
-  box-shadow: 0 16px 34px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+.coord-saas-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-glow);
+  box-shadow: 0 14px 28px -12px rgba(0, 0, 0, 0.18);
 }
-.polaroid-card:nth-child(1) { --tilt: -4deg; --offset: 4px; }
-.polaroid-card:nth-child(2) { --tilt: 3deg; --offset: 14px; }
-.polaroid-card:nth-child(3) { --tilt: -1.5deg; --offset: -2px; }
-.polaroid-card:nth-child(4) { --tilt: 3.5deg; --offset: 12px; }
-.polaroid-card:nth-child(5) { --tilt: -3deg; --offset: 2px; }
-
-.polaroid-card:hover {
-  transform: rotate(0deg) translateY(-8px) scale(1.04);
-  box-shadow: 0 22px 38px -12px rgba(0, 0, 0, 0.32), 0 0 0 2px var(--gold-primary);
-  z-index: 5;
-}
-.polaroid-photo {
-  width: 100%;
-  aspect-ratio: 1 / 0.92;
-  border-radius: 4px;
+.coord-saas-top {
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin-bottom: 0.6rem;
-  position: relative;
-  overflow: hidden;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
-.polaroid-photo.tone-1 { background: linear-gradient(135deg, #FDE68A 0%, #FCA5A5 100%); }
-.polaroid-photo.tone-2 { background: linear-gradient(135deg, #BFDBFE 0%, #C4B5FD 100%); }
-.polaroid-photo.tone-3 { background: linear-gradient(135deg, #A7F3D0 0%, #67E8F9 100%); }
-.polaroid-photo.tone-4 { background: linear-gradient(135deg, #DDD6FE 0%, #FBCFE8 100%); }
-.polaroid-photo.tone-5 { background: linear-gradient(135deg, #FED7AA 0%, #FDE047 100%); }
-
-.polaroid-avatar {
-  width: 64px;
-  height: 64px;
+.coord-saas-avatar {
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 1.35rem;
+  font-size: 0.95rem;
   color: #1F2024;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
 }
-.polaroid-dept {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  padding: 0.14rem 0.42rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #292A2D;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-.polaroid-name {
-  font-weight: 700;
-  font-size: 0.96rem;
-  color: #1F2024;
-  line-height: 1.2;
-  margin-bottom: 0.25rem;
-}
-.polaroid-phone {
+.coord-saas-avatar.tone-1 { background: linear-gradient(135deg, #FDE68A, #FCA5A5); }
+.coord-saas-avatar.tone-2 { background: linear-gradient(135deg, #BFDBFE, #C4B5FD); }
+.coord-saas-avatar.tone-3 { background: linear-gradient(135deg, #A7F3D0, #67E8F9); }
+.coord-saas-avatar.tone-4 { background: linear-gradient(135deg, #DDD6FE, #FBCFE8); }
+.coord-saas-avatar.tone-5 { background: linear-gradient(135deg, #FED7AA, #FDE047); }
+
+.coord-saas-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 600;
-  color: #7C5C20;
-  background: #FAF3E3;
-  padding: 0.22rem 0.55rem;
-  border-radius: 999px;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 0.22rem 0.5rem;
+}
+.coord-saas-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-bottom: 0.15rem;
+}
+.coord-saas-name {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+  margin-bottom: 0.5rem;
+}
+.coord-saas-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.coord-saas-tag {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  border-radius: 6px;
+  padding: 0.2rem 0.5rem;
+}
+.coord-saas-footer {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.coord-saas-phone-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+.coord-saas-phone-sub {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+.coord-saas-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #18181B;
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.42rem 0.78rem;
+  border-radius: 8px;
   text-decoration: none;
-  transition: background 0.18s ease, color 0.18s ease;
+  white-space: nowrap;
+  transition: background 0.18s ease, transform 0.18s ease;
 }
-.polaroid-phone:hover {
-  background: #C9A45A;
-  color: #191A1D;
+.coord-saas-btn:hover {
+  background: var(--gold-primary);
+  color: #18181B;
 }
-@media (max-width: 720px) {
-  .polaroid-deck { gap: 0.85rem; }
-  .polaroid-card { width: 142px; --offset: 0px !important; }
+html.dark .coord-saas-btn {
+  background: var(--gold-primary);
+  color: #18181B;
+}
+html.dark .coord-saas-btn:hover {
+  background: var(--amber-primary);
 }
