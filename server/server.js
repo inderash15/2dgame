@@ -99,20 +99,25 @@ app.use((req, res, next) => {
 // ============================================================================
 // CONFIGURABLE GRANULAR API RATE LIMITERS
 // ============================================================================
-const makeLimiter = ({ windowMs, max, name, keyBy = 'userOrIp' }) => rateLimit({
+const makeLimiter = ({ windowMs, max, name, keyBy = 'userOrIp', skipSuccessfulRequests = false }) => rateLimit({
   windowMs,
   max,
+  skipSuccessfulRequests,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
     if (keyBy === 'userOrIp') {
       const u = getSessionUser(req);
       if (u && u.username) return `${u.role}:${u.username}`;
+    } else if (keyBy === 'authAccountOrIp') {
+      const acct = String(req.body?.teamId || req.body?.username || '').trim().toLowerCase();
+      return `${req.ip || 'unknown'}:${acct || 'anon'}`;
     }
     return req.ip || 'unknown';
   },
   handler: (req, res, _next, options) => {
-    const retrySec = Math.ceil(options.windowMs / 1000);
+    const resetMs = req.rateLimit?.resetTime ? (req.rateLimit.resetTime.getTime() - Date.now()) : options.windowMs;
+    const retrySec = Math.max(1, Math.ceil(resetMs / 1000));
     res.setHeader('Retry-After', String(retrySec));
     console.warn(JSON.stringify({
       ts: new Date().toISOString(), event: 'RATE_LIMIT_EXCEEDED', limiter: name,
@@ -126,14 +131,14 @@ const makeLimiter = ({ windowMs, max, name, keyBy = 'userOrIp' }) => rateLimit({
   }
 });
 
-const rlStandard = makeLimiter({ windowMs: 60 * 1000, max: Number(process.env.RL_STANDARD_MAX) || 120, name: 'standard' });
-const rlDashboard = makeLimiter({ windowMs: 60 * 1000, max: Number(process.env.RL_DASHBOARD_MAX) || 60, name: 'dashboard' });
-const rlSearch = makeLimiter({ windowMs: 60 * 1000, max: Number(process.env.RL_SEARCH_MAX) || 60, name: 'search' });
-const rlAuth = makeLimiter({ windowMs: 15 * 60 * 1000, max: Number(process.env.RL_AUTH_MAX) || 5, name: 'login', keyBy: 'ip' });
-const rlPassReset = makeLimiter({ windowMs: 60 * 60 * 1000, max: Number(process.env.RL_PASS_RESET_MAX) || 3, name: 'password-reset' });
-const rlAdminSensitive = makeLimiter({ windowMs: 60 * 1000, max: Number(process.env.RL_ADMIN_SENSITIVE_MAX) || 30, name: 'admin-sensitive' });
-const rlImport = makeLimiter({ windowMs: 15 * 60 * 1000, max: Number(process.env.RL_IMPORT_MAX) || 5, name: 'import' });
-const rlProgress = makeLimiter({ windowMs: 60 * 1000, max: Number(process.env.RL_PROGRESS_MAX) || 30, name: 'progress' });
+const rlStandard = makeLimiter({ windowMs: 60 * 1000, max: Number(process.env.RL_STANDARD_MAX) || 300, name: 'standard' });
+const rlDashboard = makeLimiter({ windowMs: 60 * 1000, max: Number(process.env.RL_DASHBOARD_MAX) || 120, name: 'dashboard' });
+const rlSearch = makeLimiter({ windowMs: 60 * 1000, max: Number(process.env.RL_SEARCH_MAX) || 120, name: 'search' });
+const rlAuth = makeLimiter({ windowMs: 2 * 60 * 1000, max: Number(process.env.RL_AUTH_MAX) || 20, name: 'login', keyBy: 'authAccountOrIp', skipSuccessfulRequests: true });
+const rlPassReset = makeLimiter({ windowMs: 15 * 60 * 1000, max: Number(process.env.RL_PASS_RESET_MAX) || 10, name: 'password-reset', skipSuccessfulRequests: true });
+const rlAdminSensitive = makeLimiter({ windowMs: 60 * 1000, max: Number(process.env.RL_ADMIN_SENSITIVE_MAX) || 60, name: 'admin-sensitive' });
+const rlImport = makeLimiter({ windowMs: 15 * 60 * 1000, max: Number(process.env.RL_IMPORT_MAX) || 10, name: 'import' });
+const rlProgress = makeLimiter({ windowMs: 60 * 1000, max: Number(process.env.RL_PROGRESS_MAX) || 60, name: 'progress' });
 
 app.use('/api/', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
