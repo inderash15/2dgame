@@ -4,9 +4,15 @@ window.ApiClient = (() => {
   const CSRF_KEY = 'gh_csrf_token_v1';
   const TEAM_SESSION_KEY = 'gh_team_sess_v1';
 
+  const DEFAULT_VERCEL_API = 'https://twodgame-epcz.onrender.com';
+
   function getBaseUrl() {
     const raw = (window.AppState?.settings?.apiBaseUrl || '').trim().replace(/\/+$/, '');
-    return raw;
+    if (raw) return raw;
+    if (typeof window !== 'undefined' && window.location.hostname.endsWith('vercel.app')) {
+      return DEFAULT_VERCEL_API;
+    }
+    return '';
   }
 
   function getCsrfToken() {
