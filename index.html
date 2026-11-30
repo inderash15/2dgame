@@ -33,7 +33,9 @@
 
       <nav class="nav-links nav-pill-center" id="mainNavLinks" aria-label="Primary Navigation">
         <button class="nav-btn active" data-nav="home" onclick="App.navigate('home')">Home</button>
-        <button class="nav-btn" data-nav="lookup" onclick="App.navigate('lookup')">Team Portal</button>
+        <button class="nav-btn" data-nav="lookup" onclick="App.navigate('lookup')">Team Lookup</button>
+        <button class="nav-btn" data-nav="team-auth" id="navTeamAuthBtn" onclick="App.navigate('team-auth')">Workspace</button>
+        <button class="nav-btn" data-nav="team-workspace" id="navTeamWorkspaceBtn" style="display:none;" onclick="App.navigate('team-workspace')">My Workspace</button>
         <button class="nav-btn" data-nav="mentor-login" id="navMentorBtn" onclick="App.navigate('mentor-login')">Mentor Portal</button>
         <button class="nav-btn" data-nav="mentor-dashboard" id="navMentorDashBtn" style="display:none;" onclick="App.navigate('mentor-dashboard')">Mentor Portal</button>
         <span class="nav-center-emblem" onclick="App.navigate('home')" title="GAMEHUB"><i data-lucide="gamepad-2" width="16"></i></span>
@@ -72,7 +74,9 @@
     </div>
     <nav class="mobile-drawer-links">
       <button class="drawer-btn" data-nav="home" onclick="App.navigate('home')"><i data-lucide="home" width="18"></i> Home</button>
-      <button class="drawer-btn" data-nav="lookup" onclick="App.navigate('lookup')"><i data-lucide="compass" width="18"></i> Team Leader Portal</button>
+      <button class="drawer-btn" data-nav="lookup" onclick="App.navigate('lookup')"><i data-lucide="compass" width="18"></i> Team Game Lookup</button>
+      <button class="drawer-btn" data-nav="team-auth" id="drawerTeamAuthBtn" onclick="App.navigate('team-auth')"><i data-lucide="folder-kanban" width="18"></i> Team Workspace Login</button>
+      <button class="drawer-btn" data-nav="team-workspace" id="drawerTeamWorkspaceBtn" style="display:none;" onclick="App.navigate('team-workspace')"><i data-lucide="folder-kanban" width="18"></i> My Team Workspace</button>
       <button class="drawer-btn" data-nav="mentor-login" id="drawerMentorBtn" onclick="App.navigate('mentor-login')"><i data-lucide="graduation-cap" width="18"></i> Faculty Mentor Portal</button>
       <button class="drawer-btn" data-nav="mentor-dashboard" id="drawerMentorDashBtn" style="display:none;" onclick="App.navigate('mentor-dashboard')"><i data-lucide="graduation-cap" width="18"></i> Mentor Dashboard</button>
       <button class="drawer-btn" data-nav="library" onclick="App.navigate('library')"><i data-lucide="library" width="18"></i> Game Catalog (1,750)</button>
@@ -277,6 +281,12 @@
             <button class="sidebar-btn" data-tab="alloc-control" onclick="AdminUI.switchTab('alloc-control')"><i data-lucide="cpu" width="16"></i><span class="sidebar-label">Allocation Control</span></button>
             <button class="sidebar-btn" data-tab="alloc-history" onclick="AdminUI.switchTab('alloc-history')"><i data-lucide="git-branch" width="16"></i><span class="sidebar-label">Allocation History</span></button>
 
+            <div class="sidebar-group-label">Monitoring & Evaluation</div>
+            <button class="sidebar-btn" data-tab="monitoring" onclick="AdminUI.switchTab('monitoring')"><i data-lucide="radar" width="16"></i><span class="sidebar-label">Project Monitoring</span></button>
+            <button class="sidebar-btn" data-tab="github" onclick="AdminUI.switchTab('github')"><i data-lucide="git-commit" width="16"></i><span class="sidebar-label">GitHub Activity</span></button>
+            <button class="sidebar-btn" data-tab="submissions" onclick="AdminUI.switchTab('submissions')"><i data-lucide="package-check" width="16"></i><span class="sidebar-label">Submissions</span></button>
+            <button class="sidebar-btn" data-tab="evaluations" onclick="AdminUI.switchTab('evaluations')"><i data-lucide="award" width="16"></i><span class="sidebar-label">Evaluation Reports</span></button>
+
             <div class="sidebar-group-label">Operations</div>
             <button class="sidebar-btn" data-tab="progress" onclick="AdminUI.switchTab('progress')"><i data-lucide="activity" width="16"></i><span class="sidebar-label">Team Progress</span></button>
             <button class="sidebar-btn" data-tab="announcements" onclick="AdminUI.switchTab('announcements')"><i data-lucide="megaphone" width="16"></i><span class="sidebar-label">Announcements</span></button>
@@ -366,8 +376,11 @@
             <!-- C. TEAM MANAGEMENT -->
             <div id="admin-tab-teams" class="admin-tab">
               <div class="flex-between mb-2">
-                <div><h2 style="font-size:1.5rem;">Team Management (T001–T263)</h2><p class="text-muted text-sm">Admin-only contact info, edit team details, and view team allocation history.</p></div>
-                <span class="badge badge-blue" id="adminTeamCountBadge">0 Teams</span>
+                <div><h2 style="font-size:1.5rem;">Team Management (T001–T263)</h2><p class="text-muted text-sm">Admin-only contact info, edit team details, and manage Team Leader Workspace activation.</p></div>
+                <div class="flex-center">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.openModal()"><i data-lucide="key-round" width="15"></i> Team Leader Activation</button>
+                  <span class="badge badge-blue" id="adminTeamCountBadge">0 Teams</span>
+                </div>
               </div>
 
               <div class="surface-card mb-2" style="padding:1rem;">
@@ -579,8 +592,42 @@
                 <div class="surface-card" style="padding:1.2rem;"><h3 class="text-sm mb-1">Individual Team PDF</h3><p class="text-xs text-muted mb-2">Formatted PDF brief for any team (e.g. T050).</p><div class="flex-center"><input type="text" id="exportPdfTeamNo" class="form-control" style="max-width:100px;" placeholder="T050" /><button class="btn btn-secondary btn-sm" onclick="ExportModule.exportTeamPDF()">PDF</button></div></div>
                 <div class="surface-card" style="padding:1.2rem;"><h3 class="text-sm mb-1">Game-Wise Allocation PDF</h3><p class="text-xs text-muted mb-2">Master PDF mapping Game IDs to assigned Team IDs.</p><button class="btn btn-secondary btn-sm" onclick="ExportModule.exportGameWisePDF()">Download .pdf</button></div>
                 <div class="surface-card" style="padding:1.2rem;"><h3 class="text-sm mb-1">Department / Genre / Difficulty</h3><p class="text-xs text-muted mb-2">Multi-sheet analytical breakdown workbook.</p><button class="btn btn-secondary btn-sm" onclick="ExportModule.exportAnalyticsWorkbook()">Download .xlsx</button></div>
+                <div class="surface-card" style="padding:1.2rem;"><h3 class="text-sm mb-1">Live Monitoring Report</h3><p class="text-xs text-muted mb-2">Operational %, Faculty %, GitHub, Delayed Milestones & Submission status.</p><button class="btn btn-primary btn-sm" onclick="ExportModule.exportMonitoringWorkbook()">Download .xlsx</button></div>
+                <div class="surface-card" style="padding:1.2rem;"><h3 class="text-sm mb-1">Evaluation Reports</h3><p class="text-xs text-muted mb-2">Finalized rubric scores & feedback across all evaluated teams.</p><div class="flex-center"><button class="btn btn-secondary btn-sm" onclick="EvaluationModule.exportEvaluationsExcel()">.xlsx</button><button class="btn btn-secondary btn-sm" onclick="EvaluationModule.exportEvaluationsPDF()">.pdf</button></div></div>
               </div>
               <div id="reportsSummaryArea"></div>
+            </div>
+
+            <!-- MONITORING (ADMIN) -->
+            <div id="admin-tab-monitoring" class="admin-tab">
+              <div class="flex-between mb-2">
+                <div><h2 style="font-size:1.5rem;">Live Project Monitoring (263 Teams)</h2><p class="text-muted text-sm">Real-time operational progress, delayed milestones, GitHub adoption, and submission tracking.</p></div>
+              </div>
+              <div id="adminMonitoringContent"></div>
+            </div>
+
+            <!-- GITHUB ACTIVITY (ADMIN) -->
+            <div id="admin-tab-github" class="admin-tab">
+              <div class="flex-between mb-2">
+                <div><h2 style="font-size:1.5rem;">GitHub App Integration & Activity</h2><p class="text-muted text-sm">Institution-wide repository mappings, shared-repo authorization, and live webhook events.</p></div>
+              </div>
+              <div id="adminGitHubContent"></div>
+            </div>
+
+            <!-- SUBMISSIONS (ADMIN) -->
+            <div id="admin-tab-submissions" class="admin-tab">
+              <div class="flex-between mb-2">
+                <div><h2 style="font-size:1.5rem;">Project Submission Management</h2><p class="text-muted text-sm">Inspect team submission versions, download verified artifacts, and manage review statuses.</p></div>
+              </div>
+              <div id="adminSubmissionsContent"></div>
+            </div>
+
+            <!-- EVALUATIONS (ADMIN) -->
+            <div id="admin-tab-evaluations" class="admin-tab">
+              <div class="flex-between mb-2">
+                <div><h2 style="font-size:1.5rem;">Faculty Evaluation Reports & Rubric</h2><p class="text-muted text-sm">Configure institutional evaluation rubric, inspect finalized scores, and export reports.</p></div>
+              </div>
+              <div id="adminEvaluationsContent"></div>
             </div>
 
             <!-- AUDIT LOGS -->
@@ -673,11 +720,11 @@
          ==================================================================== -->
     <section id="section-mentor-dashboard" class="page-section">
       <div class="container" style="padding-top:1.75rem;">
-        <div class="flex-between mb-3">
+        <div class="flex-between mb-2">
           <div>
             <span class="badge badge-blue mb-1">Faculty Mentor Portal</span>
             <h1 style="font-size:1.85rem;" id="mentorWelcomeTitle">Welcome, Faculty Mentor</h1>
-            <p class="text-muted text-sm">Monitor your assigned student teams, inspect their allocated 2D games, and record development progress.</p>
+            <p class="text-muted text-sm">Monitor assigned student teams, inspect workspaces, review submissions, and submit rubric evaluations.</p>
           </div>
           <div class="flex-center">
             <button class="btn btn-secondary btn-sm" onclick="MentorPortal.exportMyReport()"><i data-lucide="file-spreadsheet" width="15"></i> Export My Teams (.xlsx)</button>
@@ -686,29 +733,152 @@
           </div>
         </div>
 
-        <div class="grid-3 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr));">
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">MY ASSIGNED TEAMS</div><div class="stat-value mt-1" id="mKpiTeams">0</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TOTAL STUDENTS</div><div class="stat-value mt-1" id="mKpiStudents">0</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">ALLOCATED GAMES</div><div class="stat-value mt-1" id="mKpiGames">0</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">NOT STARTED</div><div class="stat-value mt-1" id="mKpiNotStarted">0</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">IN PROGRESS</div><div class="stat-value mt-1" style="color:#2563eb;" id="mKpiInProgress">0</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">COMPLETED</div><div class="stat-value mt-1" style="color:#059669;" id="mKpiCompleted">0</div></div>
-        </div>
+        <nav class="mentor-subnav no-print" aria-label="Mentor Dashboard Navigation">
+          <button type="button" class="btn btn-secondary btn-sm active" data-mentor-tab="teams" onclick="MentorPortal.switchTab('teams')"><i data-lucide="users" width="14"></i> My Assigned Teams</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-mentor-tab="monitoring" onclick="MentorPortal.switchTab('monitoring')"><i data-lucide="radar" width="14"></i> Team Monitoring</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-mentor-tab="github" onclick="MentorPortal.switchTab('github')"><i data-lucide="git-commit" width="14"></i> GitHub Activity</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-mentor-tab="submissions" onclick="MentorPortal.switchTab('submissions')"><i data-lucide="package-check" width="14"></i> Project Submissions</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-mentor-tab="evaluations" onclick="MentorPortal.switchTab('evaluations')"><i data-lucide="award" width="14"></i> Evaluation Workspace</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-mentor-tab="feedback" onclick="MentorPortal.switchTab('feedback')"><i data-lucide="message-square" width="14"></i> Feedback History</button>
+        </nav>
 
-        <div class="surface-card mb-2" style="padding:1rem;">
-          <div class="grid-4">
-            <input type="text" id="mentorSearchInput" class="form-control" placeholder="Search Team ID or Student Name..." oninput="MentorPortal.renderTeams()" />
-            <select id="mentorDeptFilter" class="form-control" onchange="MentorPortal.renderTeams()"><option value="">All Departments</option></select>
-            <select id="mentorStatusFilter" class="form-control" onchange="MentorPortal.renderTeams()"><option value="">All Statuses</option><option>Not Started</option><option>Planning</option><option>Development In Progress</option><option>Testing</option><option>Completed</option><option>Submitted</option></select>
-            <select id="mentorSortSelect" class="form-control" onchange="MentorPortal.renderTeams()"><option value="id">Sort: Team ID</option><option value="prog_desc">Progress: High → Low</option><option value="prog_asc">Progress: Low → High</option></select>
+        <div id="mentor-tab-teams" class="mentor-tab active">
+          <div class="grid-3 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr));">
+            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">MY ASSIGNED TEAMS</div><div class="stat-value mt-1" id="mKpiTeams">0</div></div>
+            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TOTAL STUDENTS</div><div class="stat-value mt-1" id="mKpiStudents">0</div></div>
+            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">ALLOCATED GAMES</div><div class="stat-value mt-1" id="mKpiGames">0</div></div>
+            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">NOT STARTED</div><div class="stat-value mt-1" id="mKpiNotStarted">0</div></div>
+            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">IN PROGRESS</div><div class="stat-value mt-1" style="color:#2563eb;" id="mKpiInProgress">0</div></div>
+            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">COMPLETED</div><div class="stat-value mt-1" style="color:#059669;" id="mKpiCompleted">0</div></div>
+          </div>
+
+          <div class="surface-card mb-2" style="padding:1rem;">
+            <div class="grid-4">
+              <input type="text" id="mentorSearchInput" class="form-control" placeholder="Search Team ID or Student Name..." oninput="MentorPortal.renderTeams()" />
+              <select id="mentorDeptFilter" class="form-control" onchange="MentorPortal.renderTeams()"><option value="">All Departments</option></select>
+              <select id="mentorStatusFilter" class="form-control" onchange="MentorPortal.renderTeams()"><option value="">All Statuses</option><option>Not Started</option><option>Planning</option><option>Development In Progress</option><option>Testing</option><option>Completed</option><option>Submitted</option></select>
+              <select id="mentorSortSelect" class="form-control" onchange="MentorPortal.renderTeams()"><option value="id">Sort: Team ID</option><option value="prog_desc">Progress: High → Low</option><option value="prog_asc">Progress: Low → High</option></select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Team ID</th><th>Team Leader</th><th>Dept</th><th>Class</th><th>Register No</th><th>Games</th><th>Project Status</th><th>Completion</th><th>Action</th></tr></thead>
+              <tbody id="mentorTeamsTbody"></tbody>
+            </table>
           </div>
         </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Team ID</th><th>Team Leader</th><th>Dept</th><th>Class</th><th>Register No</th><th>Games</th><th>Project Status</th><th>Completion</th><th>Action</th></tr></thead>
-            <tbody id="mentorTeamsTbody"></tbody>
-          </table>
+        <div id="mentor-tab-monitoring" class="mentor-tab"><div id="mentorMonitoringContent"></div></div>
+        <div id="mentor-tab-github" class="mentor-tab"><div id="mentorGitHubContent"></div></div>
+        <div id="mentor-tab-submissions" class="mentor-tab"><div id="mentorSubmissionsContent"></div></div>
+        <div id="mentor-tab-evaluations" class="mentor-tab"><div id="mentorEvaluationsContent"></div></div>
+        <div id="mentor-tab-feedback" class="mentor-tab"><div id="mentorFeedbackContent"></div></div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 8: TEAM LEADER AUTHENTICATION (LOGIN & ACTIVATION)
+         ==================================================================== -->
+    <section id="section-team-auth" class="page-section">
+      <div class="container" style="padding-top:2.8rem; max-width:540px;">
+        <div class="glass-card" style="padding:2rem;">
+          <div class="flex-center mb-2">
+            <div class="brand-icon" style="width:38px;height:38px;border-radius:10px;background:var(--btn-primary-bg);color:var(--btn-primary-fg);display:grid;place-items:center;"><i data-lucide="folder-kanban"></i></div>
+            <div>
+              <h2 style="font-size:1.4rem;">Team Leader Workspace Access</h2>
+              <p class="text-muted text-xs">Authenticated team workspace for tasks, GitHub App, submissions & evaluations</p>
+            </div>
+          </div>
+
+          <div class="flex-center mb-2">
+            <button type="button" id="tabTeamLoginBtn" class="btn btn-primary btn-sm" onclick="TeamAuthModule.switchAuthTab('login')">Sign In</button>
+            <button type="button" id="tabTeamActivateBtn" class="btn btn-secondary btn-sm" onclick="TeamAuthModule.switchAuthTab('activate')">Activate Account</button>
+          </div>
+
+          <div id="teamLoginBox">
+            <form onsubmit="TeamAuthModule.handleLogin(event)">
+              <div class="form-group"><label class="form-label">Team ID (e.g., T050)</label><input type="text" id="teamLoginId" class="form-control" autocomplete="username" placeholder="T001–T263" required /></div>
+              <div class="form-group"><label class="form-label">Password</label><input type="password" id="teamLoginPassword" class="form-control" autocomplete="current-password" required /></div>
+              <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Open Team Workspace</button>
+            </form>
+          </div>
+
+          <div id="teamActivateBox" style="display:none;">
+            <div class="alert-box alert-info mb-2">Enter your Team ID, University Register Number, and the one-time Activation Token issued by your Administrator.</div>
+            <form onsubmit="TeamAuthModule.handleActivate(event)">
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">Team ID</label><input type="text" id="teamActId" class="form-control" placeholder="e.g., T050" required /></div>
+                <div class="form-group"><label class="form-label">Leader Register No</label><input type="text" id="teamActRegNo" class="form-control" placeholder="e.g., 24AID003" required /></div>
+              </div>
+              <div class="form-group"><label class="form-label">Activation Token</label><input type="text" id="teamActToken" class="form-control mono" required /></div>
+              <div class="form-group"><label class="form-label">Email (Optional)</label><input type="email" id="teamActEmail" class="form-control" placeholder="leader@institution.edu" /></div>
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">Set Password (min 8 chars)</label><input type="password" id="teamActPassword" class="form-control" minlength="8" required /></div>
+                <div class="form-group"><label class="form-label">Confirm Password</label><input type="password" id="teamActConfirm" class="form-control" minlength="8" required /></div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Activate & Enter Workspace</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 9: TEAM LEADER WORKSPACE SHELL
+         ==================================================================== -->
+    <section id="section-team-workspace" class="page-section">
+      <div class="container">
+        <div class="admin-shell" id="teamWorkspaceShell">
+          <aside class="surface-card admin-sidebar">
+            <div class="flex-between" style="padding:0.35rem 0.5rem 0.65rem; border-bottom:1px solid var(--border-subtle); width:100%;">
+              <div class="sidebar-session-info">
+                <div class="text-xs text-muted">Team Leader</div>
+                <strong id="teamSessionLabel" class="text-xs">Team</strong>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="WorkspaceModule.toggleSidebar()" title="Collapse Sidebar"><i data-lucide="panel-left-close" width="15"></i></button>
+            </div>
+
+            <div class="sidebar-group-label">My Workspace</div>
+            <button class="sidebar-btn active" data-ws-tab="overview" onclick="WorkspaceModule.switchTab('overview')"><i data-lucide="layout-dashboard" width="16"></i><span class="sidebar-label">Project Overview</span></button>
+            <button class="sidebar-btn" data-ws-tab="tasks" onclick="WorkspaceModule.switchTab('tasks')"><i data-lucide="check-square" width="16"></i><span class="sidebar-label">Task Board</span></button>
+            <button class="sidebar-btn" data-ws-tab="milestones" onclick="WorkspaceModule.switchTab('milestones')"><i data-lucide="flag" width="16"></i><span class="sidebar-label">Milestones</span></button>
+            <button class="sidebar-btn" data-ws-tab="github" onclick="WorkspaceModule.switchTab('github')"><i data-lucide="git-branch" width="16"></i><span class="sidebar-label">GitHub Repository</span></button>
+            <button class="sidebar-btn" data-ws-tab="files" onclick="WorkspaceModule.switchTab('files')"><i data-lucide="folder" width="16"></i><span class="sidebar-label">Project Files</span></button>
+
+            <div class="sidebar-group-label">Delivery & Review</div>
+            <button class="sidebar-btn" data-ws-tab="submissions" onclick="WorkspaceModule.switchTab('submissions')"><i data-lucide="upload-cloud" width="16"></i><span class="sidebar-label">Submissions</span></button>
+            <button class="sidebar-btn" data-ws-tab="progress" onclick="WorkspaceModule.switchTab('progress')"><i data-lucide="radar" width="16"></i><span class="sidebar-label">Live Progress</span></button>
+            <button class="sidebar-btn" data-ws-tab="feedback" onclick="WorkspaceModule.switchTab('feedback')"><i data-lucide="message-square" width="16"></i><span class="sidebar-label">Faculty Feedback</span></button>
+            <button class="sidebar-btn" data-ws-tab="evaluations" onclick="WorkspaceModule.switchTab('evaluations')"><i data-lucide="award" width="16"></i><span class="sidebar-label">Evaluation Results</span></button>
+
+            <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px solid var(--border-subtle); width:100%; display:grid; gap:0.4rem;">
+              <button class="btn btn-secondary btn-sm" style="width:100%;" onclick="TeamAuthModule.openChangePasswordModal()"><i data-lucide="key" width="14"></i><span class="sidebar-label">Password</span></button>
+              <button class="btn btn-danger btn-sm" style="width:100%;" onclick="TeamAuthModule.logout()"><i data-lucide="log-out" width="14"></i><span class="sidebar-label">Logout</span></button>
+            </div>
+          </aside>
+
+          <div class="admin-content">
+            <div class="surface-card admin-topbar">
+              <div class="breadcrumb">
+                <span>Workspace</span> <i data-lucide="chevron-right" width="14"></i> <strong id="wsBreadcrumb">Project Overview</strong>
+              </div>
+              <div class="flex-center">
+                <span class="badge badge-purple mono" id="wsTeamBadge">Team</span>
+                <span class="badge badge-blue" id="wsOpProgBadge">Operational: 0%</span>
+              </div>
+            </div>
+
+            <div id="ws-tab-overview" class="ws-tab active"><div id="wsOverviewContent"></div></div>
+            <div id="ws-tab-tasks" class="ws-tab"><div id="wsTasksContent"></div></div>
+            <div id="ws-tab-milestones" class="ws-tab"><div id="wsMilestonesContent"></div></div>
+            <div id="ws-tab-github" class="ws-tab"><div id="wsGitHubContent"></div></div>
+            <div id="ws-tab-files" class="ws-tab"><div id="wsFilesContent"></div></div>
+            <div id="ws-tab-submissions" class="ws-tab"><div id="wsSubmissionsContent"></div></div>
+            <div id="ws-tab-progress" class="ws-tab"><div id="wsProgressContent"></div></div>
+            <div id="ws-tab-feedback" class="ws-tab"><div id="wsFeedbackContent"></div></div>
+            <div id="ws-tab-evaluations" class="ws-tab"><div id="wsEvaluationsContent"></div></div>
+          </div>
         </div>
       </div>
     </section>
@@ -727,6 +897,14 @@
 
   <div id="toastContainer" class="toast-container no-print"></div>
 
-  <script src="app.js?v=20261126-5"></script>
+  <script src="modules/api-client.js?v=20261130-1"></script>
+  <script src="modules/leader-auth.js?v=20261130-1"></script>
+  <script src="modules/workspace.js?v=20261130-1"></script>
+  <script src="modules/task-manager.js?v=20261130-1"></script>
+  <script src="modules/github-integration.js?v=20261130-1"></script>
+  <script src="modules/submissions.js?v=20261130-1"></script>
+  <script src="modules/monitoring.js?v=20261130-1"></script>
+  <script src="modules/evaluation.js?v=20261130-1"></script>
+  <script src="app.js?v=20261130-1"></script>
 </body>
 </html>

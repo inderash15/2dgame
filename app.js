@@ -62,8 +62,20 @@ const Utils = {
       const key = role === 'admin' ? LS_KEYS.ADMIN_SESSION : role === 'mentor' ? LS_KEYS.MENTOR_SESSION : null;
       const sess = key ? JSON.parse(sessionStorage.getItem(key) || 'null') : null;
       if (sess?.token) headers.Authorization = `Bearer ${sess.token}`;
+      if (window.ApiClient) {
+        const csrf = ApiClient.getCsrfToken();
+        if (csrf) headers['X-CSRF-Token'] = csrf;
+      }
     } catch { /* ignore */ }
     return headers;
+  },
+  getApiBase() {
+    const raw = (AppState.settings.apiBaseUrl || '').trim().replace(/\/+$/, '');
+    if (raw) return raw;
+    if (AppState.backendOnline && typeof window !== 'undefined' && window.location.protocol.startsWith('http')) {
+      return '';
+    }
+    return null;
   }
 };
 
@@ -217,8 +229,8 @@ const AuthModule = {
     e.preventDefault();
     const u = document.getElementById('loginUsername').value.trim();
     const p = document.getElementById('loginPassword').value;
-    const apiBase = (AppState.settings.apiBaseUrl || '').replace(/\/+$/, '');
-    if (apiBase) {
+    const apiBase = Utils.getApiBase();
+    if (apiBase !== null) {
       try {
         const res = await fetch(`${apiBase}/api/auth/login`, {
           method: 'POST', credentials: 'include',
@@ -227,6 +239,7 @@ const AuthModule = {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) { Utils.toast(data.error || 'Invalid admin credentials.', 'error'); return; }
+        if (data.csrfToken && window.ApiClient) ApiClient.setCsrfToken(data.csrfToken);
         sessionStorage.setItem(LS_KEYS.ADMIN_SESSION, JSON.stringify({ authenticated: true, username: data.username || u, token: data.token || '' }));
         this.syncNav(); App.navigate('admin-dashboard'); Utils.toast('Signed in via backend.', 'success');
         return;
@@ -243,7 +256,14 @@ const AuthModule = {
     sessionStorage.setItem(LS_KEYS.ADMIN_SESSION, JSON.stringify({ authenticated: true, username: u }));
     this.syncNav(); App.navigate('admin-dashboard');
   },
-  logout() { sessionStorage.removeItem(LS_KEYS.ADMIN_SESSION); this.syncNav(); App.navigate('home'); },
+  async logout() {
+    const apiBase = Utils.getApiBase();
+    if (apiBase !== null && window.ApiClient) {
+      try { await ApiClient.post('/api/auth/logout', {}, { roleHint: 'admin' }); } catch { /* ignore */ }
+    }
+    if (window.MonitoringModule) MonitoringModule.disconnectStream();
+    sessionStorage.removeItem(LS_KEYS.ADMIN_SESSION); this.syncNav(); App.navigate('home');
+  },
   resetDemoCredentials() {
     if (!confirm('Reset local demo credentials to default?')) return;
     localStorage.setItem(LS_KEYS.ADMIN_AUTH, JSON.stringify({ username: 'admin', hash: this.hashPass('admin103') }));
@@ -743,10 +763,10 @@ const UserPortal = {
     let assigned = [];
     let isPub = AppState.settings.published;
     let anns = [];
-    const apiBase = (AppState.settings.apiBaseUrl || '').replace(/\/+$/, '');
+    const apiBase = Utils.getApiBase();
 
     // 1. Try Backend API if configured
-    if (apiBase) {
+    if (apiBase !== null) {
       try {
         area.innerHTML = `<div class="alert-box alert-info">Loading team details for <strong>${Utils.escapeHtml(teamId)}</strong>...</div>`;
         const res = await fetch(`${apiBase}/api/portal/team/${encodeURIComponent(teamId)}`, { cache: 'no-store' });
@@ -978,6 +998,10 @@ const AdminUI = {
     if (tab === 'alloc-control') AllocationUI.render();
     if (tab === 'alloc-history') AllocationHistoryModule.render();
     if (tab === 'progress') ProgressModule.render();
+    if (tab === 'monitoring' && window.MonitoringModule) MonitoringModule.loadAdminMonitoring(1);
+    if (tab === 'github' && window.GitHubModule) GitHubModule.loadAdminGitHub();
+    if (tab === 'submissions' && window.SubmissionsModule) SubmissionsModule.loadAdminSubmissions();
+    if (tab === 'evaluations' && window.EvaluationModule) EvaluationModule.loadAdminEvaluations();
     if (tab === 'announcements') AnnouncementModule.render();
     if (tab === 'reports-export') ReportsModule.render();
     if (tab === 'audit') AuditModule.render();
@@ -1511,17 +1535,25 @@ const ProgressModule = {
 const AnnouncementModule = {
   async create(e) {
     e.preventDefault();
-    AppState.announcements.unshift({
-      id: Date.now().toString(36),
+    const payload = {
       title: document.getElementById('annTitle').value.trim(),
       body: document.getElementById('annBody').value.trim(),
       priority: document.getElementById('annPriority').value,
       target: document.getElementById('annTarget').value.trim().toUpperCase() || 'ALL',
-      start: document.getElementById('annStart').value,
-      expiry: document.getElementById('annExpiry').value
-    });
+      startDate: document.getElementById('annStart').value || undefined,
+      expiryDate: document.getElementById('annExpiry').value || undefined
+    };
+    const apiBase = Utils.getApiBase();
+    if (apiBase !== null && window.ApiClient) {
+      try {
+        const res = await ApiClient.post('/api/admin/announcements', payload, { roleHint: 'admin' });
+        AppState.announcements.unshift({ id: res.announcement._id, ...res.announcement });
+      } catch (err) { Utils.toast(err.message, 'error'); return; }
+    } else {
+      AppState.announcements.unshift({ id: Date.now().toString(36), ...payload });
+    }
     await DataRepository.saveState(['announcements']);
-    await DataRepository.logAudit('ANNOUNCEMENT', `Published announcement: ${AppState.announcements[0].title}`);
+    await DataRepository.logAudit('ANNOUNCEMENT', `Published announcement: ${payload.title}`);
     e.target.reset(); document.getElementById('annTarget').value = 'ALL';
     this.render(); App.refreshAllUI(); Utils.toast('Announcement published!', 'success');
   },
@@ -1620,14 +1652,115 @@ const ExportModule = {
       doc.text(`${a.gameId} -> ${a.teamNumber}`, 14, y); y += 5;
     });
     doc.save('GameHub_GameWise_Allocation.pdf');
+  },
+  async exportMonitoringWorkbook() {
+    if (Utils.getApiBase() === null || !window.ApiClient) {
+      Utils.toast('Connect to backend API to export live monitoring report.', 'warn');
+      return;
+    }
+    try {
+      const data = await ApiClient.get('/api/admin/monitoring/teams?page=1&limit=300', { roleHint: 'admin' });
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Live Monitoring');
+      ws.addRow(['Team ID', 'Leader', 'Department', 'Faculty Mentor', 'Operational %', 'Faculty Status', 'Faculty %', 'Tasks Completed', 'Total Tasks', 'Delayed Milestones', 'GitHub Repo', 'GitHub Events', 'Submission Status', 'Evaluation Status', 'Evaluation Marks']);
+      (data.items || []).forEach(r => {
+        ws.addRow([
+          r.teamId, r.leaderName, r.department, r.facultyMentor,
+          r.operationalCompletionPct, r.facultyProgressStatus, r.facultyCompletionPct,
+          r.tasks?.completed || 0, r.tasks?.total || 0, r.milestones?.delayed || 0,
+          r.githubRepo?.fullName || 'Not Connected', r.githubEventCount || 0,
+          r.submissionStatus, r.evaluationStatus, r.evaluationTotalMarks ?? ''
+        ]);
+      });
+      await this.dl(wb, `GameHub_Live_Monitoring_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
   }
 };
 
 const AuditModule = {
-  render() {
-    document.getElementById('auditHistoryTbody').innerHTML = AppState.auditHistory.map(a => `
+  async render() {
+    const tbody = document.getElementById('auditHistoryTbody');
+    if (Utils.getApiBase() !== null && window.ApiClient) {
+      try {
+        const data = await ApiClient.get('/api/admin/audit-logs?limit=150', { roleHint: 'admin' });
+        tbody.innerHTML = (data.logs || []).map(a => `
+          <tr><td class="mono text-xs">${Utils.escapeHtml(new Date(a.createdAt || a.timestamp).toLocaleString())}</td><td><span class="badge badge-blue">${Utils.escapeHtml(a.action)}</span></td><td class="text-sm">${Utils.escapeHtml(a.details)}</td><td class="text-xs">${Utils.escapeHtml(a.actor)}</td></tr>
+        `).join('') || `<tr><td colspan="4" class="text-muted">No audit logs.</td></tr>`;
+        return;
+      } catch { /* fallback to local auditHistory */ }
+    }
+    tbody.innerHTML = AppState.auditHistory.map(a => `
       <tr><td class="mono text-xs">${Utils.escapeHtml(new Date(a.timestamp).toLocaleString())}</td><td><span class="badge badge-blue">${Utils.escapeHtml(a.action)}</span></td><td class="text-sm">${Utils.escapeHtml(a.details)}</td><td class="text-xs">${Utils.escapeHtml(a.actor)}</td></tr>
     `).join('') || `<tr><td colspan="4" class="text-muted">No audit logs.</td></tr>`;
+  }
+};
+
+const AdminTeamAccounts = {
+  async openModal() {
+    if (Utils.getApiBase() === null || !window.ApiClient) {
+      Utils.toast('Team Leader Activation requires backend connection.', 'warn');
+      return;
+    }
+    try {
+      const data = await ApiClient.get('/api/admin/team-leaders', { roleHint: 'admin' });
+      const items = data.items || [];
+      ModalUI.openCustom('Team Leader Workspace Activation (263 Teams)', `
+        <div class="flex-between mb-2">
+          <div>
+            <span class="badge badge-green">Activated: ${data.activatedCount}</span>
+            <span class="badge badge-amber">Pending: ${data.pendingCount}</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.bulkGenerate()">Generate Tokens for All Pending</button>
+        </div>
+        <div id="bulkTokensOutput" class="mb-2"></div>
+        <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+          <table>
+            <thead><tr><th>Team</th><th>Leader</th><th>Reg No</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${items.map(a => `
+                <tr>
+                  <td class="mono"><strong>${Utils.escapeHtml(a.teamId)}</strong></td>
+                  <td>${Utils.escapeHtml(a.leaderName)}</td>
+                  <td class="mono text-xs">${Utils.escapeHtml(a.registerNumber)}</td>
+                  <td><span class="badge ${a.activated ? 'badge-green' : 'badge-amber'}">${a.activated ? 'Activated' : 'Pending'}</span></td>
+                  <td><button type="button" class="btn btn-secondary btn-sm" onclick="AdminTeamAccounts.issueSingle('${Utils.escapeHtml(a.teamId)}', ${Boolean(a.activated)})">${a.activated ? 'Reset & Issue Token' : 'Issue Token'}</button></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `);
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  },
+  async issueSingle(teamId, reset) {
+    try {
+      const data = await ApiClient.post(`/api/admin/team-leaders/${encodeURIComponent(teamId)}/activation-token`, { reset }, { roleHint: 'admin' });
+      const out = document.getElementById('bulkTokensOutput');
+      if (out) {
+        out.innerHTML = `<div class="alert-box alert-success"><div><strong>${Utils.escapeHtml(data.teamId)} (${Utils.escapeHtml(data.registerNumber)}):</strong> Activation Token = <code class="mono">${Utils.escapeHtml(data.activationToken)}</code> (expires ${new Date(data.expiresAt).toLocaleDateString()})</div></div>`;
+      }
+      Utils.toast(`Activation token issued for ${teamId}`, 'success');
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  },
+  async bulkGenerate() {
+    if (!confirm('Generate one-time activation tokens for all pending teams?')) return;
+    try {
+      const data = await ApiClient.post('/api/admin/team-leaders/bulk-activation-tokens', { onlyUnactivated: true }, { roleHint: 'admin' });
+      const csvRows = [['Team ID', 'Leader Name', 'Register Number', 'Activation Token', 'Expires At'], ...data.tokens.map(t => [t.teamId, t.leaderName, t.registerNumber, t.activationToken, t.expiresAt])];
+      const csv = csvRows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = `GameHub_Team_Activation_Tokens_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      Utils.toast(`Issued & downloaded ${data.count} activation tokens.`, 'success');
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
   }
 };
 
@@ -1694,6 +1827,44 @@ const TestSuite = {
    9. APP CONTROLLER
    ======================================================================== */
 const MentorPortal = {
+  currentTab: 'teams',
+  getCurrentTab() { return this.currentTab; },
+  switchTab(tab) {
+    this.currentTab = tab;
+    document.querySelectorAll('#section-mentor-dashboard .mentor-subnav .btn').forEach(b => b.classList.toggle('active', b.dataset.mentorTab === tab));
+    document.querySelectorAll('#section-mentor-dashboard .mentor-tab').forEach(t => t.classList.toggle('active', t.id === `mentor-tab-${tab}`));
+    if (tab === 'monitoring' && window.MonitoringModule) MonitoringModule.loadMentorMonitoring();
+    if (tab === 'github' && window.GitHubModule) GitHubModule.loadMentorGitHub();
+    if (tab === 'submissions' && window.SubmissionsModule) SubmissionsModule.loadMentorSubmissions();
+    if (tab === 'evaluations' && window.EvaluationModule) EvaluationModule.loadMentorEvaluations();
+    if (tab === 'feedback') this.renderFeedbackHistory();
+    if (window.lucide) lucide.createIcons();
+  },
+  renderFeedbackHistory() {
+    const el = document.getElementById('mentorFeedbackContent');
+    if (!el) return;
+    const myTeamIds = new Set(this.getMyTeams().map(t => t.teamId));
+    const hist = (AppState.progressHistory || []).filter(h => myTeamIds.has(h.teamId));
+    el.innerHTML = `
+      <div class="surface-card" style="padding:1.25rem;">
+        <h3 class="text-sm mb-2">Progress Review & Feedback History (${hist.length})</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Team</th><th>Status Transition</th><th>Completion</th><th>Remarks / Feedback</th><th>Date</th></tr></thead>
+            <tbody>
+              ${hist.map(h => `
+                <tr>
+                  <td class="mono"><strong>${Utils.escapeHtml(h.teamId)}</strong></td>
+                  <td class="text-xs">${Utils.escapeHtml(h.previousStatus || '—')} → <strong>${Utils.escapeHtml(h.newStatus)}</strong></td>
+                  <td class="mono text-xs">${h.previousPct ?? 0}% → <strong>${h.newPct}%</strong></td>
+                  <td class="text-sm">${Utils.escapeHtml(h.remarks || h.feedback || '—')}</td>
+                  <td class="text-xs text-muted">${new Date(h.updatedAt || h.createdAt).toLocaleString()}</td>
+                </tr>`).join('') || '<tr><td colspan="5" class="text-muted">No feedback history recorded yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  },
   getSession() {
     try { return JSON.parse(sessionStorage.getItem(LS_KEYS.MENTOR_SESSION) || 'null'); } catch { return null; }
   },
@@ -1714,9 +1885,9 @@ const MentorPortal = {
     e.preventDefault();
     const username = document.getElementById('mentorUsername').value.trim().toLowerCase();
     const password = document.getElementById('mentorPassword').value;
-    const apiBase = (AppState.settings.apiBaseUrl || '').replace(/\/+$/, '');
+    const apiBase = Utils.getApiBase();
 
-    if (apiBase) {
+    if (apiBase !== null) {
       try {
         const res = await fetch(`${apiBase}/api/mentor/login`, {
           method: 'POST', credentials: 'include',
@@ -1725,6 +1896,7 @@ const MentorPortal = {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) { Utils.toast(data.error || 'Invalid mentor credentials.', 'error'); return; }
+        if (data.csrfToken && window.ApiClient) ApiClient.setCsrfToken(data.csrfToken);
         sessionStorage.setItem(LS_KEYS.MENTOR_SESSION, JSON.stringify({
           authenticated: true, username: data.username, displayName: data.displayName, mustChangePassword: Boolean(data.mustChangePassword), curPass: password, token: data.token || ''
         }));
@@ -1772,8 +1944,8 @@ const MentorPortal = {
     const p2 = document.getElementById('mentorConfirmPass').value;
     if (p1 !== p2) { Utils.toast('Passwords do not match.', 'error'); return; }
     const s = this.getSession(); if (!s) return;
-    const apiBase = (AppState.settings.apiBaseUrl || '').replace(/\/+$/, '');
-    if (apiBase) {
+    const apiBase = Utils.getApiBase();
+    if (apiBase !== null) {
       const res = await fetch(`${apiBase}/api/mentor/change-password`, {
         method: 'POST', credentials: 'include',
         headers: Utils.apiHeaders('mentor'),
@@ -1806,7 +1978,11 @@ const MentorPortal = {
     m.mustChangePassword = false;
     await DataRepository.saveState(['mentors']); ModalUI.close(); Utils.toast('Password updated.', 'success');
   },
-  logout() {
+  async logout() {
+    if (Utils.getApiBase() !== null && window.ApiClient) {
+      try { await ApiClient.post('/api/auth/logout', {}, { roleHint: 'mentor' }); } catch { /* ignore */ }
+    }
+    if (window.MonitoringModule) MonitoringModule.disconnectStream();
     sessionStorage.removeItem(LS_KEYS.MENTOR_SESSION);
     this.syncNav(); App.navigate('home');
   },
@@ -1815,9 +1991,9 @@ const MentorPortal = {
     return AppState.teams.filter(t => t.facultyMentor === s.displayName);
   },
   async syncFromBackend() {
-    const apiBase = (AppState.settings.apiBaseUrl || '').replace(/\/+$/, '');
+    const apiBase = Utils.getApiBase();
     const s = this.getSession();
-    if (!apiBase || !s) return;
+    if (apiBase === null || !s) return;
     try {
       const res = await fetch(`${apiBase}/api/mentor/teams`, {
         credentials: 'include',
@@ -1857,7 +2033,7 @@ const MentorPortal = {
   async renderDashboard() {
     const s = this.getSession(); if (!s) return;
     this._renderDashboardDOM();
-    if ((AppState.settings.apiBaseUrl || '').trim()) {
+    if (Utils.getApiBase() !== null) {
       await this.syncFromBackend();
       this._renderDashboardDOM();
     }
@@ -1917,7 +2093,10 @@ const MentorPortal = {
         <td class="mono">${counts[t.teamId] || 0}</td>
         <td><span class="badge badge-blue">${Utils.escapeHtml(p.status)}</span></td>
         <td class="mono">${p.pct || 0}%</td>
-        <td><button class="btn btn-primary btn-sm" onclick="MentorPortal.openTeamDetails('${Utils.escapeHtml(t.teamId)}')">Manage & Games</button></td>
+        <td class="flex-center">
+          <button class="btn btn-primary btn-sm" onclick="MentorPortal.openTeamDetails('${Utils.escapeHtml(t.teamId)}')">Manage & Games</button>
+          <button class="btn btn-secondary btn-sm" onclick="WorkspaceModule.openInspectModal('${Utils.escapeHtml(t.teamId)}', true)">Workspace</button>
+        </td>
       </tr>`;
     }).join('') || `<tr><td colspan="9" class="text-muted">No assigned teams match filters.</td></tr>`;
   },
@@ -1973,8 +2152,8 @@ const MentorPortal = {
     const reviewDate = document.getElementById('mpDate').value;
     const now = new Date().toISOString();
 
-    const apiBase = (AppState.settings.apiBaseUrl || '').replace(/\/+$/, '');
-    if (apiBase) {
+    const apiBase = Utils.getApiBase();
+    if (apiBase !== null) {
       try {
         const res = await fetch(`${apiBase}/api/mentor/progress`, {
           method: 'POST', credentials: 'include',
@@ -2055,14 +2234,23 @@ const App = {
     if (localStorage.getItem(LS_KEYS.THEME) === 'dark') document.documentElement.classList.replace('light', 'dark');
     await DataRepository.init();
     await DataRepository.loadAll();
-    if (AppState.settings.apiBaseUrl) {
-      fetch(`${AppState.settings.apiBaseUrl.replace(/\/+$/, '')}/api/health`, { cache: 'no-store' }).catch(() => {});
+    const probeBase = (AppState.settings.apiBaseUrl || '').trim().replace(/\/+$/, '');
+    if (probeBase || window.location.protocol.startsWith('http')) {
+      try {
+        const hRes = await fetch(`${probeBase}/api/health`, { cache: 'no-store' });
+        if (hRes.ok) AppState.backendOnline = true;
+      } catch { AppState.backendOnline = false; }
     }
     if ((AppState.games.length === 0 || AppState.teams.length === 0 || !AppState.settings.published) && window.location.protocol.startsWith('http')) {
       await this.autoHydrateRoster();
     }
     LibraryModule.init(); GameManager.init(); TeamManager.init(); PreviewModule.init();
-    AuthModule.syncNav(); MentorPortal.syncNav(); AuthModule.renderAuthView(); this.refreshAllUI();
+    AuthModule.syncNav(); MentorPortal.syncNav(); if (window.TeamAuthModule) TeamAuthModule.syncNav();
+    AuthModule.renderAuthView(); this.refreshAllUI();
+    if (window.GitHubModule?.hasPendingCallback() && window.TeamAuthModule?.isAuthenticated()) {
+      this.navigate('team-workspace');
+      WorkspaceModule.switchTab('github');
+    }
     if (!this._delegatedClickBound) {
       this._delegatedClickBound = true;
       document.addEventListener('click', (e) => {
@@ -2100,16 +2288,18 @@ const App = {
   navigate(sec) {
     if (sec === 'admin-dashboard' && !AuthModule.isAuthenticated()) sec = 'admin-login';
     if (sec === 'mentor-dashboard' && !MentorPortal.isAuthenticated()) sec = 'mentor-login';
+    if (sec === 'team-workspace' && window.TeamAuthModule && !TeamAuthModule.isAuthenticated()) sec = 'team-auth';
     document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
     document.getElementById(`section-${sec}`)?.classList.add('active');
     document.querySelectorAll('.nav-btn, .drawer-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === sec));
-    const titleMap = { home: 'Home', lookup: 'Team Portal', 'mentor-login': 'Mentor Login', 'mentor-dashboard': 'Mentor Portal', library: 'Game Catalog', 'admin-login': 'Admin Login', 'admin-dashboard': 'Admin Portal' };
+    const titleMap = { home: 'Home', lookup: 'Team Lookup', 'team-auth': 'Workspace Login', 'team-workspace': 'Team Workspace', 'mentor-login': 'Mentor Login', 'mentor-dashboard': 'Mentor Portal', library: 'Game Catalog', 'admin-login': 'Admin Login', 'admin-dashboard': 'Admin Portal' };
     const mTitle = document.getElementById('mobilePageTitle');
     if (mTitle) mTitle.textContent = titleMap[sec] || 'GAMEHUB';
     this.closeMobileDrawer();
     if (sec === 'admin-login') AuthModule.renderAuthView();
     if (sec === 'admin-dashboard') AdminUI.renderOverview();
     if (sec === 'mentor-dashboard') MentorPortal.renderDashboard();
+    if (sec === 'team-workspace' && window.WorkspaceModule) WorkspaceModule.loadWorkspace();
     if (sec === 'library') { LibraryModule.refreshFilters(); LibraryModule.render(1); }
     lucide.createIcons();
   },

@@ -7,11 +7,33 @@ const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const mongoose = require('mongoose');
-const { Game, Team, Mentor, ProgressUpdate, Allocation, AdminUser, Announcement, AuditLog } = require('./models');
+const {
+  Game, Team, Mentor, ProgressUpdate, Allocation, AdminUser, Announcement, AuditLog
+} = require('./models');
+const {
+  hashPassword,
+  verifyPassword,
+  getSessionUser,
+  issueSessionCookie,
+  csrfProtection,
+  requireAdmin,
+  requireMentor
+} = require('./middleware/auth');
+const { normalizeTeamId, normalizeMentorUsername } = require('./middleware/validate');
+const { FEATURE_FLAGS } = require('./config/features');
+const { emitMonitoringEvent } = require('./services/progress.service');
+const { recordAudit } = require('./services/audit.service');
+const { ensureDefaultRubric } = require('./scripts/migrate');
+
+const { createAuthRouter } = require('./routes/auth.routes');
+const { createWorkspaceRouter, ensureWorkspaceForTeam } = require('./routes/workspace.routes');
+const { createGitHubRouter } = require('./routes/github.routes');
+const { createSubmissionRouter } = require('./routes/submission.routes');
+const { createMonitoringRouter } = require('./routes/monitoring.routes');
+const { createEvaluationRouter } = require('./routes/evaluation.routes');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 // Trust Render / reverse proxy for accurate client IP in rate limiting
 app.set('trust proxy', 1);
@@ -25,7 +47,12 @@ app.use(cors({
   },
   credentials: true
 }));
-app.use(express.json({ limit: '20mb' }));
+app.use(express.json({
+  limit: '20mb',
+  verify: (req, _res, buf) => {
+    req.rawBody = buf;
+  }
+}));
 app.use(cookieParser());
 
 // ============================================================================
@@ -45,8 +72,13 @@ function stripDollarKeys(obj) {
 app.use((req, res, next) => {
   req.requestId = crypto.randomUUID();
   res.setHeader('X-Request-Id', req.requestId);
-  if (req.body && typeof req.body === 'object') req.body = stripDollarKeys(req.body);
-  if (req.query && typeof req.query === 'object') req.query = stripDollarKeys(req.query);
+  // Preserve raw GitHub webhook payload keys untouched until after signature verification?
+  // Note: GitHub payloads do not start with $ or contain dots in top-level keys except rare cases,
+  // and req.rawBody preserves the exact untouched bytes for HMAC verification.
+  if (req.path !== '/api/github/webhook') {
+    if (req.body && typeof req.body === 'object') req.body = stripDollarKeys(req.body);
+    if (req.query && typeof req.query === 'object') req.query = stripDollarKeys(req.query);
+  }
   const start = Date.now();
   res.on('finish', () => {
     if (res.statusCode >= 400) {
@@ -62,11 +94,6 @@ app.use((req, res, next) => {
 // ============================================================================
 // CONFIGURABLE GRANULAR API RATE LIMITERS
 // ============================================================================
-function getSessionUser(req) {
-  const token = req.cookies?.gh_session || req.headers.authorization?.replace('Bearer ', '');
-  return verifyToken(token);
-}
-
 const makeLimiter = ({ windowMs, max, name, keyBy = 'userOrIp' }) => rateLimit({
   windowMs,
   max,
@@ -107,74 +134,27 @@ app.use('/api/', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
-app.use('/api/', rlStandard);
+app.use('/api/', (req, res, next) => {
+  // Do not throttle SSE long-lived connections or GitHub webhooks with standard limiter
+  if (req.path === '/monitoring/events' || req.path === '/github/webhook') return next();
+  return rlStandard(req, res, next);
+});
+app.use('/api/', csrfProtection(allowedOrigins));
+
+// Protect sensitive backend/test/backup paths from static serving
+app.use((req, res, next) => {
+  const p = req.path.toLowerCase();
+  if (p.startsWith('/server') || p.startsWith('/tests') || p.startsWith('/backups') ||
+      p.includes('.env') || p.startsWith('/.git')) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+  next();
+});
 app.use(express.static(path.resolve(__dirname, '..')));
 
 // ============================================================================
-// HELPERS & CRYPTO
+// EXISTING HELPERS & CACHE
 // ============================================================================
-function normalizeTeamId(input) {
-  const cleaned = String(input || '').trim().toUpperCase().replace(/^TEAM\s*/i, '').replace(/[\s\-_]+/g, '');
-  const m = cleaned.match(/^T?0*(\d{1,3})$/);
-  if (m) {
-    const n = parseInt(m[1], 10);
-    if (n >= 1 && n <= 999) return 'T' + String(n).padStart(3, '0');
-  }
-  return String(input || '').trim().toUpperCase();
-}
-
-function normalizeMentorUsername(name) {
-  let s = String(name || '').trim()
-    .replace(/^(dr|mr|mrs|ms|prof)\.?\s*/i, '')
-    .replace(/^k(?=jayanthi)/i, '')
-    .replace(/^mp\.?\s*/i, '');
-  const parts = s.split(/[\s.]+/).filter(p => p && p.length > 1);
-  return (parts.join('') || s.replace(/[^a-z0-9]/gi, '')).toLowerCase();
-}
-
-function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
-  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
-  return { salt, hash };
-}
-function verifyPassword(password, salt, expectedHash) {
-  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
-  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(expectedHash, 'hex'));
-}
-function signToken(payload) {
-  const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
-  return `${data}.${sig}`;
-}
-function verifyToken(token) {
-  try {
-    if (!token || !token.includes('.')) return null;
-    const [data, sig] = token.split('.');
-    const expected = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
-    if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
-    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
-    if (parsed.exp && Date.now() > parsed.exp) return null;
-    return parsed;
-  } catch { return null; }
-}
-
-function requireAdmin(req, res, next) {
-  const user = getSessionUser(req);
-  if (!user || !['admin', 'superadmin'].includes(user.role)) {
-    return res.status(401).json({ error: 'Unauthorized: Administrator role required' });
-  }
-  req.user = user;
-  next();
-}
-
-function requireMentor(req, res, next) {
-  const user = getSessionUser(req);
-  if (!user || user.role !== 'faculty_mentor') {
-    return res.status(401).json({ error: 'Unauthorized: Faculty Mentor role required' });
-  }
-  req.user = user;
-  next();
-}
-
 function validateAllocationIntegrity(assignments, teams, games) {
   const gameIds = new Set(games.filter(g => !g.archived).map(g => g.gameId));
   const teamIds = new Set(teams.map(t => t.teamId));
@@ -217,7 +197,6 @@ async function syncMentorsFromTeams() {
 
 const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-// Lightweight TTL cache for read-heavy catalog/published allocations (invalidated on writes)
 const MemCache = {
   store: new Map(),
   get(k) {
@@ -233,7 +212,7 @@ const MemCache = {
 };
 
 // ============================================================================
-// HEALTH & READINESS PROBES
+// HEALTH, READINESS & FEATURE FLAGS
 // ============================================================================
 app.get('/api/health', asyncHandler(async (_req, res) => {
   const dbReady = mongoose.connection.readyState === 1;
@@ -248,8 +227,12 @@ app.get('/api/ready', (_req, res) => {
   res.json({ ready: true });
 });
 
+app.get('/api/features', (_req, res) => {
+  res.json({ ok: true, features: FEATURE_FLAGS });
+});
+
 // ============================================================================
-// PAGINATED CATALOG & ADMIN DASHBOARD ENDPOINTS
+// PAGINATED CATALOG & ADMIN DASHBOARD ENDPOINTS (EXISTING PRESERVED)
 // ============================================================================
 app.get('/api/games', rlSearch, asyncHandler(async (req, res) => {
   if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: 'Database not connected' });
@@ -299,8 +282,44 @@ app.get('/api/admin/progress', requireAdmin, rlDashboard, asyncHandler(async (re
   res.json({ ok: true, page, limit, total, items });
 }));
 
+// Admin audit log & announcement endpoints
+app.get('/api/admin/audit-logs', requireAdmin, rlDashboard, asyncHandler(async (req, res) => {
+  const limit = Math.min(500, Math.max(1, parseInt(req.query.limit, 10) || 150));
+  const logs = await AuditLog.find().sort({ createdAt: -1 }).limit(limit).lean();
+  res.json({ ok: true, logs });
+}));
+
+app.get('/api/announcements', asyncHandler(async (req, res) => {
+  if (mongoose.connection.readyState !== 1) return res.json({ ok: true, announcements: [] });
+  const target = req.query.teamId ? ['ALL', normalizeTeamId(req.query.teamId)] : ['ALL'];
+  const announcements = await Announcement.find({ target: { $in: target } }).sort({ createdAt: -1 }).limit(50).lean();
+  res.json({ ok: true, announcements });
+}));
+
+app.post('/api/admin/announcements', requireAdmin, rlAdminSensitive, asyncHandler(async (req, res) => {
+  const { title, body, priority, target, startDate, expiryDate } = req.body || {};
+  if (!title || !body) return res.status(400).json({ error: 'Title and body required' });
+  const doc = await Announcement.create({
+    title: String(title).trim().slice(0, 200),
+    body: String(body).trim().slice(0, 3000),
+    priority: ['Normal', 'Important', 'Urgent'].includes(priority) ? priority : 'Normal',
+    target: target ? (String(target).toUpperCase() === 'ALL' ? 'ALL' : normalizeTeamId(target)) : 'ALL',
+    startDate: startDate ? new Date(startDate) : undefined,
+    expiryDate: expiryDate ? new Date(expiryDate) : undefined
+  });
+  MemCache.invalidate('portal:');
+  await recordAudit({ action: 'ANNOUNCEMENT', details: `Published announcement: ${doc.title}`, actor: req.user.username, actorRole: req.user.role, ip: req.ip });
+  res.status(201).json({ ok: true, announcement: doc });
+}));
+
+app.delete('/api/admin/announcements/:id', requireAdmin, rlAdminSensitive, asyncHandler(async (req, res) => {
+  await Announcement.findByIdAndDelete(req.params.id);
+  MemCache.invalidate('portal:');
+  res.json({ ok: true });
+}));
+
 // ============================================================================
-// ADMIN AUTH & MANAGEMENT ROUTES
+// ADMIN AUTH & MANAGEMENT ROUTES (EXISTING PRESERVED + CSRF)
 // ============================================================================
 app.post('/api/auth/login', rlAuth, asyncHandler(async (req, res) => {
   const { username, password } = req.body || {};
@@ -309,14 +328,9 @@ app.post('/api/auth/login', rlAuth, asyncHandler(async (req, res) => {
   if (!admin || !verifyPassword(String(password), admin.salt, admin.passwordHash)) {
     return res.status(401).json({ error: 'Invalid credentials' });
   }
-  const token = signToken({ username: admin.username, role: admin.role, exp: Date.now() + 8 * 3600 * 1000 });
-  res.cookie('gh_session', token, {
-    httpOnly: true,
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-    secure: process.env.NODE_ENV === 'production'
-  });
-  await AuditLog.create({ action: 'ADMIN_LOGIN', details: `Admin ${admin.username} signed in`, actor: admin.username, ip: req.ip });
-  res.json({ ok: true, username: admin.username, role: admin.role, token });
+  const { token, csrfToken } = issueSessionCookie(res, { username: admin.username, role: admin.role });
+  await recordAudit({ action: 'ADMIN_LOGIN', details: `Admin ${admin.username} signed in`, actor: admin.username, actorRole: admin.role, ip: req.ip });
+  res.json({ ok: true, username: admin.username, role: admin.role, csrfToken, token });
 }));
 
 app.get('/api/admin/mentors', requireAdmin, rlDashboard, asyncHandler(async (_req, res) => {
@@ -337,7 +351,7 @@ app.post('/api/admin/mentors', requireAdmin, rlAdminSensitive, asyncHandler(asyn
     { $setOnInsert: { username, displayName, department: department || '', passwordHash: hash, salt, mustChangePassword: true, active: true } },
     { upsert: true, new: true }
   ).select('-passwordHash -salt');
-  await AuditLog.create({ action: 'MENTOR_CREATE', details: `Created mentor ${username}`, actor: req.user.username, ip: req.ip });
+  await recordAudit({ action: 'MENTOR_CREATE', details: `Created mentor ${username}`, actor: req.user.username, actorRole: req.user.role, ip: req.ip });
   res.json({ ok: true, mentor: doc });
 }));
 
@@ -356,7 +370,7 @@ app.patch('/api/admin/mentors/:username', requireAdmin, rlAdminSensitive, asyncH
   }
   const mentor = await Mentor.findOneAndUpdate({ username }, { $set: update }, { new: true }).select('-passwordHash -salt');
   if (!mentor) return res.status(404).json({ error: 'Mentor not found' });
-  await AuditLog.create({ action: 'MENTOR_UPDATE', details: `Updated mentor ${username}`, actor: req.user.username, ip: req.ip });
+  await recordAudit({ action: 'MENTOR_UPDATE', details: `Updated mentor ${username}`, actor: req.user.username, actorRole: req.user.role, ip: req.ip });
   res.json({ ok: true, mentor });
 }));
 
@@ -367,12 +381,12 @@ app.post('/api/admin/mentors/reassign', requireAdmin, rlAdminSensitive, asyncHan
   const team = await Team.findOneAndUpdate({ teamId }, { $set: { facultyMentor } }, { new: true });
   if (!team) return res.status(404).json({ error: 'Team not found' });
   await syncMentorsFromTeams();
-  await AuditLog.create({ action: 'MENTOR_REASSIGN', details: `Reassigned ${teamId} to ${facultyMentor}`, actor: req.user.username, ip: req.ip });
+  await recordAudit({ action: 'MENTOR_REASSIGN', details: `Reassigned ${teamId} to ${facultyMentor}`, actor: req.user.username, actorRole: req.user.role, targetTeamId: teamId, ip: req.ip });
   res.json({ ok: true, team });
 }));
 
 // ============================================================================
-// FACULTY MENTOR PORTAL ROUTES
+// FACULTY MENTOR PORTAL ROUTES (EXISTING PRESERVED + SSE EVENT)
 // ============================================================================
 app.post('/api/mentor/login', rlAuth, asyncHandler(async (req, res) => {
   const username = String(req.body?.username || '').trim().toLowerCase();
@@ -386,14 +400,13 @@ app.post('/api/mentor/login', rlAuth, asyncHandler(async (req, res) => {
   mentor.loginCount = (mentor.loginCount || 0) + 1;
   await mentor.save();
 
-  const token = signToken({ username: mentor.username, displayName: mentor.displayName, role: 'faculty_mentor', exp: Date.now() + 8 * 3600 * 1000 });
-  res.cookie('gh_session', token, {
-    httpOnly: true,
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-    secure: process.env.NODE_ENV === 'production'
+  const { token, csrfToken } = issueSessionCookie(res, {
+    username: mentor.username,
+    displayName: mentor.displayName,
+    role: 'faculty_mentor'
   });
-  await AuditLog.create({ action: 'MENTOR_LOGIN', details: `Mentor ${username} signed in`, actor: username, ip: req.ip });
-  res.json({ ok: true, username: mentor.username, displayName: mentor.displayName, mustChangePassword: mentor.mustChangePassword, token });
+  await recordAudit({ action: 'MENTOR_LOGIN', details: `Mentor ${username} signed in`, actor: username, actorRole: 'faculty_mentor', ip: req.ip });
+  res.json({ ok: true, username: mentor.username, displayName: mentor.displayName, mustChangePassword: mentor.mustChangePassword, csrfToken, token });
 }));
 
 app.post('/api/mentor/change-password', requireMentor, rlPassReset, asyncHandler(async (req, res) => {
@@ -408,7 +421,7 @@ app.post('/api/mentor/change-password', requireMentor, rlPassReset, asyncHandler
   mentor.salt = salt;
   mentor.mustChangePassword = false;
   await mentor.save();
-  await AuditLog.create({ action: 'MENTOR_PASSWORD_CHANGE', details: `Mentor ${mentor.username} changed password`, actor: mentor.username, ip: req.ip });
+  await recordAudit({ action: 'MENTOR_PASSWORD_CHANGE', details: `Mentor ${mentor.username} changed password`, actor: mentor.username, actorRole: 'faculty_mentor', ip: req.ip });
   res.json({ ok: true });
 }));
 
@@ -442,7 +455,6 @@ app.post('/api/mentor/progress', requireMentor, rlProgress, asyncHandler(async (
   }
 
   const pct = Math.min(100, Math.max(0, Number(newPct) || 0));
-  // Prevent duplicate identical progress submissions within 5 seconds
   const recentDup = await ProgressUpdate.findOne({
     teamId, mentorId: mentor.username, newStatus: newStatus || team.progressStatus, newPct: pct,
     createdAt: { $gte: new Date(Date.now() - 5000) }
@@ -461,11 +473,19 @@ app.post('/api/mentor/progress', requireMentor, rlProgress, asyncHandler(async (
   team.lastProgressUpdate = new Date();
   await team.save();
   MemCache.invalidate(`portal:${teamId}`);
+
+  await emitMonitoringEvent('faculty_progress_updated', {
+    teamId,
+    progressStatus: team.progressStatus,
+    completionPct: team.completionPct,
+    mentorName: mentor.displayName
+  });
+
   res.json({ ok: true, update: updateRecord, team });
 }));
 
 // ============================================================================
-// TEAM LEADER PORTAL
+// PUBLIC TEAM GAME LOOKUP PORTAL (EXISTING PRESERVED)
 // ============================================================================
 app.get('/api/portal/team/:teamId', rlSearch, asyncHandler(async (req, res) => {
   if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: 'Database not connected' });
@@ -501,7 +521,7 @@ app.get('/api/portal/team/:teamId', rlSearch, asyncHandler(async (req, res) => {
 }));
 
 // ============================================================================
-// ADMIN IMPORT & PUBLISH
+// ADMIN IMPORT & PUBLISH (EXISTING PRESERVED)
 // ============================================================================
 app.post('/api/admin/import/teams', requireAdmin, rlImport, asyncHandler(async (req, res) => {
   const incoming = Array.isArray(req.body?.teams) ? req.body.teams : [];
@@ -522,6 +542,9 @@ app.post('/api/admin/import/teams', requireAdmin, rlImport, asyncHandler(async (
   if (validOps.length > 0) {
     await Team.bulkWrite(validOps);
     await syncMentorsFromTeams();
+    for (const tid of seen) {
+      await ensureWorkspaceForTeam(tid);
+    }
   }
   const expected = Array.from({ length: 263 }, (_, i) => 'T' + String(i + 1).padStart(3, '0'));
   res.json({ ok: true, stats: { totalExtracted: incoming.length, importedCount: validOps.length, failedCount: failedRecords.length, duplicateCount: duplicateIds.length, missingTeamIds: expected.filter(id => !seen.has(id)) } });
@@ -531,6 +554,7 @@ app.post('/api/admin/import/games', requireAdmin, rlImport, asyncHandler(async (
   const incoming = Array.isArray(req.body?.games) ? req.body.games : [];
   const ops = incoming.filter(g => g.gameId && g.title).map(g => ({ updateOne: { filter: { gameId: String(g.gameId).trim() }, update: { $set: { ...g, gameId: String(g.gameId).trim() } }, upsert: true } }));
   if (ops.length > 0) await Game.bulkWrite(ops);
+  MemCache.invalidate('games:');
   res.json({ ok: true, importedCount: ops.length });
 }));
 
@@ -546,12 +570,28 @@ app.post('/api/admin/allocations/publish', requireAdmin, rlAdminSensitive, async
   if (!check.ok) return res.status(400).json({ error: check.error });
   const doc = await Allocation.create({ version, seed, status: 'Published', assignments: normalizedAssignments, teamMeta, sixGameTeams, createdBy: req.user.username });
   MemCache.invalidate();
-  await AuditLog.create({ action: 'ALLOC_PUBLISH', details: `Published ${version}`, actor: req.user.username, ip: req.ip });
+  await recordAudit({ action: 'ALLOC_PUBLISH', details: `Published ${version}`, actor: req.user.username, actorRole: req.user.role, ip: req.ip });
   res.json({ ok: true, id: doc._id });
 }));
 
+// ============================================================================
+// NEW MONITORING PLATFORM MODULAR ROUTES (PHASES 2–10)
+// ============================================================================
+app.use(createAuthRouter({ rlAuth, rlPassReset, rlAdminSensitive }));
+app.use(createWorkspaceRouter());
+app.use(createGitHubRouter());
+app.use(createSubmissionRouter());
+app.use(createMonitoringRouter());
+app.use(createEvaluationRouter());
+
 // Centralized Error Handler (never leaks stack traces in production)
 app.use((err, req, res, _next) => {
+  if (err && err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ error: 'Uploaded file exceeds maximum allowed size limit', requestId: req.requestId });
+  }
+  if (err && err.name === 'MulterError') {
+    return res.status(400).json({ error: `File upload error: ${err.message}`, requestId: req.requestId });
+  }
   console.error(JSON.stringify({ ts: new Date().toISOString(), requestId: req.requestId, error: err.message }));
   const status = err.status || (err.message === 'Not allowed by CORS' ? 403 : 500);
   res.status(status).json({
@@ -570,6 +610,7 @@ async function start() {
       socketTimeoutMS: 20000
     });
     console.log('Connected to MongoDB Atlas (pool 5-25)');
+    await ensureDefaultRubric().catch(e => console.warn('Rubric check skipped:', e.message));
   } else {
     console.log('MONGODB_URI not set — running static server + API scaffold');
   }

@@ -2,4 +2,6 @@
 server/.env
 node_modules/
 server/node_modules/
+server/private_storage/
+backups/
 .DS_Store

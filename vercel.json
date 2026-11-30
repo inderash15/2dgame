@@ -4,6 +4,7 @@
     { "src": "index.html", "use": "@vercel/static" },
     { "src": "styles.css", "use": "@vercel/static" },
     { "src": "app.js", "use": "@vercel/static" },
+    { "src": "modules/*.js", "use": "@vercel/static" },
     { "src": "favicon.svg", "use": "@vercel/static" },
     { "src": "published-data.json", "use": "@vercel/static" },
     { "src": "1750_Unique_Non_Duplicate_2D_Games.xlsx", "use": "@vercel/static" },

@@ -1,0 +1,426 @@
+'use strict';
+
+window.WorkspaceModule = (() => {
+  let state = null;
+  let currentTab = 'overview';
+
+  function getState() { return state; }
+
+  function toggleSidebar() {
+    document.getElementById('teamWorkspaceShell')?.classList.toggle('collapsed');
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('#teamWorkspaceShell .sidebar-btn').forEach(b => b.classList.toggle('active', b.dataset.wsTab === tab));
+    document.querySelectorAll('#teamWorkspaceShell .ws-tab').forEach(t => t.classList.toggle('active', t.id === `ws-tab-${tab}`));
+    const label = document.querySelector(`#teamWorkspaceShell .sidebar-btn[data-ws-tab="${tab}"] .sidebar-label`)?.textContent || tab;
+    const bc = document.getElementById('wsBreadcrumb');
+    if (bc) bc.textContent = label;
+
+    if (tab === 'tasks' && window.TaskManagerModule) TaskManagerModule.render();
+    if (tab === 'milestones' && window.TaskManagerModule) TaskManagerModule.renderMilestones();
+    if (tab === 'github' && window.GitHubModule) GitHubModule.loadTeamGitHub();
+    if (tab === 'files') renderFiles();
+    if (tab === 'submissions' && window.SubmissionsModule) SubmissionsModule.loadMySubmissions();
+    if (tab === 'progress' && window.MonitoringModule) MonitoringModule.loadTeamMonitoring();
+    if (tab === 'feedback') renderFeedback();
+    if (tab === 'evaluations' && window.EvaluationModule) EvaluationModule.loadTeamEvaluations();
+    if (window.lucide) lucide.createIcons();
+  }
+
+  async function loadWorkspace() {
+    if (!TeamAuthModule.isAuthenticated()) {
+      App.navigate('team-auth');
+      return;
+    }
+    try {
+      const data = await ApiClient.get('/api/workspace/me', { roleHint: 'team_leader' });
+      state = data;
+      renderOverview();
+      if (window.TaskManagerModule) {
+        TaskManagerModule.setData(data.tasks || [], data.milestones || []);
+      }
+      renderFiles();
+      renderFeedback();
+      if (window.MonitoringModule) MonitoringModule.ensureTeamStream();
+      if (window.lucide) lucide.createIcons();
+    } catch (err) {
+      if (err.status === 401) {
+        sessionStorage.removeItem(ApiClient.TEAM_SESSION_KEY);
+        TeamAuthModule.syncNav();
+        App.navigate('team-auth');
+      }
+      Utils.toast(err.message, 'error');
+    }
+  }
+
+  function renderOverview() {
+    if (!state) return;
+    const { team, workspace, allocatedGames, selectedGame, tasks, milestones, announcements } = state;
+    const op = workspace.operationalProgress || {};
+    const container = document.getElementById('wsOverviewContent');
+    if (!container) return;
+
+    const topBadge = document.getElementById('wsTeamBadge');
+    if (topBadge) topBadge.textContent = `${team.teamId} · ${team.department}`;
+    const opBadge = document.getElementById('wsOpProgBadge');
+    if (opBadge) opBadge.textContent = `Operational: ${op.completionPct || 0}% | Faculty: ${team.completionPct || 0}%`;
+
+    const annHtml = (announcements || []).length
+      ? `<div class="mb-2">${announcements.map(a => `<div class="alert-box alert-info mb-1"><div><strong>[${Utils.escapeHtml(a.priority)}] ${Utils.escapeHtml(a.title)}:</strong> ${Utils.escapeHtml(a.body)}</div></div>`).join('')}</div>`
+      : '';
+
+    const gameOptions = (allocatedGames || []).map(g =>
+      `<option value="${Utils.escapeHtml(g.gameId)}" ${workspace.selectedGameId === g.gameId ? 'selected' : ''}>${Utils.escapeHtml(g.gameId)}: ${Utils.escapeHtml(g.title)} (${Utils.escapeHtml(g.genre)} · ${Utils.escapeHtml(g.difficulty)})</option>`
+    ).join('');
+
+    const objectivesVal = (workspace.projectObjectives || []).join('\n');
+    const deadlinesHtml = (workspace.deadlines || []).map((d, idx) => `
+      <div class="flex-between" style="padding:0.45rem 0.65rem; border:1px solid var(--border-subtle); border-radius:8px;">
+        <div><strong>${Utils.escapeHtml(d.title)}</strong> <span class="text-xs text-muted">${Utils.escapeHtml(d.description || '')}</span></div>
+        <div class="flex-center">
+          <span class="badge badge-amber mono">${new Date(d.dueDate).toISOString().slice(0, 10)}</span>
+          <button type="button" class="btn btn-danger btn-sm" onclick="WorkspaceModule.removeDeadline(${idx})">×</button>
+        </div>
+      </div>`).join('') || '<div class="text-xs text-muted">No custom project deadlines added yet.</div>';
+
+    const activityHtml = (workspace.activityLog || []).slice(0, 10).map(a => `
+      <div class="text-xs" style="padding:0.45rem 0; border-bottom:1px solid var(--border-subtle);">
+        <span class="badge badge-slate">${Utils.escapeHtml(a.type)}</span>
+        <strong>${Utils.escapeHtml(a.summary)}</strong>
+        <span class="text-muted"> · ${Utils.escapeHtml(a.actor)} (${new Date(a.createdAt).toLocaleString()})</span>
+      </div>`).join('') || '<div class="text-xs text-muted">No workspace activity yet.</div>';
+
+    container.innerHTML = `
+      ${annHtml}
+      <div class="grid-4 mb-2">
+        <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">OPERATIONAL COMPLETION</div><div class="stat-value mt-1">${op.completionPct || 0}%</div><div class="text-xs text-muted">Tasks + Milestones + Activity + Submission</div></div>
+        <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">FACULTY ASSESSED</div><div class="stat-value mt-1" style="color:var(--accent-blue);">${team.completionPct || 0}%</div><div class="text-xs text-muted">${Utils.escapeHtml(team.progressStatus || 'Not Started')}</div></div>
+        <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TASKS COMPLETED</div><div class="stat-value mt-1" style="color:var(--accent-emerald);">${(tasks || []).filter(t => t.status === 'Completed').length} / ${(tasks || []).length}</div><div class="text-xs text-muted">Active workspace tasks</div></div>
+        <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">MILESTONES</div><div class="stat-value mt-1">${(milestones || []).filter(m => m.status === 'Completed').length} / ${(milestones || []).length}</div><div class="text-xs text-muted">${op.delayedMilestones || 0} delayed</div></div>
+      </div>
+
+      <div class="grid-2 mb-2">
+        <div class="surface-card" style="padding:1.2rem;">
+          <h3 class="text-sm mb-2">Team & Allocated Game Profile</h3>
+          <div class="grid-2 mb-2">
+            <div><div class="text-xs text-muted">TEAM ID</div><strong class="mono">${Utils.escapeHtml(team.teamId)}</strong></div>
+            <div><div class="text-xs text-muted">TEAM LEADER</div><strong>${Utils.escapeHtml(team.leaderName)}</strong></div>
+            <div><div class="text-xs text-muted">DEPARTMENT / CLASS</div><strong>${Utils.escapeHtml(team.department)} (${Utils.escapeHtml(team.leaderClass || team.classSheet)})</strong></div>
+            <div><div class="text-xs text-muted">FACULTY MENTOR</div><strong>${Utils.escapeHtml(team.facultyMentor)}</strong></div>
+          </div>
+          ${selectedGame ? `
+            <div style="padding:0.85rem; background:var(--bg-elevated); border-radius:10px; border:1px solid var(--border-subtle);">
+              <div class="flex-between mb-1">
+                <span class="badge badge-purple mono">${Utils.escapeHtml(selectedGame.gameId)}</span>
+                <span class="badge ${Utils.diffBadgeClass(selectedGame.difficulty)}">${Utils.escapeHtml(selectedGame.difficulty)}</span>
+              </div>
+              <strong>${Utils.escapeHtml(selectedGame.title)}</strong> <span class="badge badge-blue">${Utils.escapeHtml(selectedGame.genre)}</span>
+              <p class="text-xs text-muted mt-1">${Utils.escapeHtml(selectedGame.description || '')}</p>
+              <div class="text-xs mt-1"><strong>Objective:</strong> ${Utils.escapeHtml(selectedGame.objective || '—')}</div>
+              <div class="text-xs mt-1"><strong>12h Scope:</strong> ${Utils.escapeHtml(selectedGame.scope12Hour || '—')}</div>
+            </div>` : `<div class="alert-box alert-warn">No published game allocation available yet.</div>`}
+        </div>
+
+        <div class="surface-card" style="padding:1.2rem;">
+          <h3 class="text-sm mb-2">Project Definition & Primary Game</h3>
+          <form onsubmit="WorkspaceModule.saveMetadata(event)">
+            <div class="form-group">
+              <label class="form-label">Primary Allocated Game</label>
+              <select id="wsSelectedGameId" class="form-control">${gameOptions || '<option value="">No allocated games</option>'}</select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Project Title</label>
+              <input id="wsProjectTitle" class="form-control" value="${Utils.escapeHtml(workspace.projectTitle || '')}" required maxlength="200" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Project Description</label>
+              <textarea id="wsProjectDesc" class="form-control" rows="3" maxlength="5000">${Utils.escapeHtml(workspace.projectDescription || '')}</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Project Objectives (one per line)</label>
+              <textarea id="wsProjectObjectives" class="form-control" rows="3">${Utils.escapeHtml(objectivesVal)}</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Save Project Details</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="surface-card" style="padding:1.2rem;">
+          <div class="flex-between mb-2">
+            <h3 class="text-sm">Project Deadlines</h3>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="WorkspaceModule.openAddDeadlineModal()">+ Add Deadline</button>
+          </div>
+          <div style="display:grid; gap:0.5rem;">${deadlinesHtml}</div>
+        </div>
+        <div class="surface-card" style="padding:1.2rem;">
+          <h3 class="text-sm mb-2">Development Activity History</h3>
+          <div style="max-height:260px; overflow-y:auto;">${activityHtml}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function saveMetadata(e) {
+    e.preventDefault();
+    try {
+      const selectedGameId = document.getElementById('wsSelectedGameId')?.value || '';
+      const projectTitle = document.getElementById('wsProjectTitle').value.trim();
+      const projectDescription = document.getElementById('wsProjectDesc').value.trim();
+      const projectObjectives = document.getElementById('wsProjectObjectives').value
+        .split('\n').map(s => s.trim()).filter(Boolean);
+      const data = await ApiClient.patch('/api/workspace/me', {
+        selectedGameId, projectTitle, projectDescription, projectObjectives
+      }, { roleHint: 'team_leader' });
+      state.workspace = data.workspace;
+      state.selectedGame = (state.allocatedGames || []).find(g => g.gameId === data.workspace.selectedGameId) || state.selectedGame;
+      renderOverview();
+      Utils.toast('Workspace project details updated.', 'success');
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  }
+
+  function openAddDeadlineModal() {
+    ModalUI.openCustom('Add Project Deadline', `
+      <form onsubmit="WorkspaceModule.addDeadline(event)">
+        <div class="form-group"><label class="form-label">Deadline Title</label><input id="wsDlTitle" class="form-control" required maxlength="160" placeholder="e.g., Playable Alpha Freeze" /></div>
+        <div class="form-group"><label class="form-label">Due Date</label><input id="wsDlDate" type="date" class="form-control" required /></div>
+        <div class="form-group"><label class="form-label">Description</label><input id="wsDlDesc" class="form-control" maxlength="500" /></div>
+        <button type="submit" class="btn btn-primary">Save Deadline</button>
+      </form>
+    `);
+  }
+
+  async function addDeadline(e) {
+    e.preventDefault();
+    try {
+      const current = [...(state?.workspace?.deadlines || [])];
+      current.push({
+        title: document.getElementById('wsDlTitle').value.trim(),
+        dueDate: document.getElementById('wsDlDate').value,
+        description: document.getElementById('wsDlDesc').value.trim()
+      });
+      const data = await ApiClient.patch('/api/workspace/me', { deadlines: current }, { roleHint: 'team_leader' });
+      state.workspace = data.workspace;
+      ModalUI.close();
+      renderOverview();
+      Utils.toast('Deadline added.', 'success');
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  }
+
+  async function removeDeadline(idx) {
+    try {
+      const current = [...(state?.workspace?.deadlines || [])];
+      current.splice(idx, 1);
+      const data = await ApiClient.patch('/api/workspace/me', { deadlines: current }, { roleHint: 'team_leader' });
+      state.workspace = data.workspace;
+      renderOverview();
+      Utils.toast('Deadline removed.', 'info');
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  }
+
+  function renderFiles() {
+    const el = document.getElementById('wsFilesContent');
+    if (!el || !state) return;
+    const files = state.workspace?.files || [];
+    const teamId = state.team.teamId;
+    el.innerHTML = `
+      <div class="surface-card mb-2" style="padding:1.2rem;">
+        <h3 class="text-sm mb-2">Upload Workspace File (Private Storage)</h3>
+        <form onsubmit="WorkspaceModule.uploadFile(event)" class="grid-3" style="align-items:end;">
+          <div>
+            <label class="form-label">File (.zip, .pdf, .png, .jpg, .webp, .md, .txt, .json, .csv)</label>
+            <input type="file" id="wsFileInput" class="form-control" required />
+          </div>
+          <div>
+            <label class="form-label">Category</label>
+            <select id="wsFileCategory" class="form-control">
+              <option value="design_doc">Design Document</option>
+              <option value="asset">Game Asset</option>
+              <option value="build">Prototype / Build</option>
+              <option value="screenshot">Screenshot</option>
+              <option value="report">Report</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div><button type="submit" class="btn btn-primary">Upload File</button></div>
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Filename</th><th>Category</th><th>Size</th><th>SHA-256 (prefix)</th><th>Uploaded</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${files.map(f => `
+              <tr>
+                <td><strong>${Utils.escapeHtml(f.originalName)}</strong></td>
+                <td><span class="badge badge-blue">${Utils.escapeHtml(f.category)}</span></td>
+                <td class="mono text-xs">${Math.round((f.sizeBytes || 0) / 1024)} KB</td>
+                <td class="mono text-xs">${Utils.escapeHtml((f.sha256 || '').slice(0, 12))}…</td>
+                <td class="text-xs text-muted">${new Date(f.uploadedAt).toLocaleString()}</td>
+                <td class="flex-center">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="ApiClient.downloadAuthorized('/api/workspace/files/${Utils.escapeHtml(teamId)}/${Utils.escapeHtml(f.fileId)}', '${Utils.escapeHtml(f.originalName)}')">Download</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="WorkspaceModule.deleteFile('${Utils.escapeHtml(f.fileId)}')">Delete</button>
+                </td>
+              </tr>`).join('') || '<tr><td colspan="6" class="text-muted">No workspace files uploaded yet.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  async function uploadFile(e) {
+    e.preventDefault();
+    const input = document.getElementById('wsFileInput');
+    const file = input?.files?.[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('category', document.getElementById('wsFileCategory').value);
+    try {
+      const data = await ApiClient.post('/api/workspace/me/files', fd, { roleHint: 'team_leader' });
+      state.workspace.files.unshift(data.file);
+      renderFiles();
+      Utils.toast(`Uploaded ${data.file.originalName}`, 'success');
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  }
+
+  async function deleteFile(fileId) {
+    if (!confirm('Delete this file from private storage?')) return;
+    try {
+      await ApiClient.del(`/api/workspace/me/files/${encodeURIComponent(fileId)}`, { roleHint: 'team_leader' });
+      state.workspace.files = (state.workspace.files || []).filter(f => f.fileId !== fileId);
+      renderFiles();
+      Utils.toast('File removed.', 'info');
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  }
+
+  function renderFeedback() {
+    const el = document.getElementById('wsFeedbackContent');
+    if (!el || !state) return;
+    const wsFeedback = state.workspace?.feedbackEntries || [];
+    const progHist = state.progressHistory || [];
+
+    el.innerHTML = `
+      <div class="grid-2">
+        <div class="surface-card" style="padding:1.2rem;">
+          <h3 class="text-sm mb-2">Faculty Mentor & Admin Workspace Feedback (${wsFeedback.length})</h3>
+          <div style="display:grid; gap:0.65rem;">
+            ${wsFeedback.map(f => `
+              <div style="padding:0.75rem; border:1px solid var(--border-subtle); border-radius:10px;">
+                <div class="flex-between mb-1">
+                  <strong>${Utils.escapeHtml(f.authorName)}</strong>
+                  <span class="badge badge-purple">${Utils.escapeHtml(f.category)}</span>
+                </div>
+                <div class="text-sm">${Utils.escapeHtml(f.message)}</div>
+                <div class="text-xs text-muted mt-1">${new Date(f.createdAt).toLocaleString()}</div>
+              </div>`).join('') || '<div class="text-sm text-muted">No workspace feedback posted yet.</div>'}
+          </div>
+        </div>
+        <div class="surface-card" style="padding:1.2rem;">
+          <h3 class="text-sm mb-2">Faculty Progress Review History (${progHist.length})</h3>
+          <div style="display:grid; gap:0.65rem;">
+            ${progHist.map(h => `
+              <div style="padding:0.75rem; border:1px solid var(--border-subtle); border-radius:10px;">
+                <div class="flex-between mb-1">
+                  <strong>${Utils.escapeHtml(h.mentorName || h.mentorId)}</strong>
+                  <span class="badge badge-blue">${Utils.escapeHtml(h.newStatus)} (${h.newPct}%)</span>
+                </div>
+                <div class="text-sm">${Utils.escapeHtml(h.remarks || h.feedback || 'No remarks')}</div>
+                <div class="text-xs text-muted mt-1">${new Date(h.createdAt || h.updatedAt).toLocaleString()}</div>
+              </div>`).join('') || '<div class="text-sm text-muted">No faculty progress updates yet.</div>'}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Read-only workspace inspection modal for Faculty Mentor & Admin
+  async function openInspectModal(teamId, allowFeedback = true) {
+    try {
+      const data = await ApiClient.get(`/api/teams/${encodeURIComponent(teamId)}/workspace`);
+      const { team, workspace, tasks, milestones } = data;
+      const op = workspace.operationalProgress || {};
+      ModalUI.openCustom(`Workspace: ${team.teamId} — ${team.leaderName}`, `
+        <div class="grid-3 mb-2" style="padding:0.8rem; background:var(--bg-elevated); border-radius:10px;">
+          <div><div class="text-xs text-muted">PROJECT TITLE</div><strong>${Utils.escapeHtml(workspace.projectTitle || 'Untitled')}</strong></div>
+          <div><div class="text-xs text-muted">OPERATIONAL %</div><strong>${op.completionPct || 0}%</strong></div>
+          <div><div class="text-xs text-muted">FACULTY ASSESSED</div><strong>${team.completionPct || 0}% (${Utils.escapeHtml(team.progressStatus || 'Not Started')})</strong></div>
+        </div>
+        <p class="text-sm text-muted mb-2">${Utils.escapeHtml(workspace.projectDescription || 'No project description provided yet.')}</p>
+        <div class="grid-2 mb-2">
+          <div>
+            <h4 class="text-xs text-muted mb-1">TASKS (${tasks.length})</h4>
+            <div style="max-height:170px; overflow-y:auto; display:grid; gap:0.4rem;">
+              ${tasks.map(t => `<div class="text-xs" style="padding:0.4rem; border:1px solid var(--border-subtle); border-radius:6px;"><strong>${Utils.escapeHtml(t.title)}</strong> · <span class="badge badge-blue">${Utils.escapeHtml(t.status)}</span> (${Utils.escapeHtml(t.priority)})</div>`).join('') || '<div class="text-xs text-muted">No tasks</div>'}
+            </div>
+          </div>
+          <div>
+            <h4 class="text-xs text-muted mb-1">MILESTONES (${milestones.length})</h4>
+            <div style="max-height:170px; overflow-y:auto; display:grid; gap:0.4rem;">
+              ${milestones.map(m => `<div class="text-xs" style="padding:0.4rem; border:1px solid var(--border-subtle); border-radius:6px;"><strong>${Utils.escapeHtml(m.title)}</strong> · <span class="badge ${m.status === 'Delayed' ? 'badge-rose' : 'badge-green'}">${Utils.escapeHtml(m.status)}</span> (${new Date(m.dueDate).toISOString().slice(0, 10)})</div>`).join('') || '<div class="text-xs text-muted">No milestones</div>'}
+            </div>
+          </div>
+        </div>
+        ${(workspace.files || []).length ? `
+          <h4 class="text-xs text-muted mb-1">WORKSPACE FILES</h4>
+          <div class="flex-center mb-2">${workspace.files.map(f => `<button type="button" class="btn btn-secondary btn-sm" onclick="ApiClient.downloadAuthorized('/api/workspace/files/${Utils.escapeHtml(team.teamId)}/${Utils.escapeHtml(f.fileId)}', '${Utils.escapeHtml(f.originalName)}')">⬇ ${Utils.escapeHtml(f.originalName)}</button>`).join('')}</div>
+        ` : ''}
+        ${allowFeedback ? `
+          <form onsubmit="WorkspaceModule.submitTeamFeedback(event, '${Utils.escapeHtml(team.teamId)}')" style="padding-top:0.8rem; border-top:1px solid var(--border-subtle);">
+            <h4 class="text-sm mb-1">Post Faculty / Admin Feedback</h4>
+            <div class="grid-2">
+              <div class="form-group"><label class="form-label">Category</label><select id="fbCat" class="form-control"><option>General</option><option>Milestone</option><option>Task</option><option>Architecture</option><option>Revision</option></select></div>
+              <div class="form-group"><label class="form-label">Message</label><input id="fbMsg" class="form-control" required maxlength="3000" placeholder="Provide constructive guidance..." /></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Send Feedback</button>
+          </form>` : ''}
+      `);
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  }
+
+  async function submitTeamFeedback(e, teamId) {
+    e.preventDefault();
+    try {
+      await ApiClient.post(`/api/teams/${encodeURIComponent(teamId)}/feedback`, {
+        category: document.getElementById('fbCat').value,
+        message: document.getElementById('fbMsg').value.trim()
+      });
+      Utils.toast(`Feedback posted for ${teamId}`, 'success');
+      ModalUI.close();
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  }
+
+  return {
+    getState,
+    getCurrentTab: () => currentTab,
+    toggleSidebar,
+    switchTab,
+    loadWorkspace,
+    renderOverview,
+    saveMetadata,
+    openAddDeadlineModal,
+    addDeadline,
+    removeDeadline,
+    renderFiles,
+    uploadFile,
+    deleteFile,
+    renderFeedback,
+    openInspectModal,
+    submitTeamFeedback
+  };
+})();
