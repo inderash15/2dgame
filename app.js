@@ -2245,11 +2245,19 @@ const App = {
       await this.autoHydrateRoster();
     }
     LibraryModule.init(); GameManager.init(); TeamManager.init(); PreviewModule.init();
+    if (AppState.backendOnline && window.TeamAuthModule) {
+      await TeamAuthModule.restoreSessionFromBackend();
+    }
     AuthModule.syncNav(); MentorPortal.syncNav(); if (window.TeamAuthModule) TeamAuthModule.syncNav();
     AuthModule.renderAuthView(); this.refreshAllUI();
-    if (window.GitHubModule?.hasPendingCallback() && window.TeamAuthModule?.isAuthenticated()) {
-      this.navigate('team-workspace');
-      WorkspaceModule.switchTab('github');
+    if (window.GitHubModule?.hasPendingCallback()) {
+      if (window.TeamAuthModule?.isAuthenticated()) {
+        this.navigate('team-workspace');
+        WorkspaceModule.switchTab('github');
+      } else {
+        this.navigate('team-auth');
+        Utils.toast('Sign in as Team Leader to finish linking your GitHub repository.', 'info');
+      }
     }
     if (!this._delegatedClickBound) {
       this._delegatedClickBound = true;

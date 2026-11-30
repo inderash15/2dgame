@@ -2,16 +2,31 @@ const crypto = require('crypto');
 const { SESSION_SECRET } = require('../middleware/auth');
 
 function isGitHubAppConfigured() {
-  return Boolean(process.env.GITHUB_APP_ID && process.env.GITHUB_APP_SLUG && process.env.GITHUB_PRIVATE_KEY);
+  return Boolean(
+    String(process.env.GITHUB_APP_ID || '').trim() &&
+    String(process.env.GITHUB_APP_SLUG || '').trim() &&
+    String(process.env.GITHUB_PRIVATE_KEY || '').trim()
+  );
+}
+
+function getGitHubStatusMeta() {
+  return {
+    configured: isGitHubAppConfigured(),
+    appSlug: String(process.env.GITHUB_APP_SLUG || '').trim(),
+    hasAppId: Boolean(String(process.env.GITHUB_APP_ID || '').trim()),
+    hasAppSlug: Boolean(String(process.env.GITHUB_APP_SLUG || '').trim()),
+    hasPrivateKey: Boolean(String(process.env.GITHUB_PRIVATE_KEY || '').trim()),
+    webhookConfigured: Boolean(String(process.env.GITHUB_WEBHOOK_SECRET || '').trim())
+  };
 }
 
 function getPrivateKeyPem() {
-  const raw = process.env.GITHUB_PRIVATE_KEY || '';
+  const raw = String(process.env.GITHUB_PRIVATE_KEY || '').trim().replace(/^["']|["']$/g, '');
   if (!raw) return '';
   if (raw.includes('-----BEGIN')) return raw.replace(/\\n/g, '\n');
   try {
     const decoded = Buffer.from(raw, 'base64').toString('utf8');
-    if (decoded.includes('-----BEGIN')) return decoded;
+    if (decoded.includes('-----BEGIN')) return decoded.replace(/\\n/g, '\n');
   } catch { /* ignore */ }
   return raw;
 }
@@ -163,6 +178,7 @@ function verifyWebhookSignature(rawBodyBuffer, signatureHeader) {
 
 module.exports = {
   isGitHubAppConfigured,
+  getGitHubStatusMeta,
   createAppJwt,
   getInstallationToken,
   getInstallationDetails,

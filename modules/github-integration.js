@@ -1,18 +1,32 @@
 'use strict';
 
 window.GitHubModule = (() => {
+  const PENDING_TOKEN_KEY = 'gh_pending_install_token_v1';
   let pendingSelectionToken = null;
+  let pendingNotice = null;
 
   function checkCallbackParam() {
     try {
+      const saved = sessionStorage.getItem(PENDING_TOKEN_KEY);
+      if (saved) pendingSelectionToken = saved;
       const params = new URLSearchParams(window.location.search);
       const token = params.get('github_install');
+      const pend = params.get('github_install_pending');
       if (token) {
         pendingSelectionToken = token;
+        sessionStorage.setItem(PENDING_TOKEN_KEY, token);
+      }
+      if (pend) pendingNotice = 'Installation request sent to your GitHub organization administrator. Return once approved.';
+      if (token || pend) {
         const cleanUrl = window.location.pathname + window.location.hash;
         window.history.replaceState({}, document.title, cleanUrl);
       }
     } catch { /* ignore */ }
+  }
+
+  function clearPendingSelection() {
+    pendingSelectionToken = null;
+    try { sessionStorage.removeItem(PENDING_TOKEN_KEY); } catch { /* ignore */ }
   }
 
   async function loadTeamGitHub() {
@@ -31,6 +45,12 @@ window.GitHubModule = (() => {
       if (pendingSelectionToken) {
         await renderRepoPicker(el, pendingSelectionToken);
         return;
+      }
+
+      if (pendingNotice) {
+        const noticeHtml = `<div class="alert-box alert-info mb-2">${Utils.escapeHtml(pendingNotice)}</div>`;
+        pendingNotice = null;
+        el.innerHTML = noticeHtml;
       }
 
       if (!configured) {
@@ -82,6 +102,13 @@ window.GitHubModule = (() => {
               <div><strong class="mono text-xs">${Utils.escapeHtml((lc.sha || '').slice(0, 7))}</strong> — ${Utils.escapeHtml(lc.message || '')}</div>
               <div class="text-xs text-muted">${Utils.escapeHtml(lc.authorName || '')} · ${lc.committedAt ? new Date(lc.committedAt).toLocaleString() : ''}</div>
             </div>` : ''}
+          ${(repository.contributors || []).length ? `
+            <div class="mt-2">
+              <div class="text-xs text-muted mb-1">CONTRIBUTORS</div>
+              <div class="flex-center">
+                ${(repository.contributors || []).map(c => `<span class="badge badge-slate">${Utils.escapeHtml(c.login)} (${c.contributions || 0})</span>`).join('')}
+              </div>
+            </div>` : ''}
         </div>
 
         <div class="grid-2">
@@ -130,7 +157,10 @@ window.GitHubModule = (() => {
       const repos = data.repositories || [];
       el.innerHTML = `
         <div class="surface-card" style="padding:1.25rem;">
-          <h3 class="text-sm mb-2">Select Repository to Link to Your Team</h3>
+          <div class="flex-between mb-2">
+            <h3 class="text-sm">Select Repository to Link to Your Team (Installation #${Utils.escapeHtml(data.installationId)})</h3>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.cancelSelection()">Cancel</button>
+          </div>
           <div style="display:grid; gap:0.55rem;">
             ${repos.map(r => `
               <div class="flex-between" style="padding:0.65rem; border:1px solid var(--border-subtle); border-radius:8px;">
@@ -144,15 +174,20 @@ window.GitHubModule = (() => {
           </div>
         </div>`;
     } catch (err) {
-      pendingSelectionToken = null;
+      clearPendingSelection();
       el.innerHTML = `<div class="alert-box alert-danger">${Utils.escapeHtml(err.message)}</div>`;
     }
+  }
+
+  function cancelSelection() {
+    clearPendingSelection();
+    loadTeamGitHub();
   }
 
   async function bindRepository(fullName) {
     try {
       await ApiClient.post('/api/github/me/repository', { selectionToken: pendingSelectionToken, fullName }, { roleHint: 'team_leader' });
-      pendingSelectionToken = null;
+      clearPendingSelection();
       Utils.toast(`Linked ${fullName}!`, 'success');
       loadTeamGitHub();
     } catch (err) {
@@ -303,7 +338,8 @@ window.GitHubModule = (() => {
   checkCallbackParam();
 
   return {
-    hasPendingCallback: () => Boolean(pendingSelectionToken),
+    hasPendingCallback: () => Boolean(pendingSelectionToken || pendingNotice),
+    cancelSelection,
     loadTeamGitHub,
     startInstall,
     bindRepository,
