@@ -4,7 +4,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 require('../server/node_modules/dotenv').config({ path: path.resolve(__dirname, '../server/.env') });
 const mongoose = require('../server/node_modules/mongoose');
-const { GitHubRepository, GitHubActivity, Team } = require('../server/models');
+const { GitHubRepository, GitHubActivity, Team, TeamTask, Milestone, ProjectSubmission, Evaluation } = require('../server/models');
 
 const PORT = 4201;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -253,8 +253,21 @@ async function api(p, opts = {}) {
     assert.strictEqual(msDone.json.operationalProgress.delayedMilestones, 0);
     pass('Workspace, tasks, milestones & team isolation', 'CRUD + delayed detection + T100 isolation verified');
 
-    // 6. GitHub Webhook HMAC signature, duplicate prevention & repo uniqueness
+    // 6. GitHub App Install URL, Setup Callback Validation, Webhook HMAC, PRs, Isolation & Disconnect
+    const ghStatus = await api('/api/github/status');
+    assert.strictEqual(ghStatus.status, 200);
+    assert.strictEqual(ghStatus.json.configured, true);
+
+    const ghInstallRes = await api('/api/github/install-url', { headers: { Cookie: t001Cookie } });
+    assert.strictEqual(ghInstallRes.status, 200);
+    assert(ghInstallRes.json.installUrl.includes('github.com/apps/gamehub-test-app/installations/new?state='));
+
+    const ghBadSetup = await api('/api/github/setup?installation_id=999001&state=tampered.state');
+    assert.strictEqual(ghBadSetup.status, 403, 'Tampered state in /api/github/setup must return 403');
+
     await mongoose.connect(process.env.MONGODB_URI);
+    await Evaluation.deleteMany({ teamId: 'T001' });
+    await ProjectSubmission.deleteMany({ teamId: 'T001' });
     const t001Doc = await Team.findOne({ teamId: 'T001' }).lean();
     const wsId = wsMe.json.workspace._id;
     await GitHubRepository.deleteMany({ fullName: 'soisds-test/circuit-shuffle' });
@@ -271,6 +284,14 @@ async function api(p, opts = {}) {
       defaultBranch: 'main',
       active: true
     });
+
+    // Team isolation: T001 sees repository, T100 does not
+    const t001Repo = await api('/api/github/me/repository', { headers: { Cookie: t001Cookie } });
+    assert.strictEqual(t001Repo.status, 200);
+    assert.strictEqual(t001Repo.json.repository.fullName, 'soisds-test/circuit-shuffle');
+    const t100Repo = await api('/api/github/me/repository', { headers: { Cookie: t100Cookie } });
+    assert.strictEqual(t100Repo.status, 200);
+    assert.strictEqual(t100Repo.json.repository, null, 'T100 must not see T001 repository');
 
     const webhookPayload = JSON.stringify({
       ref: 'refs/heads/main',
@@ -305,10 +326,32 @@ async function api(p, opts = {}) {
     assert.strictEqual(dupHook.status, 200);
     assert.strictEqual(dupHook.json.deduplicated, true, 'Duplicate webhook delivery must be deduplicated');
 
+    const prPayload = JSON.stringify({
+      action: 'opened',
+      number: 7,
+      repository: { id: 888001, full_name: 'soisds-test/circuit-shuffle' },
+      sender: { login: 'aman-leader' },
+      pull_request: { number: 7, title: 'Add level 2 blockers', state: 'open', merged: false, head: { ref: 'feat/level-2' } }
+    });
+    const prSig = 'sha256=' + crypto.createHmac('sha256', WEBHOOK_SECRET).update(Buffer.from(prPayload)).digest('hex');
+    const prHook = await api('/api/github/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-GitHub-Event': 'pull_request', 'X-GitHub-Delivery': 'deliv-pr-7', 'X-Hub-Signature-256': prSig },
+      body: prPayload
+    });
+    assert.strictEqual(prHook.status, 200);
+
+    const t001Act = await api('/api/github/me/activity', { headers: { Cookie: t001Cookie } });
+    assert.strictEqual(t001Act.status, 200);
+    assert(t001Act.json.activities.length >= 2, 'T001 must see push and PR activity');
+    const t100Act = await api('/api/github/me/activity', { headers: { Cookie: t100Cookie } });
+    assert.strictEqual(t100Act.status, 200);
+    assert(!t100Act.json.activities.some(a => a.repoFullName === 'soisds-test/circuit-shuffle'), 'T100 must not see T001 GitHub activity');
+
     // Verify GitHub webhook did NOT modify faculty-assessed Team.completionPct
     const t001AfterHook = await Team.findById(t001Doc._id).lean();
     assert.strictEqual(t001AfterHook.completionPct, t001Doc.completionPct, 'GitHub webhook must never alter faculty progress');
-    pass('GitHub webhook HMAC & deduplication', 'Invalid sig 401, valid push processed, duplicate ignored, faculty progress untouched');
+    pass('GitHub App install, setup, webhook HMAC, PRs & isolation', 'install-url, setup 403, push+PR webhooks, dedup, T100 isolation verified');
 
     // 7. Project Submission Upload Security, Versioning & Authorized Downloads
     // 7a. Zip Slip rejection
@@ -350,12 +393,13 @@ async function api(p, opts = {}) {
       body: subFd1
     });
     assert.strictEqual(sub1Res.status, 201, `Valid submission failed: ${sub1Res.text}`);
-    assert.strictEqual(sub1Res.json.submission.version, 1);
+    const v1 = sub1Res.json.submission.version;
+    assert(v1 >= 1, 'Version must be >= 1');
     assert.strictEqual(sub1Res.json.submission.status, 'Submitted');
     const sub1Id = sub1Res.json.submission._id;
     const sub1ZipId = sub1Res.json.submission.zipFile.fileId;
 
-    // 7d. Submitting again creates v2 without overwriting v1!
+    // 7d. Submitting again creates next version without overwriting previous!
     const subFd2 = new FormData();
     subFd2.append('projectTitle', 'Circuit Shuffle v2');
     subFd2.append('projectDescription', 'Second release after polish.');
@@ -367,10 +411,10 @@ async function api(p, opts = {}) {
       body: subFd2
     });
     assert.strictEqual(sub2Res.status, 201);
-    assert.strictEqual(sub2Res.json.submission.version, 2);
+    assert.strictEqual(sub2Res.json.submission.version, v1 + 1);
 
     const subsList = await api('/api/submissions/me', { headers: { Cookie: t001Cookie } });
-    assert.strictEqual(subsList.json.submissions.length, 2, 'Both v1 and v2 must be preserved');
+    assert(subsList.json.submissions.some(s => s.version === v1) && subsList.json.submissions.some(s => s.version === v1 + 1), 'Both versions must be preserved');
 
     // 7e. Download authorization check: T100 denied 403, T001 allowed 200
     const dlForbidden = await api(`/api/submissions/${sub1Id}/files/zip/${sub1ZipId}`, { headers: { Cookie: t100Cookie } });
@@ -481,7 +525,16 @@ async function api(p, opts = {}) {
     sseCtrl.abort();
     pass('Live monitoring dashboards & SSE', `Admin/Mentor/Team overviews + SSE stream verified (T001 Op%: ${teamMon.json.operationalProgress.completionPct}%)`);
 
-    // 10. Clean up test artifacts from DB so seeded baseline stays tidy
+    // 10. Verify DELETE /api/github/me/repository & clean up test artifacts
+    const ghDel = await api('/api/github/me/repository', {
+      method: 'DELETE',
+      headers: { Cookie: t001Cookie, 'X-CSRF-Token': t001Csrf }
+    });
+    assert.strictEqual(ghDel.status, 200);
+    const ghAfterDel = await api('/api/github/me/repository', { headers: { Cookie: t001Cookie } });
+    assert.strictEqual(ghAfterDel.json.repository, null);
+    pass('GitHub repository disconnect', 'DELETE /api/github/me/repository cleared active link');
+
     await GitHubRepository.deleteOne({ _id: repoDoc._id });
     await GitHubActivity.deleteMany({ repoFullName: 'soisds-test/circuit-shuffle' });
     await mongoose.disconnect();

@@ -5,6 +5,7 @@ const { requireAuth, requireTeamLeader, requireAdmin, requireMentor } = require(
 const { normalizeTeamId, cleanString } = require('../middleware/validate');
 const {
   isGitHubAppConfigured,
+  getGitHubStatusMeta,
   getInstallationDetails,
   listInstallationRepositories,
   fetchRepositoryTelemetry,
@@ -22,12 +23,7 @@ function createGitHubRouter() {
 
   // Status check (safe metadata only — never exposes credentials/private key)
   router.get('/api/github/status', (_req, res) => {
-    res.json({
-      ok: true,
-      configured: isGitHubAppConfigured(),
-      appSlug: process.env.GITHUB_APP_SLUG || '',
-      webhookConfigured: Boolean(process.env.GITHUB_WEBHOOK_SECRET)
-    });
+    res.json({ ok: true, ...getGitHubStatusMeta() });
   });
 
   // Team Leader: Generate signed GitHub App installation URL
@@ -45,7 +41,7 @@ function createGitHubRouter() {
         nonce: crypto.randomBytes(12).toString('hex'),
         exp: Date.now() + 15 * 60 * 1000
       });
-      const slug = encodeURIComponent(process.env.GITHUB_APP_SLUG);
+      const slug = encodeURIComponent(String(process.env.GITHUB_APP_SLUG).trim());
       const installUrl = `https://github.com/apps/${slug}/installations/new?state=${encodeURIComponent(state)}`;
       res.json({ ok: true, installUrl, state });
     } catch (err) {
@@ -53,25 +49,37 @@ function createGitHubRouter() {
     }
   });
 
-  // Secure GitHub App Installation Callback
-  router.get('/api/github/callback', requireFeature('github'), async (req, res, next) => {
+  // Shared handler for GitHub App Setup & Installation Callback (/api/github/setup and /api/github/callback)
+  async function handleGitHubSetupCallback(req, res, next) {
     try {
-      const installationId = parseInt(req.query.installation_id, 10);
       const setupAction = cleanString(req.query.setup_action, 40) || 'install';
       const stateStr = cleanString(req.query.state, 1024);
 
-      if (!installationId || Number.isNaN(installationId)) {
-        return res.status(400).json({ error: 'Missing or invalid installation_id' });
+      if (!stateStr) {
+        return res.status(400).json({ error: 'Missing GitHub installation state parameter' });
       }
       const state = verifyStatePayload(stateStr);
       if (!state || !state.teamId) {
         return res.status(403).json({ error: 'Invalid or expired GitHub installation state token' });
       }
+
+      if (setupAction === 'request' && !req.query.installation_id) {
+        const frontendOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+        if (req.query.format === 'json' || (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html'))) {
+          return res.json({ ok: true, pendingApproval: true, teamId: state.teamId });
+        }
+        return res.redirect(302, `${frontendOrigin}/?github_install_pending=1`);
+      }
+
+      const installationId = parseInt(req.query.installation_id, 10);
+      if (!installationId || Number.isNaN(installationId)) {
+        return res.status(400).json({ error: 'Missing or invalid installation_id' });
+      }
       if (!isGitHubAppConfigured()) {
         return res.status(503).json({ error: 'GitHub App credentials not configured on server' });
       }
 
-      // Validate installation exists via GitHub API
+      // Validate installation exists via GitHub App JWT + REST API
       const installation = await getInstallationDetails(installationId);
       const selectionToken = signStatePayload({
         teamId: state.teamId,
@@ -90,7 +98,7 @@ function createGitHubRouter() {
         ip: req.ip
       });
 
-      if (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html')) {
+      if (req.query.format === 'json' || (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html'))) {
         return res.json({ ok: true, teamId: state.teamId, installationId, selectionToken });
       }
 
@@ -100,7 +108,10 @@ function createGitHubRouter() {
     } catch (err) {
       next(err);
     }
-  });
+  }
+
+  router.get('/api/github/setup', requireFeature('github'), handleGitHubSetupCallback);
+  router.get('/api/github/callback', requireFeature('github'), handleGitHubSetupCallback);
 
   // Team Leader: List accessible repositories for a verified installation selection token (or existing installationId)
   router.get('/api/github/installation/repositories', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
@@ -500,6 +511,17 @@ function createGitHubRouter() {
               },
               ...(repo.recentCommits || []).filter(c => c.sha !== commitSha)
             ].slice(0, 15);
+          }
+          if (actorLogin && actorLogin !== 'github') {
+            const existingContrib = (repo.contributors || []).find(c => c.login?.toLowerCase() === actorLogin.toLowerCase());
+            if (existingContrib) {
+              existingContrib.contributions = (existingContrib.contributions || 0) + Math.max(1, commitCount);
+            } else {
+              repo.contributors = [
+                ...(repo.contributors || []),
+                { login: actorLogin, avatarUrl: payload.sender?.avatar_url || '', contributions: Math.max(1, commitCount) }
+              ].slice(0, 30);
+            }
           }
         } else if (eventType === 'create' && payload.ref_type === 'branch') {
           repo.branchesCount = (repo.branchesCount || 1) + 1;

@@ -39,6 +39,19 @@ window.TeamAuthModule = (() => {
     }
   }
 
+  async function restoreSessionFromBackend() {
+    if (isAuthenticated()) return true;
+    try {
+      const me = await ApiClient.get('/api/auth/me');
+      if (me.authenticated && me.role === 'team_leader' && me.teamId) {
+        setSession(me);
+        syncNav();
+        return true;
+      }
+    } catch { /* ignore */ }
+    return false;
+  }
+
   function switchAuthTab(mode) {
     const loginBox = document.getElementById('teamLoginBox');
     const actBox = document.getElementById('teamActivateBox');
@@ -135,6 +148,7 @@ window.TeamAuthModule = (() => {
     getSession,
     isAuthenticated,
     syncNav,
+    restoreSessionFromBackend,
     switchAuthTab,
     handleLogin,
     handleActivate,
