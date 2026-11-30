@@ -187,6 +187,12 @@ const TeamWorkspaceSchema = new mongoose.Schema({
   files: { type: [WorkspaceFileSchema], default: [] },
   feedbackEntries: { type: [WorkspaceFeedbackSchema], default: [] },
   activityLog: { type: [WorkspaceActivitySchema], default: [] },
+  githubInstallation: {
+    installationId: { type: Number, default: 0 },
+    accountLogin: { type: String, default: '' },
+    accountType: { type: String, default: '' },
+    linkedAt: Date
+  },
   operationalProgress: {
     completionPct: { type: Number, min: 0, max: 100, default: 0 },
     taskScore: { type: Number, default: 0 },
@@ -239,12 +245,16 @@ MilestoneSchema.index({ teamId: 1, status: 1 });
 const GitHubRepositorySchema = new mongoose.Schema({
   teamId: { type: String, required: true, uppercase: true, trim: true, index: true },
   workspaceRef: { type: mongoose.Schema.Types.ObjectId, ref: 'TeamWorkspace', required: true, index: true },
+  gameId: { type: String, required: true, uppercase: true, trim: true, index: true },
+  gameTitle: { type: String, default: '', trim: true, maxlength: 200 },
   installationId: { type: Number, required: true, index: true },
   accountLogin: { type: String, default: '' },
   accountType: { type: String, default: '' },
-  repoId: { type: Number, required: true, index: true },
+  repositoryId: { type: Number, required: true, index: true },
+  repoId: { type: Number, default: 0, index: true }, // Backwards-compatible alias of repositoryId
   owner: { type: String, required: true, trim: true },
-  name: { type: String, required: true, trim: true },
+  repositoryName: { type: String, required: true, trim: true },
+  name: { type: String, default: '', trim: true }, // Backwards-compatible alias of repositoryName
   fullName: { type: String, required: true, trim: true, index: true },
   htmlUrl: { type: String, required: true },
   isPrivate: { type: Boolean, default: false },
@@ -266,6 +276,7 @@ const GitHubRepositorySchema = new mongoose.Schema({
     committedAt: Date,
     url: String
   }],
+  commitCount: { type: Number, default: 0 },
   contributors: [{
     login: String,
     avatarUrl: String,
@@ -284,14 +295,40 @@ const GitHubRepositorySchema = new mongoose.Schema({
   authorizedBy: String,
   connectedBy: String,
   connectedAt: { type: Date, default: Date.now },
-  active: { type: Boolean, default: true, index: true }
+  isActive: { type: Boolean, default: true, index: true },
+  active: { type: Boolean, default: true, index: true } // Backwards-compatible alias of isActive
 }, { timestamps: true });
-GitHubRepositorySchema.index({ teamId: 1, active: 1 }, { unique: true, partialFilterExpression: { active: true } });
-GitHubRepositorySchema.index({ fullName: 1, active: 1 });
+
+GitHubRepositorySchema.pre('validate', function syncGitHubRepoAliases(next) {
+  if (this.repositoryId && !this.repoId) this.repoId = this.repositoryId;
+  if (this.repoId && !this.repositoryId) this.repositoryId = this.repoId;
+  if (this.repositoryName && !this.name) this.name = this.repositoryName;
+  if (this.name && !this.repositoryName) this.repositoryName = this.name;
+  if (this.isModified('isActive') && !this.isModified('active')) this.active = this.isActive;
+  else if (this.isModified('active') && !this.isModified('isActive')) this.isActive = this.active;
+  next();
+});
+
+// Enforce one active repository mapping per team and allocated game
+GitHubRepositorySchema.index(
+  { teamId: 1, gameId: 1, isActive: 1 },
+  { unique: true, partialFilterExpression: { isActive: true } }
+);
+// Prevent linking the same repository to multiple games within the same team
+GitHubRepositorySchema.index(
+  { teamId: 1, repositoryId: 1, isActive: 1 },
+  { unique: true, partialFilterExpression: { isActive: true, repositoryId: { $gt: 0 } } }
+);
+GitHubRepositorySchema.index({ repositoryId: 1, isActive: 1 });
+GitHubRepositorySchema.index({ fullName: 1, isActive: 1 });
 
 const GitHubActivitySchema = new mongoose.Schema({
   deliveryId: { type: String, required: true, unique: true, index: true },
   teamId: { type: String, required: true, uppercase: true, trim: true, index: true },
+  gameId: { type: String, default: '', uppercase: true, trim: true, index: true },
+  gameTitle: { type: String, default: '' },
+  repositoryId: { type: Number, default: 0, index: true },
+  repositoryName: { type: String, default: '' },
   repoFullName: { type: String, required: true, index: true },
   repoRef: { type: mongoose.Schema.Types.ObjectId, ref: 'GitHubRepository' },
   eventType: { type: String, enum: ['push', 'pull_request', 'create', 'delete', 'installation', 'sync'], required: true, index: true },
@@ -308,6 +345,8 @@ const GitHubActivitySchema = new mongoose.Schema({
   occurredAt: { type: Date, default: Date.now, index: true }
 }, { timestamps: true });
 GitHubActivitySchema.index({ teamId: 1, occurredAt: -1 });
+GitHubActivitySchema.index({ teamId: 1, gameId: 1, occurredAt: -1 });
+GitHubActivitySchema.index({ repositoryId: 1, occurredAt: -1 });
 GitHubActivitySchema.index({ repoFullName: 1, occurredAt: -1 });
 
 const StoredArtifactSchema = new mongoose.Schema({

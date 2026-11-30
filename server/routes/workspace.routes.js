@@ -595,4 +595,4 @@ function createWorkspaceRouter() {
   return router;
 }
 
-module.exports = { createWorkspaceRouter, ensureWorkspaceForTeam, buildWorkspacePayload };
+module.exports = { createWorkspaceRouter, ensureWorkspaceForTeam, buildWorkspacePayload, getAllocatedGamesForTeam };

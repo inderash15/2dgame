@@ -1,10 +1,10 @@
 const crypto = require('crypto');
 const express = require('express');
 const {
-  Team, TeamWorkspace, TeamTask, Milestone, GitHubRepository, GitHubActivity, ProjectSubmission, Evaluation, ProgressUpdate
+  Team, TeamWorkspace, TeamTask, Milestone, GitHubRepository, GitHubActivity, ProjectSubmission, Evaluation, ProgressUpdate, Allocation
 } = require('../models');
 const { requireAuth, requireAdmin, requireMentor, requireTeamLeader } = require('../middleware/auth');
-const { cleanString, parsePositiveInt } = require('../middleware/validate');
+const { cleanString, parsePositiveInt, normalizeTeamId } = require('../middleware/validate');
 const { registerSseClient } = require('../services/progress.service');
 const { requireFeature } = require('../config/features');
 
@@ -13,24 +13,34 @@ async function computeMonitoringSnapshot(teamFilter = {}) {
   const teams = await Team.find(teamFilter).select('-leaderContact -mentorMobile -accessCodeHash').sort({ teamId: 1 }).lean();
   const teamIds = teams.map(t => t.teamId);
 
-  const [workspaces, taskAgg, milestoneDocs, repos, ghActivityAgg, latestSubs, finalizedEvals] = await Promise.all([
+  const [workspaces, taskAgg, milestoneDocs, repos, ghActivityAgg, latestSubs, finalizedEvals, latestAlloc] = await Promise.all([
     TeamWorkspace.find({ teamId: { $in: teamIds } }).lean(),
     TeamTask.aggregate([
       { $match: { teamId: { $in: teamIds } } },
       { $group: { _id: { teamId: '$teamId', status: '$status' }, count: { $sum: 1 } } }
     ]),
     Milestone.find({ teamId: { $in: teamIds } }).lean(),
-    GitHubRepository.find({ teamId: { $in: teamIds }, active: true }).lean(),
+    GitHubRepository.find({ teamId: { $in: teamIds }, isActive: true }).sort({ gameId: 1 }).lean(),
     GitHubActivity.aggregate([
       { $match: { teamId: { $in: teamIds } } },
       { $group: { _id: '$teamId', totalEvents: { $sum: 1 }, lastEventAt: { $max: '$occurredAt' } } }
     ]),
     ProjectSubmission.find({ teamId: { $in: teamIds }, isLatest: true }).lean(),
-    Evaluation.find({ teamId: { $in: teamIds }, status: 'Finalized' }).lean()
+    Evaluation.find({ teamId: { $in: teamIds }, status: 'Finalized' }).lean(),
+    Allocation.findOne({ status: { $in: ['Published', 'Locked'] } }).sort({ createdAt: -1 }).select('assignments').lean()
   ]);
 
   const wsMap = new Map(workspaces.map(w => [w.teamId, w]));
-  const repoMap = new Map(repos.map(r => [r.teamId, r]));
+  const reposByTeamMap = new Map();
+  for (const r of repos) {
+    if (!reposByTeamMap.has(r.teamId)) reposByTeamMap.set(r.teamId, []);
+    reposByTeamMap.get(r.teamId).push(r);
+  }
+  const allocCountMap = new Map();
+  for (const a of (latestAlloc?.assignments || [])) {
+    const tid = normalizeTeamId(a.teamId);
+    allocCountMap.set(tid, (allocCountMap.get(tid) || 0) + 1);
+  }
   const ghActMap = new Map(ghActivityAgg.map(a => [a._id, a]));
   const subMap = new Map(latestSubs.map(s => [s.teamId, s]));
   const evalMap = new Map(finalizedEvals.map(e => [e.teamId, e]));
@@ -67,7 +77,9 @@ async function computeMonitoringSnapshot(teamFilter = {}) {
 
   const teamRows = teams.map(t => {
     const ws = wsMap.get(t.teamId);
-    const repo = repoMap.get(t.teamId);
+    const teamRepos = reposByTeamMap.get(t.teamId) || [];
+    const primaryRepo = teamRepos[0] || null;
+    const allocatedGamesCount = allocCountMap.get(t.teamId) || 0;
     const ghAct = ghActMap.get(t.teamId);
     const sub = subMap.get(t.teamId);
     const evalDoc = evalMap.get(t.teamId);
@@ -86,8 +98,21 @@ async function computeMonitoringSnapshot(teamFilter = {}) {
       operationalCompletionPct: opPct,
       tasks,
       milestones,
-      githubConnected: Boolean(repo),
-      githubRepo: repo ? { fullName: repo.fullName, defaultBranch: repo.defaultBranch, lastSyncedAt: repo.lastSyncedAt, latestCommit: repo.latestCommit } : null,
+      allocatedGamesCount,
+      githubReposCount: teamRepos.length,
+      githubConnected: teamRepos.length > 0,
+      githubRepo: primaryRepo ? { fullName: primaryRepo.fullName, defaultBranch: primaryRepo.defaultBranch, lastSyncedAt: primaryRepo.lastSyncedAt, latestCommit: primaryRepo.latestCommit } : null,
+      githubRepos: teamRepos.map(r => ({
+        _id: r._id,
+        gameId: r.gameId,
+        gameTitle: r.gameTitle,
+        repositoryId: r.repositoryId,
+        fullName: r.fullName,
+        defaultBranch: r.defaultBranch,
+        commitCount: r.commitCount || 0,
+        lastSyncedAt: r.lastSyncedAt,
+        syncStatus: r.syncStatus
+      })),
       githubEventCount: ghAct?.totalEvents || 0,
       lastGitHubEventAt: ghAct?.lastEventAt || null,
       submissionStatus: sub ? sub.status : 'None',

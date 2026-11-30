@@ -1,7 +1,8 @@
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const express = require('express');
-const { Team, TeamWorkspace, GitHubRepository, GitHubActivity } = require('../models');
-const { requireAuth, requireTeamLeader, requireAdmin, requireMentor } = require('../middleware/auth');
+const { Team, Allocation, Game, TeamWorkspace, GitHubRepository, GitHubActivity } = require('../models');
+const { requireTeamLeader, requireAdmin, requireMentor } = require('../middleware/auth');
 const { normalizeTeamId, cleanString } = require('../middleware/validate');
 const {
   isGitHubAppConfigured,
@@ -16,7 +17,101 @@ const {
 const { recomputeOperationalProgress, emitMonitoringEvent } = require('../services/progress.service');
 const { recordAudit } = require('../services/audit.service');
 const { requireFeature } = require('../config/features');
-const { ensureWorkspaceForTeam } = require('./workspace.routes');
+const { ensureWorkspaceForTeam, getAllocatedGamesForTeam } = require('./workspace.routes');
+
+function findTeamRepoQuery(teamId, paramId) {
+  const clean = cleanString(paramId, 128);
+  const or = [];
+  if (mongoose.Types.ObjectId.isValid(clean)) {
+    or.push({ _id: clean });
+  }
+  const num = Number(clean);
+  if (Number.isInteger(num) && num > 0) {
+    or.push({ repositoryId: num }, { repoId: num });
+  }
+  if (or.length === 0) return null;
+  return { teamId, isActive: true, $or: or };
+}
+
+async function resolveInstallationForTeam(teamId, selectionToken = '', explicitInstallationId = 0) {
+  if (selectionToken) {
+    const verified = verifyStatePayload(selectionToken);
+    if (!verified || verified.teamId !== teamId) {
+      return { ok: false, status: 403, error: 'Invalid or mismatched installation selection token' };
+    }
+    return {
+      ok: true,
+      installationId: Number(verified.installationId),
+      accountLogin: verified.accountLogin || '',
+      accountType: verified.accountType || ''
+    };
+  }
+
+  const ws = await ensureWorkspaceForTeam(teamId);
+  const wsInstId = Number(ws?.githubInstallation?.installationId || 0);
+  if (explicitInstallationId) {
+    const reqInstId = Number(explicitInstallationId);
+    if (wsInstId === reqInstId) {
+      return { ok: true, installationId: reqInstId, accountLogin: ws.githubInstallation.accountLogin || '', accountType: ws.githubInstallation.accountType || '' };
+    }
+    const owned = await GitHubRepository.findOne({ teamId, installationId: reqInstId }).lean();
+    if (!owned) {
+      return { ok: false, status: 403, error: 'Installation is not verified for your team. Re-run GitHub App installation.' };
+    }
+    return { ok: true, installationId: reqInstId, accountLogin: owned.accountLogin || '', accountType: owned.accountType || '' };
+  }
+
+  if (wsInstId > 0) {
+    return {
+      ok: true,
+      installationId: wsInstId,
+      accountLogin: ws.githubInstallation.accountLogin || '',
+      accountType: ws.githubInstallation.accountType || ''
+    };
+  }
+
+  const existingRepo = await GitHubRepository.findOne({ teamId, installationId: { $gt: 0 } }).sort({ updatedAt: -1 }).lean();
+  if (existingRepo) {
+    return {
+      ok: true,
+      installationId: existingRepo.installationId,
+      accountLogin: existingRepo.accountLogin || '',
+      accountType: existingRepo.accountType || ''
+    };
+  }
+
+  return { ok: false, status: 400, error: 'No verified GitHub App installation found for your team. Click "Install / Manage GitHub App" first.' };
+}
+
+async function syncInitialCommitsActivity(repoDoc, teamId, telemetry) {
+  for (const c of (telemetry.recentCommits || []).slice(0, 5)) {
+    const deliveryId = `sync:${teamId}:${repoDoc.gameId}:${repoDoc.repositoryId}:${c.sha}`;
+    await GitHubActivity.updateOne(
+      { deliveryId },
+      {
+        $setOnInsert: {
+          deliveryId,
+          teamId,
+          gameId: repoDoc.gameId,
+          gameTitle: repoDoc.gameTitle || '',
+          repositoryId: repoDoc.repositoryId,
+          repositoryName: repoDoc.repositoryName,
+          repoFullName: repoDoc.fullName,
+          repoRef: repoDoc._id,
+          eventType: 'sync',
+          action: 'commit_snapshot',
+          actorLogin: c.authorName,
+          branch: repoDoc.defaultBranch,
+          commitSha: c.sha,
+          commitCount: 1,
+          summary: c.message || `Commit ${c.sha?.slice(0, 7)}`,
+          occurredAt: c.committedAt || new Date()
+        }
+      },
+      { upsert: true }
+    );
+  }
+}
 
 function createGitHubRouter() {
   const router = express.Router();
@@ -26,7 +121,7 @@ function createGitHubRouter() {
     res.json({ ok: true, ...getGitHubStatusMeta() });
   });
 
-  // Team Leader: Generate signed GitHub App installation URL
+  // 1. Team Leader: Generate signed GitHub App installation URL
   router.get('/api/github/install-url', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
     try {
       if (!isGitHubAppConfigured()) {
@@ -35,14 +130,9 @@ function createGitHubRouter() {
           code: 'GITHUB_NOT_CONFIGURED'
         });
       }
-      const requestOrigin = cleanString(
-        req.headers.origin || (req.get('host') ? `${req.protocol}://${req.get('host')}` : ''),
-        200
-      ).replace(/\/+$/, '');
       const state = signStatePayload({
         teamId: req.teamId,
         username: req.user.username,
-        origin: requestOrigin,
         nonce: crypto.randomBytes(12).toString('hex'),
         exp: Date.now() + 15 * 60 * 1000
       });
@@ -54,7 +144,7 @@ function createGitHubRouter() {
     }
   });
 
-  // Shared handler for GitHub App Setup & Installation Callback (/api/github/setup and /api/github/callback)
+  // 2. Secure GitHub App Installation Setup & Callback (/api/github/setup and /api/github/callback)
   async function handleGitHubSetupCallback(req, res, next) {
     try {
       const setupAction = cleanString(req.query.setup_action, 40) || 'install';
@@ -69,8 +159,7 @@ function createGitHubRouter() {
       }
 
       if (setupAction === 'request' && !req.query.installation_id) {
-        const fallbackOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
-        const frontendOrigin = state.origin || fallbackOrigin;
+        const frontendOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
         if (req.query.format === 'json' || (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html'))) {
           return res.json({ ok: true, pendingApproval: true, teamId: state.teamId });
         }
@@ -85,19 +174,33 @@ function createGitHubRouter() {
         return res.status(503).json({ error: 'GitHub App credentials not configured on server' });
       }
 
-      // Validate installation exists via GitHub App JWT + REST API
       const installation = await getInstallationDetails(installationId);
+      const accountLogin = installation.account?.login || '';
+      const accountType = installation.account?.type || '';
+
+      // Persist verified installation on team workspace so team can link all allocated games cleanly
+      const ws = await ensureWorkspaceForTeam(state.teamId);
+      if (ws) {
+        ws.githubInstallation = {
+          installationId,
+          accountLogin,
+          accountType,
+          linkedAt: new Date()
+        };
+        await ws.save();
+      }
+
       const selectionToken = signStatePayload({
         teamId: state.teamId,
         installationId,
-        accountLogin: installation.account?.login || '',
-        accountType: installation.account?.type || '',
-        exp: Date.now() + 30 * 60 * 1000
+        accountLogin,
+        accountType,
+        exp: Date.now() + 60 * 60 * 1000
       });
 
       await recordAudit({
         action: 'GITHUB_INSTALL_CALLBACK',
-        details: `Validated GitHub installation ${installationId} (${installation.account?.login || 'unknown'}) for ${state.teamId} [${setupAction}]`,
+        details: `Validated GitHub installation ${installationId} (${accountLogin || 'unknown'}) for ${state.teamId} [${setupAction}]`,
         actor: state.username || state.teamId,
         actorRole: 'team_leader',
         targetTeamId: state.teamId,
@@ -105,11 +208,10 @@ function createGitHubRouter() {
       });
 
       if (req.query.format === 'json' || (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html'))) {
-        return res.json({ ok: true, teamId: state.teamId, installationId, selectionToken });
+        return res.json({ ok: true, teamId: state.teamId, installationId, accountLogin, selectionToken });
       }
 
-      const fallbackOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
-      const frontendOrigin = state.origin || fallbackOrigin;
+      const frontendOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
       const redirectUrl = `${frontendOrigin}/?github_install=${encodeURIComponent(selectionToken)}`;
       res.redirect(302, redirectUrl);
     } catch (err) {
@@ -120,208 +222,453 @@ function createGitHubRouter() {
   router.get('/api/github/setup', requireFeature('github'), handleGitHubSetupCallback);
   router.get('/api/github/callback', requireFeature('github'), handleGitHubSetupCallback);
 
-  // Team Leader: List accessible repositories for a verified installation selection token (or existing installationId)
-  router.get('/api/github/installation/repositories', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
+  // ==========================================================================
+  // MULTI-REPOSITORY TEAM LEADER APIS (ONE TEAM -> MULTIPLE ALLOCATED GAMES -> ONE REPO/GAME)
+  // ==========================================================================
+
+  // List all active repositories linked by the authenticated team
+  router.get('/api/github/me/repositories', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
     try {
-      const selectionToken = cleanString(req.query.selectionToken, 2048);
-      let installationId = parseInt(req.query.installationId, 10);
+      const [ws, allocData, repos] = await Promise.all([
+        ensureWorkspaceForTeam(req.teamId),
+        getAllocatedGamesForTeam(req.teamId),
+        GitHubRepository.find({ teamId: req.teamId, isActive: true }).sort({ gameId: 1 }).lean()
+      ]);
 
-      if (selectionToken) {
-        const verified = verifyStatePayload(selectionToken);
-        if (!verified || verified.teamId !== req.teamId) {
-          return res.status(403).json({ error: 'Invalid or mismatched installation selection token' });
-        }
-        installationId = verified.installationId;
-      } else if (installationId) {
-        // Must already belong to this team's previous connection
-        const owned = await GitHubRepository.findOne({ teamId: req.teamId, installationId }).lean();
-        if (!owned) {
-          return res.status(403).json({ error: 'Installation is not verified for your team. Re-run GitHub App installation.' });
-        }
-      }
+      const totalAllocatedGames = allocData.games.length;
+      const connectedCount = repos.length;
+      const unlinkedCount = Math.max(0, totalAllocatedGames - connectedCount);
+      const totalCommits = repos.reduce((s, r) => s + (r.commitCount || (r.recentCommits?.length || 0)), 0);
+      const totalOpenPRs = repos.reduce((s, r) => s + (r.pullRequestsSummary?.open || 0), 0);
+      const totalMergedPRs = repos.reduce((s, r) => s + (r.pullRequestsSummary?.merged || 0), 0);
 
-      if (!installationId || Number.isNaN(installationId)) {
-        return res.status(400).json({ error: 'Verified selectionToken or installationId required' });
-      }
-
-      const { repositories } = await listInstallationRepositories(installationId);
-      const items = repositories.map(r => ({
-        repoId: r.id,
-        owner: r.owner?.login,
-        name: r.name,
-        fullName: r.full_name,
-        htmlUrl: r.html_url,
-        isPrivate: Boolean(r.private),
-        defaultBranch: r.default_branch || 'main',
-        description: r.description || '',
-        language: r.language || ''
-      }));
-      res.json({ ok: true, installationId, repositories: items });
+      res.json({
+        ok: true,
+        configured: isGitHubAppConfigured(),
+        installation: ws?.githubInstallation?.installationId ? ws.githubInstallation : null,
+        totalAllocatedGames,
+        connectedCount,
+        unlinkedCount,
+        summary: { totalCommits, totalOpenPRs, totalMergedPRs },
+        repositories: repos
+      });
     } catch (err) {
       next(err);
     }
   });
 
-  // Team Leader: Select and bind repository to team (enforces 1-repo-to-1-team unless admin explicitly authorized)
-  router.post('/api/github/me/repository', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
+  // List all games allocated to the authenticated team + their current GitHub linkage status
+  router.get('/api/github/me/available-games', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
+    try {
+      const [allocData, repos] = await Promise.all([
+        getAllocatedGamesForTeam(req.teamId),
+        GitHubRepository.find({ teamId: req.teamId, isActive: true }).lean()
+      ]);
+
+      const repoByGame = new Map(repos.map(r => [r.gameId, r]));
+      const games = allocData.games.map(g => {
+        const linkedRepo = repoByGame.get(g.gameId) || null;
+        return {
+          gameId: g.gameId,
+          title: g.title,
+          genre: g.genre,
+          difficulty: g.difficulty,
+          coreMechanic: g.coreMechanic,
+          description: g.description,
+          linked: Boolean(linkedRepo),
+          repository: linkedRepo
+        };
+      });
+      const unlinkedGames = games.filter(g => !g.linked);
+
+      res.json({
+        ok: true,
+        published: allocData.published,
+        allocationVersion: allocData.version || null,
+        totalAllocated: games.length,
+        connectedCount: games.length - unlinkedGames.length,
+        unlinkedCount: unlinkedGames.length,
+        games,
+        unlinkedGames
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // List repositories accessible under the team's verified GitHub App installation
+  async function handleAvailableRepositories(req, res, next) {
+    try {
+      if (!isGitHubAppConfigured()) {
+        return res.status(503).json({ error: 'GitHub App is not configured on server', code: 'GITHUB_NOT_CONFIGURED' });
+      }
+      const selectionToken = cleanString(req.query.selectionToken, 2048);
+      const explicitInstId = parseInt(req.query.installationId, 10) || 0;
+      const inst = await resolveInstallationForTeam(req.teamId, selectionToken, explicitInstId);
+      if (!inst.ok) return res.status(inst.status).json({ error: inst.error });
+
+      const { repositories } = await listInstallationRepositories(inst.installationId);
+      const repoIds = repositories.map(r => r.id);
+      const existingMappings = await GitHubRepository.find({
+        repositoryId: { $in: repoIds },
+        isActive: true
+      }).select('teamId gameId repositoryId multiTeamAuthorized').lean();
+
+      const selfByRepoId = new Map();
+      const otherByRepoId = new Map();
+      for (const m of existingMappings) {
+        if (m.teamId === req.teamId) selfByRepoId.set(m.repositoryId, m);
+        else otherByRepoId.set(m.repositoryId, m);
+      }
+
+      const items = repositories.map(r => {
+        const selfMap = selfByRepoId.get(r.id);
+        const otherMap = otherByRepoId.get(r.id);
+        return {
+          repositoryId: r.id,
+          repoId: r.id,
+          owner: r.owner?.login,
+          repositoryName: r.name,
+          name: r.name,
+          fullName: r.full_name,
+          htmlUrl: r.html_url,
+          isPrivate: Boolean(r.private),
+          defaultBranch: r.default_branch || 'main',
+          description: r.description || '',
+          language: r.language || '',
+          alreadyLinkedToThisTeam: Boolean(selfMap),
+          linkedGameId: selfMap?.gameId || null,
+          linkedToOtherTeam: Boolean(otherMap)
+        };
+      });
+
+      res.json({
+        ok: true,
+        installationId: inst.installationId,
+        accountLogin: inst.accountLogin,
+        repositories: items
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  router.get('/api/github/me/available-repositories', requireFeature('github'), requireTeamLeader, handleAvailableRepositories);
+  router.get('/api/github/installation/repositories', requireFeature('github'), requireTeamLeader, handleAvailableRepositories);
+
+  // Shared helper to bind a repository to a specific allocated game for req.teamId
+  async function linkRepositoryToGame({ req, gameIdInput, fullNameInput, repositoryIdInput, selectionToken }) {
+    const gameId = cleanString(gameIdInput, 30).toUpperCase();
+    if (!gameId) return { ok: false, status: 400, error: 'gameId is required' };
+
+    const allocData = await getAllocatedGamesForTeam(req.teamId);
+    const allocatedGame = allocData.games.find(g => g.gameId === gameId);
+    if (!allocatedGame) {
+      return { ok: false, status: 403, error: `Game ${gameId} is not allocated to Team ${req.teamId}` };
+    }
+
+    const existingForGame = await GitHubRepository.findOne({ teamId: req.teamId, gameId, isActive: true }).lean();
+    if (existingForGame) {
+      return {
+        ok: false,
+        status: 409,
+        error: `Game ${gameId} is already linked to ${existingForGame.fullName}. Disconnect or update that mapping first.`,
+        code: 'GAME_ALREADY_LINKED'
+      };
+    }
+
+    const inst = await resolveInstallationForTeam(req.teamId, selectionToken);
+    if (!inst.ok) return inst;
+
+    const { repositories } = await listInstallationRepositories(inst.installationId);
+    const matched = repositories.find(r => {
+      if (repositoryIdInput && Number(r.id) === Number(repositoryIdInput)) return true;
+      if (fullNameInput && r.full_name.toLowerCase() === fullNameInput.toLowerCase()) return true;
+      return false;
+    });
+    if (!matched) {
+      return { ok: false, status: 403, error: 'Selected repository is not accessible under your verified GitHub App installation' };
+    }
+
+    // Prevent mapping the same repository to multiple games within the same team
+    const dupInTeam = await GitHubRepository.findOne({ teamId: req.teamId, repositoryId: matched.id, isActive: true }).lean();
+    if (dupInTeam) {
+      return {
+        ok: false,
+        status: 409,
+        error: `Repository ${matched.full_name} is already linked to game ${dupInTeam.gameId} in your team.`,
+        code: 'DUPLICATE_TEAM_REPOSITORY'
+      };
+    }
+
+    // Enforce cross-team repository uniqueness unless explicitly authorized by Administrator
+    const crossTeamConflict = await GitHubRepository.findOne({
+      isActive: true,
+      teamId: { $ne: req.teamId },
+      $or: [{ repositoryId: matched.id }, { fullName: matched.full_name }]
+    }).lean();
+
+    let sharedAuthorized = false;
+    if (crossTeamConflict) {
+      const authOverride = await GitHubRepository.findOne({
+        teamId: req.teamId,
+        gameId,
+        multiTeamAuthorized: true,
+        $or: [{ repositoryId: matched.id }, { fullName: matched.full_name }]
+      }).lean();
+      if (!authOverride) {
+        return {
+          ok: false,
+          status: 409,
+          error: `Repository ${matched.full_name} is already owned by Team ${crossTeamConflict.teamId}. Contact an Administrator for explicit shared-repository authorization.`,
+          code: 'REPOSITORY_OWNERSHIP_CONFLICT'
+        };
+      }
+      sharedAuthorized = true;
+    }
+
+    const ws = await ensureWorkspaceForTeam(req.teamId);
+    const telemetry = await fetchRepositoryTelemetry(inst.installationId, matched.owner.login, matched.name);
+    const commitCount = (telemetry.recentCommits || []).length;
+
+    const repoDoc = await GitHubRepository.create({
+      teamId: req.teamId,
+      workspaceRef: ws._id,
+      gameId: allocatedGame.gameId,
+      gameTitle: allocatedGame.title || '',
+      installationId: inst.installationId,
+      accountLogin: inst.accountLogin || matched.owner.login,
+      accountType: inst.accountType || matched.owner.type || '',
+      repositoryId: telemetry.repoId,
+      repoId: telemetry.repoId,
+      owner: telemetry.owner,
+      repositoryName: telemetry.name,
+      name: telemetry.name,
+      fullName: telemetry.fullName,
+      htmlUrl: telemetry.htmlUrl,
+      isPrivate: telemetry.isPrivate,
+      defaultBranch: telemetry.defaultBranch,
+      description: telemetry.description,
+      language: telemetry.language,
+      latestCommit: telemetry.latestCommit,
+      recentCommits: telemetry.recentCommits,
+      commitCount,
+      contributors: telemetry.contributors,
+      pullRequestsSummary: telemetry.pullRequestsSummary,
+      branchesCount: telemetry.branchesCount,
+      lastSyncedAt: new Date(),
+      syncStatus: 'Synced',
+      multiTeamAuthorized: sharedAuthorized,
+      connectedBy: req.user.username,
+      connectedAt: new Date(),
+      isActive: true,
+      active: true
+    });
+
+    await syncInitialCommitsActivity(repoDoc, req.teamId, telemetry);
+
+    ws.activityLog.unshift({
+      type: 'github_connected',
+      summary: `Linked ${repoDoc.fullName} to ${repoDoc.gameId} (${repoDoc.gameTitle})`,
+      actor: req.user.username,
+      actorRole: req.user.role,
+      createdAt: new Date()
+    });
+    if (ws.activityLog.length > 100) ws.activityLog.length = 100;
+    await ws.save();
+
+    await recomputeOperationalProgress(req.teamId);
+    await emitMonitoringEvent('github_activity', {
+      teamId: req.teamId,
+      gameId: repoDoc.gameId,
+      gameTitle: repoDoc.gameTitle,
+      repositoryId: repoDoc.repositoryId,
+      eventType: 'sync',
+      repoFullName: repoDoc.fullName
+    });
+    await recordAudit({
+      action: 'GITHUB_REPO_LINKED',
+      details: `Team ${req.teamId} linked ${repoDoc.fullName} (repoId=${repoDoc.repositoryId}) to ${repoDoc.gameId}`,
+      actor: req.user.username,
+      actorRole: req.user.role,
+      targetTeamId: req.teamId,
+      ip: req.ip
+    });
+
+    return { ok: true, status: 201, repository: repoDoc };
+  }
+
+  // Connect a repository to a specific allocated game
+  router.post('/api/github/me/repositories', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
     try {
       if (!isGitHubAppConfigured()) {
         return res.status(503).json({ error: 'GitHub App is not configured on server' });
       }
       const selectionToken = cleanString(req.body?.selectionToken, 2048);
-      const fullNameInput = cleanString(req.body?.fullName, 200);
-      if (!selectionToken || !fullNameInput || !fullNameInput.includes('/')) {
-        return res.status(400).json({ error: 'Verified selectionToken and repository fullName (owner/repo) are required' });
+      const gameId = cleanString(req.body?.gameId, 30);
+      const fullName = cleanString(req.body?.fullName, 200);
+      const repositoryId = req.body?.repositoryId ? Number(req.body.repositoryId) : 0;
+
+      if (!gameId || (!fullName && !repositoryId)) {
+        return res.status(400).json({ error: 'gameId and repository (fullName or repositoryId) are required' });
       }
-
-      const verified = verifyStatePayload(selectionToken);
-      if (!verified || verified.teamId !== req.teamId) {
-        return res.status(403).json({ error: 'Invalid or expired installation selection token for your team' });
+      const result = await linkRepositoryToGame({
+        req,
+        gameIdInput: gameId,
+        fullNameInput: fullName,
+        repositoryIdInput: repositoryId,
+        selectionToken
+      });
+      if (!result.ok) {
+        return res.status(result.status).json({ error: result.error, code: result.code });
       }
-
-      // Validate that this repo actually belongs to the verified installation
-      const { repositories } = await listInstallationRepositories(verified.installationId);
-      const matched = repositories.find(r => r.full_name.toLowerCase() === fullNameInput.toLowerCase());
-      if (!matched) {
-        return res.status(403).json({ error: 'Selected repository is not accessible under your verified GitHub installation' });
+      res.status(201).json({ ok: true, repository: result.repository });
+    } catch (err) {
+      if (err.code === 11000) {
+        return res.status(409).json({ error: 'Duplicate repository or game mapping detected', code: 'DUPLICATE_MAPPING' });
       }
+      next(err);
+    }
+  });
 
-      // Enforce repository uniqueness across teams unless explicitly authorized by Admin
-      const conflict = await GitHubRepository.findOne({
-        fullName: matched.full_name,
-        active: true,
-        teamId: { $ne: req.teamId }
-      }).lean();
+  // Update/remap an existing linked repository record for req.teamId
+  router.patch('/api/github/me/repositories/:repositoryId', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
+    try {
+      const q = findTeamRepoQuery(req.teamId, req.params.repositoryId);
+      if (!q) return res.status(400).json({ error: 'Invalid repository identifier' });
+      const existing = await GitHubRepository.findOne(q);
+      if (!existing) return res.status(404).json({ error: 'Linked repository not found for your team' });
 
-      if (conflict) {
-        const selfExisting = await GitHubRepository.findOne({ teamId: req.teamId, fullName: matched.full_name, multiTeamAuthorized: true }).lean();
-        if (!selfExisting) {
-          return res.status(409).json({
-            error: `Repository ${matched.full_name} is already linked to Team ${conflict.teamId}. Contact an Administrator for explicit shared-repository authorization.`,
-            code: 'REPOSITORY_OWNERSHIP_CONFLICT'
-          });
+      if (req.body?.gameId) {
+        const nextGameId = cleanString(req.body.gameId, 30).toUpperCase();
+        if (nextGameId !== existing.gameId) {
+          const allocData = await getAllocatedGamesForTeam(req.teamId);
+          const allocatedGame = allocData.games.find(g => g.gameId === nextGameId);
+          if (!allocatedGame) return res.status(403).json({ error: `Game ${nextGameId} is not allocated to your team` });
+          const conflictGame = await GitHubRepository.findOne({ teamId: req.teamId, gameId: nextGameId, isActive: true, _id: { $ne: existing._id } }).lean();
+          if (conflictGame) return res.status(409).json({ error: `Game ${nextGameId} already has a linked repository` });
+          existing.gameId = allocatedGame.gameId;
+          existing.gameTitle = allocatedGame.title || '';
         }
       }
 
-      const ws = await ensureWorkspaceForTeam(req.teamId);
-      const telemetry = await fetchRepositoryTelemetry(verified.installationId, matched.owner.login, matched.name);
-
-      // Deactivate previous active repo for this team if changing repos
-      await GitHubRepository.updateMany({ teamId: req.teamId, active: true }, { $set: { active: false, syncStatus: 'Disconnected' } });
-
-      const repoDoc = await GitHubRepository.create({
-        teamId: req.teamId,
-        workspaceRef: ws._id,
-        installationId: verified.installationId,
-        accountLogin: verified.accountLogin || matched.owner.login,
-        accountType: verified.accountType || matched.owner.type || '',
-        ...telemetry,
-        lastSyncedAt: new Date(),
-        syncStatus: 'Synced',
-        connectedBy: req.user.username,
-        connectedAt: new Date(),
-        active: true
-      });
-
-      // Record initial sync activity entries from real commits (idempotent deliveryId)
-      for (const c of (telemetry.recentCommits || []).slice(0, 5)) {
-        const deliveryId = `sync:${repoDoc.repoId}:${c.sha}`;
-        await GitHubActivity.updateOne(
-          { deliveryId },
-          {
-            $setOnInsert: {
-              deliveryId,
-              teamId: req.teamId,
-              repoFullName: repoDoc.fullName,
-              repoRef: repoDoc._id,
-              eventType: 'sync',
-              action: 'commit_snapshot',
-              actorLogin: c.authorName,
-              branch: repoDoc.defaultBranch,
-              commitSha: c.sha,
-              commitCount: 1,
-              summary: c.message || `Commit ${c.sha?.slice(0, 7)}`,
-              occurredAt: c.committedAt || new Date()
-            }
-          },
-          { upsert: true }
+      if (req.body?.fullName || req.body?.newRepositoryId) {
+        if (!isGitHubAppConfigured()) return res.status(503).json({ error: 'GitHub App is not configured' });
+        const inst = await resolveInstallationForTeam(req.teamId, cleanString(req.body?.selectionToken, 2048));
+        if (!inst.ok) return res.status(inst.status).json({ error: inst.error });
+        const { repositories } = await listInstallationRepositories(inst.installationId);
+        const matched = repositories.find(r =>
+          (req.body.newRepositoryId && Number(r.id) === Number(req.body.newRepositoryId)) ||
+          (req.body.fullName && r.full_name.toLowerCase() === String(req.body.fullName).toLowerCase())
         );
+        if (!matched) return res.status(403).json({ error: 'Selected repository is not accessible under your verified GitHub installation' });
+
+        const dupInTeam = await GitHubRepository.findOne({ teamId: req.teamId, repositoryId: matched.id, isActive: true, _id: { $ne: existing._id } }).lean();
+        if (dupInTeam) return res.status(409).json({ error: `Repository ${matched.full_name} is already linked to ${dupInTeam.gameId}` });
+
+        const crossConflict = await GitHubRepository.findOne({ repositoryId: matched.id, isActive: true, teamId: { $ne: req.teamId } }).lean();
+        if (crossConflict) return res.status(409).json({ error: `Repository ${matched.full_name} is already owned by Team ${crossConflict.teamId}` });
+
+        const telemetry = await fetchRepositoryTelemetry(inst.installationId, matched.owner.login, matched.name);
+        Object.assign(existing, {
+          installationId: inst.installationId,
+          repositoryId: telemetry.repoId,
+          repoId: telemetry.repoId,
+          owner: telemetry.owner,
+          repositoryName: telemetry.name,
+          name: telemetry.name,
+          fullName: telemetry.fullName,
+          htmlUrl: telemetry.htmlUrl,
+          defaultBranch: telemetry.defaultBranch,
+          latestCommit: telemetry.latestCommit,
+          recentCommits: telemetry.recentCommits,
+          commitCount: (telemetry.recentCommits || []).length,
+          contributors: telemetry.contributors,
+          pullRequestsSummary: telemetry.pullRequestsSummary,
+          branchesCount: telemetry.branchesCount,
+          lastSyncedAt: new Date(),
+          syncStatus: 'Synced',
+          lastSyncError: ''
+        });
       }
 
-      ws.activityLog.unshift({
-        type: 'github_connected',
-        summary: `Connected GitHub repository ${repoDoc.fullName}`,
-        actor: req.user.username,
-        actorRole: req.user.role,
-        createdAt: new Date()
-      });
-      if (ws.activityLog.length > 100) ws.activityLog.length = 100;
-      await ws.save();
+      await existing.save();
+      await recomputeOperationalProgress(req.teamId);
+      res.json({ ok: true, repository: existing });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Disconnect an individual repository
+  router.delete('/api/github/me/repositories/:repositoryId', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
+    try {
+      const q = findTeamRepoQuery(req.teamId, req.params.repositoryId);
+      if (!q) return res.status(400).json({ error: 'Invalid repository identifier' });
+      const repo = await GitHubRepository.findOneAndUpdate(
+        q,
+        { $set: { isActive: false, active: false, syncStatus: 'Disconnected' } },
+        { new: true }
+      );
+      if (!repo) return res.status(404).json({ error: 'Linked repository not found for your team' });
 
       await recomputeOperationalProgress(req.teamId);
-      await emitMonitoringEvent('github_activity', { teamId: req.teamId, eventType: 'sync', repoFullName: repoDoc.fullName });
       await recordAudit({
-        action: 'GITHUB_REPO_LINKED',
-        details: `Team ${req.teamId} linked repository ${repoDoc.fullName} (installation ${verified.installationId})`,
+        action: 'GITHUB_REPO_DISCONNECTED',
+        details: `Team ${req.teamId} disconnected ${repo.fullName} from ${repo.gameId}`,
         actor: req.user.username,
         actorRole: req.user.role,
         targetTeamId: req.teamId,
         ip: req.ip
       });
-
-      res.status(201).json({ ok: true, repository: repoDoc });
+      res.json({ ok: true, disconnected: { _id: repo._id, gameId: repo.gameId, fullName: repo.fullName } });
     } catch (err) {
       next(err);
     }
   });
 
-  // Team Leader: Get connected repository
-  router.get('/api/github/me/repository', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
-    try {
-      const repo = await GitHubRepository.findOne({ teamId: req.teamId, active: true }).lean();
-      res.json({ ok: true, configured: isGitHubAppConfigured(), repository: repo || null });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  // Team Leader: Sync repository telemetry from GitHub API
-  router.post('/api/github/me/repository/sync', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
+  // Sync an individual linked repository from GitHub API
+  router.post('/api/github/me/repositories/:repositoryId/sync', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
     try {
       if (!isGitHubAppConfigured()) return res.status(503).json({ error: 'GitHub App not configured' });
-      const repo = await GitHubRepository.findOne({ teamId: req.teamId, active: true });
-      if (!repo) return res.status(404).json({ error: 'No active GitHub repository linked for your team' });
+      const q = findTeamRepoQuery(req.teamId, req.params.repositoryId);
+      if (!q) return res.status(400).json({ error: 'Invalid repository identifier' });
+      const repo = await GitHubRepository.findOne(q);
+      if (!repo) return res.status(404).json({ error: 'Linked repository not found for your team' });
 
       try {
-        const telemetry = await fetchRepositoryTelemetry(repo.installationId, repo.owner, repo.name);
-        Object.assign(repo, telemetry, { lastSyncedAt: new Date(), syncStatus: 'Synced', lastSyncError: '' });
+        const telemetry = await fetchRepositoryTelemetry(repo.installationId, repo.owner, repo.repositoryName || repo.name);
+        Object.assign(repo, {
+          repositoryId: telemetry.repoId,
+          repoId: telemetry.repoId,
+          owner: telemetry.owner,
+          repositoryName: telemetry.name,
+          name: telemetry.name,
+          fullName: telemetry.fullName,
+          htmlUrl: telemetry.htmlUrl,
+          defaultBranch: telemetry.defaultBranch,
+          description: telemetry.description,
+          language: telemetry.language,
+          latestCommit: telemetry.latestCommit,
+          recentCommits: telemetry.recentCommits,
+          commitCount: Math.max(repo.commitCount || 0, (telemetry.recentCommits || []).length),
+          contributors: telemetry.contributors,
+          pullRequestsSummary: telemetry.pullRequestsSummary,
+          branchesCount: telemetry.branchesCount,
+          lastSyncedAt: new Date(),
+          syncStatus: 'Synced',
+          lastSyncError: ''
+        });
         await repo.save();
-
-        for (const c of (telemetry.recentCommits || []).slice(0, 5)) {
-          const deliveryId = `sync:${repo.repoId}:${c.sha}`;
-          await GitHubActivity.updateOne(
-            { deliveryId },
-            {
-              $setOnInsert: {
-                deliveryId,
-                teamId: req.teamId,
-                repoFullName: repo.fullName,
-                repoRef: repo._id,
-                eventType: 'sync',
-                action: 'commit_snapshot',
-                actorLogin: c.authorName,
-                branch: repo.defaultBranch,
-                commitSha: c.sha,
-                commitCount: 1,
-                summary: c.message || `Commit ${c.sha?.slice(0, 7)}`,
-                occurredAt: c.committedAt || new Date()
-              }
-            },
-            { upsert: true }
-          );
-        }
+        await syncInitialCommitsActivity(repo, req.teamId, telemetry);
         await recomputeOperationalProgress(req.teamId);
-        await emitMonitoringEvent('github_activity', { teamId: req.teamId, eventType: 'sync', repoFullName: repo.fullName });
+        await emitMonitoringEvent('github_activity', {
+          teamId: req.teamId,
+          gameId: repo.gameId,
+          repositoryId: repo.repositoryId,
+          eventType: 'sync',
+          repoFullName: repo.fullName
+        });
         res.json({ ok: true, repository: repo });
       } catch (syncErr) {
         repo.syncStatus = 'Error';
@@ -334,16 +681,88 @@ function createGitHubRouter() {
     }
   });
 
-  // Team Leader: Disconnect repository
+  // Get activity feed for an individual repository
+  router.get('/api/github/me/repositories/:repositoryId/activity', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
+    try {
+      const q = findTeamRepoQuery(req.teamId, req.params.repositoryId);
+      if (!q) return res.status(400).json({ error: 'Invalid repository identifier' });
+      const repo = await GitHubRepository.findOne(q).lean();
+      if (!repo) return res.status(404).json({ error: 'Linked repository not found for your team' });
+
+      const activities = await GitHubActivity.find({
+        teamId: req.teamId,
+        $or: [{ repoRef: repo._id }, { repositoryId: repo.repositoryId, gameId: repo.gameId }]
+      }).sort({ occurredAt: -1 }).limit(50).lean();
+
+      res.json({ ok: true, repository: repo, activities });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ==========================================================================
+  // BACKWARDS-COMPATIBLE LEGACY SINGLE-REPO ROUTES (DELEGATING TO MULTI-REPO)
+  // ==========================================================================
+  router.get('/api/github/me/repository', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
+    try {
+      const repos = await GitHubRepository.find({ teamId: req.teamId, isActive: true }).sort({ connectedAt: 1 }).lean();
+      res.json({
+        ok: true,
+        configured: isGitHubAppConfigured(),
+        repository: repos[0] || null,
+        repositories: repos
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/api/github/me/repository', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
+    try {
+      if (!isGitHubAppConfigured()) return res.status(503).json({ error: 'GitHub App is not configured on server' });
+      const allocData = await getAllocatedGamesForTeam(req.teamId);
+      const linked = await GitHubRepository.find({ teamId: req.teamId, isActive: true }).select('gameId').lean();
+      const linkedSet = new Set(linked.map(r => r.gameId));
+      const fallbackGame = allocData.games.find(g => !linkedSet.has(g.gameId)) || allocData.games[0];
+      const gameId = cleanString(req.body?.gameId, 30) || fallbackGame?.gameId || '';
+      const result = await linkRepositoryToGame({
+        req,
+        gameIdInput: gameId,
+        fullNameInput: cleanString(req.body?.fullName, 200),
+        repositoryIdInput: req.body?.repositoryId ? Number(req.body.repositoryId) : 0,
+        selectionToken: cleanString(req.body?.selectionToken, 2048)
+      });
+      if (!result.ok) return res.status(result.status).json({ error: result.error, code: result.code });
+      res.status(201).json({ ok: true, repository: result.repository });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/api/github/me/repository/sync', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
+    try {
+      if (!isGitHubAppConfigured()) return res.status(503).json({ error: 'GitHub App not configured' });
+      const repo = await GitHubRepository.findOne({ teamId: req.teamId, isActive: true }).sort({ connectedAt: 1 });
+      if (!repo) return res.status(404).json({ error: 'No active GitHub repository linked for your team' });
+      const telemetry = await fetchRepositoryTelemetry(repo.installationId, repo.owner, repo.repositoryName || repo.name);
+      Object.assign(repo, { ...telemetry, repositoryId: telemetry.repoId, repositoryName: telemetry.name, lastSyncedAt: new Date(), syncStatus: 'Synced', lastSyncError: '' });
+      await repo.save();
+      await syncInitialCommitsActivity(repo, req.teamId, telemetry);
+      await recomputeOperationalProgress(req.teamId);
+      res.json({ ok: true, repository: repo });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.delete('/api/github/me/repository', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
     try {
       const repo = await GitHubRepository.findOneAndUpdate(
-        { teamId: req.teamId, active: true },
-        { $set: { active: false, syncStatus: 'Disconnected' } },
-        { new: true }
+        { teamId: req.teamId, isActive: true },
+        { $set: { isActive: false, active: false, syncStatus: 'Disconnected' } },
+        { sort: { connectedAt: 1 }, new: true }
       );
       if (!repo) return res.status(404).json({ error: 'No active GitHub repository to disconnect' });
-
       await recomputeOperationalProgress(req.teamId);
       await recordAudit({
         action: 'GITHUB_REPO_DISCONNECTED',
@@ -359,12 +778,14 @@ function createGitHubRouter() {
     }
   });
 
-  // Team Leader: Get GitHub activity feed
+  // Aggregated GitHub activity across all linked repositories of the authenticated team
   router.get('/api/github/me/activity', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
     try {
-      const activities = await GitHubActivity.find({ teamId: req.teamId })
+      const filter = { teamId: req.teamId };
+      if (req.query.gameId) filter.gameId = cleanString(req.query.gameId, 30).toUpperCase();
+      const activities = await GitHubActivity.find(filter)
         .sort({ occurredAt: -1 })
-        .limit(50)
+        .limit(100)
         .lean();
       res.json({ ok: true, activities });
     } catch (err) {
@@ -373,7 +794,7 @@ function createGitHubRouter() {
   });
 
   // ==========================================================================
-  // GITHUB WEBHOOK RECEIVER (HMAC-SHA256 VERIFIED + DUPLICATE-SAFE)
+  // 5. GITHUB WEBHOOK RECEIVER (HMAC-SHA256 + IMMUTABLE REPOSITORY ID + MULTI-REPO)
   // ==========================================================================
   router.post('/api/github/webhook', requireFeature('github'), async (req, res, next) => {
     try {
@@ -398,14 +819,17 @@ function createGitHubRouter() {
         return res.status(400).json({ error: 'Missing X-GitHub-Delivery or X-GitHub-Event header' });
       }
 
-      // Duplicate delivery prevention
-      const existingDelivery = await GitHubActivity.findOne({ deliveryId }).select('_id').lean();
+      // Duplicate delivery prevention (matches exact deliveryId or fanned-out prefix deliveryId:)
+      const escapedDelivery = deliveryId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const existingDelivery = await GitHubActivity.findOne({
+        $or: [{ deliveryId }, { deliveryId: { $regex: `^${escapedDelivery}:` } }]
+      }).select('_id').lean();
       if (existingDelivery) {
         return res.json({ ok: true, deduplicated: true });
       }
 
       const payload = req.body || {};
-      const supportedEvents = new Set(['push', 'pull_request', 'create', 'delete', 'installation']);
+      const supportedEvents = new Set(['push', 'pull_request', 'create', 'delete', 'installation', 'installation_repositories']);
       if (!supportedEvents.has(eventType)) {
         return res.json({ ok: true, ignored: true, eventType });
       }
@@ -414,29 +838,38 @@ function createGitHubRouter() {
         const instId = payload.installation?.id;
         if (instId && (payload.action === 'deleted' || payload.action === 'suspend')) {
           await GitHubRepository.updateMany(
-            { installationId: instId, active: true },
-            { $set: { active: false, syncStatus: 'Disconnected', lastSyncError: `Installation ${payload.action}` } }
+            { installationId: instId, isActive: true },
+            { $set: { isActive: false, active: false, syncStatus: 'Disconnected', lastSyncError: `Installation ${payload.action}` } }
           );
         }
         return res.json({ ok: true, eventType, action: payload.action });
       }
 
-      const repoFullName = payload.repository?.full_name;
-      const repoId = payload.repository?.id;
-      if (!repoFullName && !repoId) {
-        return res.json({ ok: true, ignored: true, reason: 'No repository in payload' });
+      if (eventType === 'installation_repositories') {
+        const instId = payload.installation?.id;
+        const removedIds = (payload.repositories_removed || []).map(r => Number(r.id)).filter(Boolean);
+        if (instId && payload.action === 'removed' && removedIds.length > 0) {
+          await GitHubRepository.updateMany(
+            { installationId: instId, repositoryId: { $in: removedIds }, isActive: true },
+            { $set: { isActive: false, active: false, syncStatus: 'Disconnected', lastSyncError: 'Repository removed from GitHub App installation' } }
+          );
+        }
+        return res.json({ ok: true, eventType, action: payload.action });
+      }
+
+      // Strictly identify repository by immutable numeric GitHub repository ID (never by name alone!)
+      const repositoryId = Number(payload.repository?.id);
+      if (!repositoryId || Number.isNaN(repositoryId)) {
+        return res.status(400).json({ error: 'Missing immutable repository.id in webhook payload' });
       }
 
       const linkedRepos = await GitHubRepository.find({
-        active: true,
-        $or: [
-          ...(repoFullName ? [{ fullName: repoFullName }] : []),
-          ...(repoId ? [{ repoId }] : [])
-        ]
+        isActive: true,
+        $or: [{ repositoryId }, { repoId: repositoryId }]
       });
 
       if (linkedRepos.length === 0) {
-        return res.json({ ok: true, ignored: true, reason: 'Repository not mapped to any active team' });
+        return res.json({ ok: true, ignored: true, reason: `Repository ID ${repositoryId} is not mapped to any active team/game` });
       }
 
       const actorLogin = payload.sender?.login || payload.pusher?.name || 'github';
@@ -472,12 +905,28 @@ function createGitHubRouter() {
       }
 
       let processedTeams = 0;
+      const updatedTeams = new Set();
+
       for (const repo of linkedRepos) {
-        const perTeamDeliveryId = linkedRepos.length === 1 ? deliveryId : `${deliveryId}:${repo.teamId}`;
+        // Keep fullName / repositoryName synced if renamed on GitHub, matched via immutable repositoryId
+        if (payload.repository?.full_name && payload.repository.full_name !== repo.fullName) {
+          repo.fullName = payload.repository.full_name;
+          if (payload.repository.name) {
+            repo.repositoryName = payload.repository.name;
+            repo.name = payload.repository.name;
+          }
+          if (payload.repository.html_url) repo.htmlUrl = payload.repository.html_url;
+        }
+
+        const perMappingDeliveryId = linkedRepos.length === 1 ? deliveryId : `${deliveryId}:${repo.teamId}:${repo.gameId}`;
         try {
           await GitHubActivity.create({
-            deliveryId: perTeamDeliveryId,
+            deliveryId: perMappingDeliveryId,
             teamId: repo.teamId,
+            gameId: repo.gameId || '',
+            gameTitle: repo.gameTitle || '',
+            repositoryId,
+            repositoryName: repo.repositoryName || repo.name,
             repoFullName: repo.fullName,
             repoRef: repo._id,
             eventType,
@@ -499,6 +948,7 @@ function createGitHubRouter() {
 
         if (eventType === 'push' && commitSha) {
           const head = payload.head_commit;
+          repo.commitCount = (repo.commitCount || 0) + Math.max(1, commitCount);
           repo.latestCommit = {
             sha: commitSha,
             message: (head?.message || summary).split('\n')[0].slice(0, 200),
@@ -555,7 +1005,13 @@ function createGitHubRouter() {
           {
             $push: {
               activityLog: {
-                $each: [{ type: `github_${eventType}`, summary, actor: actorLogin, actorRole: 'github', createdAt: new Date() }],
+                $each: [{
+                  type: `github_${eventType}`,
+                  summary: `[${repo.gameId}] ${summary}`,
+                  actor: actorLogin,
+                  actorRole: 'github',
+                  createdAt: new Date()
+                }],
                 $position: 0,
                 $slice: 100
               }
@@ -563,9 +1019,12 @@ function createGitHubRouter() {
           }
         );
 
-        await recomputeOperationalProgress(repo.teamId);
+        updatedTeams.add(repo.teamId);
         await emitMonitoringEvent('github_activity', {
           teamId: repo.teamId,
+          gameId: repo.gameId,
+          gameTitle: repo.gameTitle,
+          repositoryId,
           eventType,
           summary,
           actorLogin,
@@ -575,24 +1034,49 @@ function createGitHubRouter() {
         processedTeams++;
       }
 
-      res.json({ ok: true, processedTeams, eventType });
+      for (const tid of updatedTeams) {
+        await recomputeOperationalProgress(tid);
+      }
+
+      res.json({ ok: true, processedTeams, eventType, repositoryId });
     } catch (err) {
       next(err);
     }
   });
 
   // ==========================================================================
-  // MENTOR & ADMIN GITHUB DASHBOARDS & ADMIN CONTROLS
+  // 6. MENTOR & ADMIN MULTI-REPO GITHUB DASHBOARDS
   // ==========================================================================
   router.get('/api/mentor/github/activity', requireFeature('github'), requireMentor, async (req, res, next) => {
     try {
-      const myTeams = await Team.find({ facultyMentor: req.user.displayName }).select('teamId leaderName').lean();
+      const myTeams = await Team.find({ facultyMentor: req.user.displayName }).select('teamId leaderName department').lean();
       const teamIds = myTeams.map(t => t.teamId);
-      const [repos, activities] = await Promise.all([
-        GitHubRepository.find({ teamId: { $in: teamIds }, active: true }).lean(),
-        GitHubActivity.find({ teamId: { $in: teamIds } }).sort({ occurredAt: -1 }).limit(100).lean()
+      const [repos, activities, latestAlloc] = await Promise.all([
+        GitHubRepository.find({ teamId: { $in: teamIds }, isActive: true }).sort({ teamId: 1, gameId: 1 }).lean(),
+        GitHubActivity.find({ teamId: { $in: teamIds } }).sort({ occurredAt: -1 }).limit(150).lean(),
+        Allocation.findOne({ status: { $in: ['Published', 'Locked'] } }).sort({ createdAt: -1 }).lean()
       ]);
-      res.json({ ok: true, repositories: repos, activities });
+
+      const allocCountByTeam = new Map();
+      for (const a of (latestAlloc?.assignments || [])) {
+        const tid = normalizeTeamId(a.teamId);
+        if (teamIds.includes(tid)) allocCountByTeam.set(tid, (allocCountByTeam.get(tid) || 0) + 1);
+      }
+
+      const teamSummary = myTeams.map(t => {
+        const tRepos = repos.filter(r => r.teamId === t.teamId);
+        return {
+          teamId: t.teamId,
+          leaderName: t.leaderName,
+          department: t.department,
+          allocatedGames: allocCountByTeam.get(t.teamId) || 0,
+          connectedRepositories: tRepos.length,
+          totalCommits: tRepos.reduce((s, r) => s + (r.commitCount || 0), 0),
+          repositories: tRepos
+        };
+      });
+
+      res.json({ ok: true, teamSummary, repositories: repos, activities });
     } catch (err) {
       next(err);
     }
@@ -600,19 +1084,73 @@ function createGitHubRouter() {
 
   router.get('/api/admin/github/overview', requireFeature('github'), requireAdmin, async (req, res, next) => {
     try {
-      const [repos, activities, totalTeams] = await Promise.all([
-        GitHubRepository.find({ active: true }).sort({ updatedAt: -1 }).lean(),
-        GitHubActivity.find().sort({ occurredAt: -1 }).limit(150).lean(),
-        Team.countDocuments()
+      const [teams, repos, activities, latestAlloc, totalEvents] = await Promise.all([
+        Team.find().select('teamId leaderName department facultyMentor').sort({ teamId: 1 }).lean(),
+        GitHubRepository.find({ isActive: true }).sort({ updatedAt: -1 }).lean(),
+        GitHubActivity.find().sort({ occurredAt: -1 }).limit(200).lean(),
+        Allocation.findOne({ status: { $in: ['Published', 'Locked'] } }).sort({ createdAt: -1 }).lean(),
+        GitHubActivity.countDocuments()
       ]);
+
+      const allocByTeam = new Map();
+      let totalAllocatedGames = 0;
+      for (const a of (latestAlloc?.assignments || [])) {
+        const tid = normalizeTeamId(a.teamId);
+        allocByTeam.set(tid, (allocByTeam.get(tid) || 0) + 1);
+        totalAllocatedGames++;
+      }
+
+      const reposByTeam = new Map();
+      for (const r of repos) {
+        if (!reposByTeam.has(r.teamId)) reposByTeam.set(r.teamId, []);
+        reposByTeam.get(r.teamId).push(r);
+      }
+
+      const teamAdoption = teams.map(t => {
+        const allocated = allocByTeam.get(t.teamId) || 0;
+        const linked = reposByTeam.get(t.teamId) || [];
+        return {
+          teamId: t.teamId,
+          leaderName: t.leaderName,
+          department: t.department,
+          facultyMentor: t.facultyMentor,
+          allocatedGames: allocated,
+          connectedRepositories: linked.length,
+          unlinkedGames: Math.max(0, allocated - linked.length),
+          totalCommits: linked.reduce((s, r) => s + (r.commitCount || 0), 0),
+          syncStatuses: [...new Set(linked.map(r => r.syncStatus))]
+        };
+      });
+
+      const gameCommitActivity = repos.map(r => ({
+        teamId: r.teamId,
+        gameId: r.gameId,
+        gameTitle: r.gameTitle,
+        fullName: r.fullName,
+        repositoryId: r.repositoryId,
+        commitCount: r.commitCount || 0,
+        openPRs: r.pullRequestsSummary?.open || 0,
+        mergedPRs: r.pullRequestsSummary?.merged || 0,
+        syncStatus: r.syncStatus,
+        lastSyncedAt: r.lastSyncedAt
+      }));
+
+      const teamsWithGitHub = teamAdoption.filter(t => t.connectedRepositories > 0).length;
+
       res.json({
         ok: true,
         stats: {
-          totalTeams,
-          connectedTeams: repos.length,
-          unconnectedTeams: Math.max(0, totalTeams - repos.length),
-          totalEvents: await GitHubActivity.countDocuments()
+          totalTeams: teams.length,
+          totalAllocatedGames,
+          totalConnectedRepositories: repos.length,
+          unlinkedGameRepositories: Math.max(0, totalAllocatedGames - repos.length),
+          teamsWithGitHub,
+          teamsWithoutGitHub: Math.max(0, teams.length - teamsWithGitHub),
+          teamAdoptionPct: teams.length ? Math.round((teamsWithGitHub / teams.length) * 100) : 0,
+          totalEvents
         },
+        teamAdoption,
+        gameCommitActivity,
         repositories: repos,
         activities
       });
@@ -624,30 +1162,43 @@ function createGitHubRouter() {
   router.post('/api/admin/github/authorize-shared', requireFeature('github'), requireAdmin, async (req, res, next) => {
     try {
       const teamId = normalizeTeamId(req.body?.teamId);
+      const gameId = cleanString(req.body?.gameId, 30).toUpperCase();
       const fullName = cleanString(req.body?.fullName, 200);
+      const repositoryId = parseInt(req.body?.repositoryId, 10) || 0;
       const installationId = parseInt(req.body?.installationId, 10) || 0;
-      if (!teamId || !fullName) return res.status(400).json({ error: 'teamId and fullName required' });
+      if (!teamId || !gameId || !fullName) {
+        return res.status(400).json({ error: 'teamId, gameId, and fullName are required' });
+      }
 
       const ws = await ensureWorkspaceForTeam(teamId);
       if (!ws) return res.status(404).json({ error: 'Team not found' });
 
+      const allocData = await getAllocatedGamesForTeam(teamId);
+      const game = allocData.games.find(g => g.gameId === gameId);
+      if (!game) return res.status(400).json({ error: `Game ${gameId} is not allocated to ${teamId}` });
+
       const [owner, name] = fullName.split('/');
       const doc = await GitHubRepository.findOneAndUpdate(
-        { teamId, active: true },
+        { teamId, gameId, isActive: true },
         {
           $set: {
             teamId,
             workspaceRef: ws._id,
+            gameId,
+            gameTitle: game.title || '',
             installationId,
-            repoId: 0,
+            repositoryId,
+            repoId: repositoryId,
             owner: owner || '',
+            repositoryName: name || fullName,
             name: name || fullName,
             fullName,
             htmlUrl: `https://github.com/${fullName}`,
             multiTeamAuthorized: true,
             authorizedBy: req.user.username,
             connectedBy: req.user.username,
-            syncStatus: installationId ? 'Pending' : 'Pending',
+            syncStatus: 'Pending',
+            isActive: true,
             active: true
           }
         },
@@ -656,7 +1207,7 @@ function createGitHubRouter() {
 
       await recordAudit({
         action: 'ADMIN_GITHUB_SHARED_AUTH',
-        details: `Admin authorized shared repo ${fullName} for team ${teamId}`,
+        details: `Admin authorized shared repo ${fullName} for ${teamId} (${gameId})`,
         actor: req.user.username,
         actorRole: req.user.role,
         targetTeamId: teamId,
@@ -668,14 +1219,19 @@ function createGitHubRouter() {
     }
   });
 
-  router.delete('/api/admin/github/repositories/:teamId', requireFeature('github'), requireAdmin, async (req, res, next) => {
+  router.delete('/api/admin/github/repositories/:teamId/:repositoryId?', requireFeature('github'), requireAdmin, async (req, res, next) => {
     try {
       const teamId = normalizeTeamId(req.params.teamId);
-      await GitHubRepository.updateMany({ teamId, active: true }, { $set: { active: false, syncStatus: 'Disconnected' } });
+      const filter = req.params.repositoryId
+        ? findTeamRepoQuery(teamId, req.params.repositoryId)
+        : { teamId, isActive: true };
+      if (!filter) return res.status(400).json({ error: 'Invalid repository identifier' });
+
+      await GitHubRepository.updateMany(filter, { $set: { isActive: false, active: false, syncStatus: 'Disconnected' } });
       await recomputeOperationalProgress(teamId);
       await recordAudit({
         action: 'ADMIN_GITHUB_DISCONNECT',
-        details: `Admin disconnected GitHub repository for ${teamId}`,
+        details: `Admin disconnected GitHub repository${req.params.repositoryId ? ` (${req.params.repositoryId})` : 's'} for ${teamId}`,
         actor: req.user.username,
         actorRole: req.user.role,
         targetTeamId: teamId,

@@ -31,6 +31,10 @@ async function req(path, opts = {}) {
   for (const [method, path] of [
     ['GET', '/api/github/install-url'],
     ['GET', '/api/github/me/repository'],
+    ['GET', '/api/github/me/repositories'],
+    ['GET', '/api/github/me/available-games'],
+    ['GET', '/api/github/me/available-repositories'],
+    ['POST', '/api/github/me/repositories'],
     ['GET', '/api/github/me/activity'],
     ['DELETE', '/api/github/me/repository']
   ]) {

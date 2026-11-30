@@ -81,7 +81,9 @@ function createSubmissionRouter() {
       for (const s of shotsRaw) newScreenshots.push(await storeArtifact(s, 'screenshot', 'submission_shot'));
       const screenshots = newScreenshots.length > 0 ? newScreenshots : (canUpdateDraft ? latest.screenshots : []);
 
-      const linkedRepo = await GitHubRepository.findOne({ teamId: req.teamId, active: true }).lean();
+      const linkedRepos = await GitHubRepository.find({ teamId: req.teamId, isActive: true }).lean();
+      const targetGameId = cleanString(req.body?.gameId || ws.selectedGameId, 30).toUpperCase();
+      const linkedRepo = linkedRepos.find(r => r.gameId === targetGameId) || linkedRepos[0] || null;
       const githubRepoFullName = linkedRepo?.fullName || cleanString(req.body?.githubRepoFullName, 200);
       const githubRepoUrl = linkedRepo?.htmlUrl || cleanString(req.body?.githubRepoUrl, 500);
       if (githubRepoUrl && !isSafeHttpUrl(githubRepoUrl)) {

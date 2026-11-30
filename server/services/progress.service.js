@@ -1,5 +1,5 @@
 const {
-  TeamWorkspace, TeamTask, Milestone, GitHubRepository, GitHubActivity, ProjectSubmission, Team
+  TeamWorkspace, TeamTask, Milestone, GitHubRepository, GitHubActivity, ProjectSubmission, Team, Allocation
 } = require('../models');
 
 // In-memory SSE subscriber registry
@@ -54,13 +54,14 @@ async function recomputeOperationalProgress(teamId, { broadcast = true } = {}) {
   const tid = String(teamId || '').toUpperCase().trim();
   const now = new Date();
 
-  const [ws, tasks, milestones, repo, ghActivityCount, latestSub] = await Promise.all([
+  const [ws, tasks, milestones, repos, ghActivityCount, latestSub, latestAlloc] = await Promise.all([
     TeamWorkspace.findOne({ teamId: tid }),
     TeamTask.find({ teamId: tid }).lean(),
     Milestone.find({ teamId: tid }).lean(),
-    GitHubRepository.findOne({ teamId: tid, active: true }).lean(),
+    GitHubRepository.find({ teamId: tid, isActive: true }).lean(),
     GitHubActivity.countDocuments({ teamId: tid }),
-    ProjectSubmission.findOne({ teamId: tid }).sort({ version: -1 }).lean()
+    ProjectSubmission.findOne({ teamId: tid }).sort({ version: -1 }).lean(),
+    Allocation.findOne({ status: { $in: ['Published', 'Locked'] } }).sort({ createdAt: -1 }).select('assignments').lean()
   ]);
 
   if (!ws) return null;
@@ -94,10 +95,14 @@ async function recomputeOperationalProgress(teamId, { broadcast = true } = {}) {
     ? Math.round((completedMilestones / totalMilestones) * 35)
     : 0;
 
-  // Activity score (0-15): purely derived from real workspace updates, GitHub link, and real GitHub activity
+  // Activity score (0-15): purely derived from real workspace updates, multi-repo GitHub links, and real GitHub activity
+  const allocatedGamesCount = (latestAlloc?.assignments || []).filter(a => String(a.teamId || '').toUpperCase().trim() === tid).length;
   let activityScore = 0;
   if (ws.projectDescription && ws.projectDescription.trim().length >= 20) activityScore += 4;
-  if (repo) activityScore += 5;
+  if (repos.length > 0) {
+    const ratio = allocatedGamesCount > 0 ? Math.min(1, repos.length / allocatedGamesCount) : 1;
+    activityScore += Math.max(2, Math.round(ratio * 5));
+  }
   if (ghActivityCount > 0) activityScore += Math.min(6, ghActivityCount * 2);
 
   // Submission score (0-15)
@@ -117,7 +122,7 @@ async function recomputeOperationalProgress(teamId, { broadcast = true } = {}) {
 
   const lastActivityDates = [
     ws.updatedAt,
-    repo?.lastSyncedAt,
+    ...repos.map(r => r.lastSyncedAt),
     latestSub?.submittedAt,
     ...tasks.map(t => t.updatedAt)
   ].filter(Boolean).map(d => new Date(d).getTime());

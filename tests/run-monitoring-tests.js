@@ -275,13 +275,18 @@ async function api(p, opts = {}) {
     const repoDoc = await GitHubRepository.create({
       teamId: 'T001',
       workspaceRef: wsId,
+      gameId: wsMe.json.allocatedGames[0].gameId,
+      gameTitle: wsMe.json.allocatedGames[0].title,
       installationId: 999001,
+      repositoryId: 888001,
       repoId: 888001,
       owner: 'soisds-test',
+      repositoryName: 'circuit-shuffle',
       name: 'circuit-shuffle',
       fullName: 'soisds-test/circuit-shuffle',
       htmlUrl: 'https://github.com/soisds-test/circuit-shuffle',
       defaultBranch: 'main',
+      isActive: true,
       active: true
     });
 

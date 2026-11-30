@@ -4,6 +4,7 @@ window.GitHubModule = (() => {
   const PENDING_TOKEN_KEY = 'gh_pending_install_token_v1';
   let pendingSelectionToken = null;
   let pendingNotice = null;
+  let availableReposCache = [];
 
   function checkCallbackParam() {
     try {
@@ -29,110 +30,131 @@ window.GitHubModule = (() => {
     try { sessionStorage.removeItem(PENDING_TOKEN_KEY); } catch { /* ignore */ }
   }
 
+  function renderRepoDropdownOptions(availRepos) {
+    if (!availRepos.length) {
+      return '<option value="">No repositories accessible (click Install / Manage GitHub App)</option>';
+    }
+    return '<option value="">Select a GitHub repository...</option>' + availRepos.map(r => {
+      const disabled = r.alreadyLinkedToThisTeam || r.linkedToOtherTeam;
+      const suffix = r.alreadyLinkedToThisTeam
+        ? ` (Linked to ${r.linkedGameId})`
+        : r.linkedToOtherTeam
+          ? ' (Owned by another team)'
+          : ` (${r.isPrivate ? 'Private' : 'Public'} · ${r.defaultBranch})`;
+      return `<option value="${Utils.escapeHtml(r.fullName)}" data-repo-id="${r.repositoryId}" ${disabled ? 'disabled' : ''}>${Utils.escapeHtml(r.fullName)}${Utils.escapeHtml(suffix)}</option>`;
+    }).join('');
+  }
+
   async function loadTeamGitHub() {
     const el = document.getElementById('wsGitHubContent');
     if (!el) return;
-    el.innerHTML = `<div class="alert-box alert-info">Loading GitHub repository status...</div>`;
+    el.innerHTML = `<div class="alert-box alert-info">Loading allocated games & GitHub repositories...</div>`;
+
     try {
-      const [repoData, actData] = await Promise.all([
-        ApiClient.get('/api/github/me/repository', { roleHint: 'team_leader' }),
+      const [reposData, gamesData, actData] = await Promise.all([
+        ApiClient.get('/api/github/me/repositories', { roleHint: 'team_leader' }),
+        ApiClient.get('/api/github/me/available-games', { roleHint: 'team_leader' }),
         ApiClient.get('/api/github/me/activity', { roleHint: 'team_leader' })
       ]);
 
-      const { configured, repository } = repoData;
+      const { configured, installation, summary } = reposData;
+      const games = gamesData.games || [];
+      const unlinkedGames = gamesData.unlinkedGames || [];
+      const totalAllocated = gamesData.totalAllocated || 0;
+      const connectedCount = gamesData.connectedCount || 0;
       const activities = actData.activities || [];
+      const pct = totalAllocated > 0 ? Math.round((connectedCount / totalAllocated) * 100) : 0;
 
-      if (pendingSelectionToken) {
-        await renderRepoPicker(el, pendingSelectionToken);
-        return;
+      availableReposCache = [];
+      let availError = '';
+      if (configured && (pendingSelectionToken || installation?.installationId)) {
+        try {
+          const q = pendingSelectionToken ? `?selectionToken=${encodeURIComponent(pendingSelectionToken)}` : '';
+          const availData = await ApiClient.get(`/api/github/me/available-repositories${q}`, { roleHint: 'team_leader' });
+          availableReposCache = availData.repositories || [];
+          if (pendingSelectionToken) clearPendingSelection();
+        } catch (err) {
+          availError = err.message;
+          if (pendingSelectionToken) clearPendingSelection();
+        }
       }
 
-      if (pendingNotice) {
-        const noticeHtml = `<div class="alert-box alert-info mb-2">${Utils.escapeHtml(pendingNotice)}</div>`;
-        pendingNotice = null;
-        el.innerHTML = noticeHtml;
-      }
+      const noticeBanner = pendingNotice
+        ? `<div class="alert-box alert-info mb-2">${Utils.escapeHtml(pendingNotice)}</div>`
+        : '';
+      pendingNotice = null;
 
-      if (!configured) {
-        el.innerHTML = `
-          <div class="alert-box alert-warn mb-2">
-            <div>
-              <strong>GitHub App Pending Administrator Configuration:</strong> The institution-managed GitHub App credentials (<code>GITHUB_APP_ID</code>, <code>GITHUB_APP_SLUG</code>, <code>GITHUB_PRIVATE_KEY</code>) are not yet configured on the server. Once configured by the Administrator, you can install and link your repository here.
-            </div>
-          </div>`;
-        return;
-      }
+      const configWarning = !configured
+        ? `<div class="alert-box alert-warn mb-2"><strong>GitHub App Pending Configuration:</strong> Administrator must configure <code>GITHUB_APP_ID</code>, <code>GITHUB_APP_SLUG</code>, and <code>GITHUB_PRIVATE_KEY</code> on the server.</div>`
+        : '';
 
-      if (!repository) {
-        el.innerHTML = `
-          <div class="surface-card" style="padding:1.5rem;">
-            <h3 class="text-sm mb-1">Connect Your Team's GitHub Repository</h3>
-            <p class="text-xs text-muted mb-2">Install the institution-managed GitHub App on your repository and select it to track commits, branches, and pull requests. Note: GitHub activity indicates development activity only.</p>
-            <button type="button" class="btn btn-primary" onclick="GitHubModule.startInstall()">Install & Link GitHub Repository</button>
-          </div>`;
-        return;
-      }
+      const availBanner = availError
+        ? `<div class="alert-box alert-warn mb-2">${Utils.escapeHtml(availError)}</div>`
+        : '';
 
-      const lc = repository.latestCommit;
-      const prs = repository.pullRequestsSummary || { open: 0, closed: 0, merged: 0 };
+      const hasInstall = Boolean(installation?.installationId || availableReposCache.length > 0);
+      const activityFilterId = document.getElementById('ghActivityGameFilter')?.value || '';
+      const filteredActivities = activities.filter(a => !activityFilterId || a.gameId === activityFilterId);
+
       el.innerHTML = `
+        ${noticeBanner}${configWarning}${availBanner}
+
         <div class="surface-card mb-2" style="padding:1.25rem;">
           <div class="flex-between mb-2">
             <div>
-              <span class="badge badge-green">Connected</span>
-              <strong style="font-size:1.05rem;">${Utils.escapeHtml(repository.fullName)}</strong>
-              <span class="badge badge-blue">${Utils.escapeHtml(repository.defaultBranch)}</span>
-              ${repository.language ? `<span class="badge badge-purple">${Utils.escapeHtml(repository.language)}</span>` : ''}
+              <h3 class="text-sm">Multi-Repository Connection Progress</h3>
+              <p class="text-xs text-muted">Connect one GitHub repository for each allocated 2D game via the institution GitHub App.</p>
             </div>
             <div class="flex-center">
-              <a href="${Utils.escapeHtml(repository.htmlUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Open on GitHub</a>
-              <button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.syncNow()">Sync Now</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick="GitHubModule.disconnectRepo()">Disconnect</button>
+              <span class="badge ${connectedCount === totalAllocated && totalAllocated > 0 ? 'badge-green' : 'badge-blue'}">${connectedCount} / ${totalAllocated} Repositories Connected (${pct}%)</span>
+              ${configured ? `<button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.startInstall()">${hasInstall ? 'Manage GitHub App Access' : 'Install GitHub App'}</button>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.loadTeamGitHub()">Refresh</button>
             </div>
           </div>
-          <div class="grid-4 mb-2">
-            <div><div class="text-xs text-muted">BRANCHES</div><strong>${repository.branchesCount || 1}</strong></div>
-            <div><div class="text-xs text-muted">PULL REQUESTS</div><strong>${prs.open} Open · ${prs.merged} Merged</strong></div>
-            <div><div class="text-xs text-muted">CONTRIBUTORS</div><strong>${(repository.contributors || []).length}</strong></div>
-            <div><div class="text-xs text-muted">LAST SYNCED</div><strong class="text-xs">${repository.lastSyncedAt ? new Date(repository.lastSyncedAt).toLocaleString() : '—'}</strong></div>
+          <div style="height:8px; background:var(--bg-elevated); border-radius:999px; overflow:hidden; border:1px solid var(--border-subtle);" class="mb-2">
+            <div style="height:100%; width:${pct}%; background:var(--gold-primary); transition:width 0.3s ease;"></div>
           </div>
-          ${lc ? `
-            <div style="padding:0.75rem; background:var(--bg-elevated); border-radius:8px; border:1px solid var(--border-subtle);">
-              <div class="text-xs text-muted">LATEST COMMIT</div>
-              <div><strong class="mono text-xs">${Utils.escapeHtml((lc.sha || '').slice(0, 7))}</strong> — ${Utils.escapeHtml(lc.message || '')}</div>
-              <div class="text-xs text-muted">${Utils.escapeHtml(lc.authorName || '')} · ${lc.committedAt ? new Date(lc.committedAt).toLocaleString() : ''}</div>
-            </div>` : ''}
-          ${(repository.contributors || []).length ? `
-            <div class="mt-2">
-              <div class="text-xs text-muted mb-1">CONTRIBUTORS</div>
-              <div class="flex-center">
-                ${(repository.contributors || []).map(c => `<span class="badge badge-slate">${Utils.escapeHtml(c.login)} (${c.contributions || 0})</span>`).join('')}
-              </div>
-            </div>` : ''}
+          <div class="grid-4">
+            <div><div class="text-xs text-muted">ALLOCATED GAMES</div><strong>${totalAllocated}</strong></div>
+            <div><div class="text-xs text-muted">CONNECTED / UNLINKED</div><strong>${connectedCount} / ${unlinkedGames.length}</strong></div>
+            <div><div class="text-xs text-muted">TOTAL COMMITS</div><strong>${summary?.totalCommits || 0}</strong></div>
+            <div><div class="text-xs text-muted">OPEN / MERGED PRs</div><strong>${summary?.totalOpenPRs || 0} / ${summary?.totalMergedPRs || 0}</strong></div>
+          </div>
+          ${installation?.installationId ? `<div class="text-xs text-muted mt-1">GitHub App Installation #${Utils.escapeHtml(installation.installationId)} (${Utils.escapeHtml(installation.accountLogin || 'Authorized')})</div>` : ''}
         </div>
 
-        <div class="grid-2">
-          <div class="surface-card" style="padding:1.2rem;">
-            <h3 class="text-sm mb-2">Recent Commits (${(repository.recentCommits || []).length})</h3>
-            <div style="max-height:280px; overflow-y:auto; display:grid; gap:0.45rem;">
-              ${(repository.recentCommits || []).map(c => `
-                <div class="text-xs" style="padding:0.45rem; border:1px solid var(--border-subtle); border-radius:8px;">
-                  <span class="mono badge badge-slate">${Utils.escapeHtml((c.sha || '').slice(0, 7))}</span>
-                  <strong>${Utils.escapeHtml(c.message)}</strong>
-                  <div class="text-muted mt-1">${Utils.escapeHtml(c.authorName)} · ${c.committedAt ? new Date(c.committedAt).toLocaleString() : ''}</div>
-                </div>`).join('') || '<div class="text-xs text-muted">No commits fetched yet.</div>'}
+        ${unlinkedGames.length > 0 ? `
+          <div class="surface-card mb-2" style="padding:1.15rem; border-left:3px solid var(--accent-amber);">
+            <div class="flex-between mb-1">
+              <h3 class="text-sm">Unlinked Allocated Games (${unlinkedGames.length})</h3>
+              <span class="text-xs text-muted">${hasInstall ? 'Select a repository below and click Connect Repository' : 'Click "Install GitHub App" above first to authorize repositories'}</span>
             </div>
+            <div class="flex-center" style="gap:0.4rem;">
+              ${unlinkedGames.map(g => `<span class="badge badge-amber mono">${Utils.escapeHtml(g.gameId)}: ${Utils.escapeHtml(g.title)}</span>`).join('')}
+            </div>
+          </div>` : (totalAllocated > 0 ? `<div class="alert-box alert-success mb-2">All ${totalAllocated} allocated games have linked GitHub repositories.</div>` : '')}
+
+        <div style="display:grid; gap:0.85rem;" class="mb-3">
+          ${games.map(g => renderGameRepoCard(g, hasInstall, configured)).join('') || `<div class="empty-state">No allocated games published for your team yet.</div>`}
+        </div>
+
+        <div class="surface-card" style="padding:1.25rem;">
+          <div class="flex-between mb-2">
+            <h3 class="text-sm">Aggregated Team GitHub Activity (${filteredActivities.length})</h3>
+            <select id="ghActivityGameFilter" class="form-control" style="max-width:240px;" onchange="GitHubModule.loadTeamGitHub()">
+              <option value="">All Allocated Games</option>
+              ${games.map(g => `<option value="${Utils.escapeHtml(g.gameId)}" ${activityFilterId === g.gameId ? 'selected' : ''}>${Utils.escapeHtml(g.gameId)}: ${Utils.escapeHtml(g.title)}</option>`).join('')}
+            </select>
           </div>
-          <div class="surface-card" style="padding:1.2rem;">
-            <h3 class="text-sm mb-2">Webhook & Activity Feed (${activities.length})</h3>
-            <div style="max-height:280px; overflow-y:auto; display:grid; gap:0.45rem;">
-              ${activities.map(a => `
-                <div class="text-xs" style="padding:0.45rem; border:1px solid var(--border-subtle); border-radius:8px;">
-                  <span class="badge badge-blue">${Utils.escapeHtml(a.eventType)}</span>
-                  <strong>${Utils.escapeHtml(a.summary)}</strong>
-                  <div class="text-muted mt-1">${Utils.escapeHtml(a.actorLogin)} · ${new Date(a.occurredAt).toLocaleString()}</div>
-                </div>`).join('') || '<div class="text-xs text-muted">No webhook events recorded yet.</div>'}
-            </div>
+          <div style="max-height:300px; overflow-y:auto; display:grid; gap:0.45rem;">
+            ${filteredActivities.map(a => `
+              <div class="text-xs" style="padding:0.5rem; border:1px solid var(--border-subtle); border-radius:8px;">
+                ${a.gameId ? `<span class="badge badge-purple mono">${Utils.escapeHtml(a.gameId)}</span>` : ''}
+                <span class="badge badge-blue">${Utils.escapeHtml(a.eventType)}</span>
+                <span class="mono text-muted">${Utils.escapeHtml(a.repoFullName)}</span> —
+                <strong>${Utils.escapeHtml(a.summary)}</strong>
+                <div class="text-muted mt-1">${Utils.escapeHtml(a.actorLogin)} · ${new Date(a.occurredAt).toLocaleString()}</div>
+              </div>`).join('') || '<div class="text-xs text-muted">No GitHub webhook or sync events recorded yet.</div>'}
           </div>
         </div>
         <div class="alert-box alert-info mt-2"><span>GitHub activity is an indicator of development activity, not proof of individual contribution or project quality.</span></div>
@@ -140,6 +162,70 @@ window.GitHubModule = (() => {
     } catch (err) {
       el.innerHTML = `<div class="alert-box alert-danger">${Utils.escapeHtml(err.message)}</div>`;
     }
+  }
+
+  function renderGameRepoCard(g, hasInstall, configured) {
+    const r = g.repository;
+    if (!r) {
+      return `
+        <div class="surface-card" style="padding:1.1rem;">
+          <div class="flex-between mb-2">
+            <div>
+              <span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span>
+              <strong>${Utils.escapeHtml(g.title)}</strong>
+              <span class="badge badge-slate">${Utils.escapeHtml(g.genre)}</span>
+              <span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span>
+            </div>
+            <span class="badge badge-amber">Unlinked</span>
+          </div>
+          ${configured && hasInstall ? `
+            <div class="flex-center">
+              <select id="repoSelect_${Utils.escapeHtml(g.gameId)}" class="form-control" style="flex:1; min-width:220px;">
+                ${renderRepoDropdownOptions(availableReposCache)}
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.connectGameRepo('${Utils.escapeHtml(g.gameId)}')">Connect Repository</button>
+            </div>` : `
+            <div class="text-xs text-muted">${configured ? 'Click "Install GitHub App" above to authorize repositories for selection.' : 'Awaiting server GitHub App configuration.'}</div>`}
+        </div>`;
+    }
+
+    const lc = r.latestCommit;
+    const prs = r.pullRequestsSummary || { open: 0, closed: 0, merged: 0 };
+    const repoKey = r._id || r.repositoryId;
+    return `
+      <div class="surface-card" style="padding:1.15rem; border-left:3px solid var(--accent-emerald);">
+        <div class="flex-between mb-2">
+          <div>
+            <span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span>
+            <strong>${Utils.escapeHtml(g.title)}</strong>
+            <span class="badge badge-green">Linked</span>
+            <span class="badge badge-blue mono">${Utils.escapeHtml(r.defaultBranch || 'main')}</span>
+          </div>
+          <div class="flex-center">
+            <a href="${Utils.escapeHtml(r.htmlUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">${Utils.escapeHtml(r.fullName)} ↗</a>
+            <button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.syncRepo('${Utils.escapeHtml(repoKey)}')">Sync</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.openRepoActivityModal('${Utils.escapeHtml(repoKey)}', '${Utils.escapeHtml(g.gameId)}')">Activity</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="GitHubModule.disconnectRepo('${Utils.escapeHtml(repoKey)}', '${Utils.escapeHtml(g.gameId)}')">Disconnect</button>
+          </div>
+        </div>
+        <div class="grid-5 mb-1">
+          <div><div class="text-xs text-muted">REPOSITORY</div><strong class="text-xs mono">${Utils.escapeHtml(r.fullName)}</strong></div>
+          <div><div class="text-xs text-muted">COMMITS</div><strong>${r.commitCount ?? (r.recentCommits?.length || 0)}</strong></div>
+          <div><div class="text-xs text-muted">PULL REQUESTS</div><strong class="text-xs">${prs.open} Open · ${prs.merged} Merged · ${prs.closed} Closed</strong></div>
+          <div><div class="text-xs text-muted">SYNC STATUS</div><span class="badge ${r.syncStatus === 'Error' ? 'badge-rose' : 'badge-green'}">${Utils.escapeHtml(r.syncStatus || 'Synced')}</span></div>
+          <div><div class="text-xs text-muted">LAST SYNCED</div><strong class="text-xs">${r.lastSyncedAt ? new Date(r.lastSyncedAt).toLocaleString() : '—'}</strong></div>
+        </div>
+        ${lc ? `
+          <div class="text-xs" style="padding:0.55rem 0.7rem; background:var(--bg-elevated); border-radius:8px; border:1px solid var(--border-subtle);">
+            <strong>Latest Commit:</strong> <span class="mono">${Utils.escapeHtml((lc.sha || '').slice(0, 7))}</span> — ${Utils.escapeHtml(lc.message || '')}
+            <span class="text-muted"> (${Utils.escapeHtml(lc.authorName || '')}${lc.committedAt ? ', ' + new Date(lc.committedAt).toLocaleString() : ''})</span>
+          </div>` : ''}
+        ${(r.contributors || []).length ? `
+          <div class="flex-center mt-1">
+            <span class="text-xs text-muted">Contributors:</span>
+            ${(r.contributors || []).map(c => `<span class="badge badge-slate">${Utils.escapeHtml(c.login)} (${c.contributions || 0})</span>`).join('')}
+          </div>` : ''}
+      </div>`;
   }
 
   async function startInstall() {
@@ -151,53 +237,30 @@ window.GitHubModule = (() => {
     }
   }
 
-  async function renderRepoPicker(el, selectionToken) {
-    try {
-      const data = await ApiClient.get(`/api/github/installation/repositories?selectionToken=${encodeURIComponent(selectionToken)}`, { roleHint: 'team_leader' });
-      const repos = data.repositories || [];
-      el.innerHTML = `
-        <div class="surface-card" style="padding:1.25rem;">
-          <div class="flex-between mb-2">
-            <h3 class="text-sm">Select Repository to Link to Your Team (Installation #${Utils.escapeHtml(data.installationId)})</h3>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.cancelSelection()">Cancel</button>
-          </div>
-          <div style="display:grid; gap:0.55rem;">
-            ${repos.map(r => `
-              <div class="flex-between" style="padding:0.65rem; border:1px solid var(--border-subtle); border-radius:8px;">
-                <div>
-                  <strong>${Utils.escapeHtml(r.fullName)}</strong>
-                  <span class="badge badge-slate">${r.isPrivate ? 'Private' : 'Public'}</span>
-                  <span class="badge badge-blue">${Utils.escapeHtml(r.defaultBranch)}</span>
-                </div>
-                <button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.bindRepository('${Utils.escapeHtml(r.fullName)}')">Link Repository</button>
-              </div>`).join('') || '<div class="alert-box alert-warn">No repositories granted to this GitHub App installation.</div>'}
-          </div>
-        </div>`;
-    } catch (err) {
-      clearPendingSelection();
-      el.innerHTML = `<div class="alert-box alert-danger">${Utils.escapeHtml(err.message)}</div>`;
+  async function connectGameRepo(gameId) {
+    const sel = document.getElementById(`repoSelect_${gameId}`);
+    const fullName = sel?.value;
+    if (!fullName) {
+      Utils.toast('Please select a repository from the dropdown.', 'warn');
+      return;
     }
-  }
-
-  function cancelSelection() {
-    clearPendingSelection();
-    loadTeamGitHub();
-  }
-
-  async function bindRepository(fullName) {
+    const repoIdAttr = sel.options[sel.selectedIndex]?.dataset?.repoId;
     try {
-      await ApiClient.post('/api/github/me/repository', { selectionToken: pendingSelectionToken, fullName }, { roleHint: 'team_leader' });
-      clearPendingSelection();
-      Utils.toast(`Linked ${fullName}!`, 'success');
+      await ApiClient.post('/api/github/me/repositories', {
+        gameId,
+        fullName,
+        repositoryId: repoIdAttr ? Number(repoIdAttr) : 0
+      }, { roleHint: 'team_leader' });
+      Utils.toast(`Linked ${fullName} to ${gameId}!`, 'success');
       loadTeamGitHub();
     } catch (err) {
       Utils.toast(err.message, 'error');
     }
   }
 
-  async function syncNow() {
+  async function syncRepo(repositoryId) {
     try {
-      await ApiClient.post('/api/github/me/repository/sync', {}, { roleHint: 'team_leader' });
+      await ApiClient.post(`/api/github/me/repositories/${encodeURIComponent(repositoryId)}/sync`, {}, { roleHint: 'team_leader' });
       Utils.toast('Repository synced from GitHub.', 'success');
       loadTeamGitHub();
     } catch (err) {
@@ -205,12 +268,33 @@ window.GitHubModule = (() => {
     }
   }
 
-  async function disconnectRepo() {
-    if (!confirm('Disconnect this GitHub repository from your team?')) return;
+  async function disconnectRepo(repositoryId, gameId = '') {
+    if (!confirm(`Disconnect GitHub repository${gameId ? ` from ${gameId}` : ''}?`)) return;
     try {
-      await ApiClient.del('/api/github/me/repository', { roleHint: 'team_leader' });
+      await ApiClient.del(`/api/github/me/repositories/${encodeURIComponent(repositoryId)}`, { roleHint: 'team_leader' });
       Utils.toast('Repository disconnected.', 'info');
       loadTeamGitHub();
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  }
+
+  async function openRepoActivityModal(repositoryId, gameId) {
+    try {
+      const data = await ApiClient.get(`/api/github/me/repositories/${encodeURIComponent(repositoryId)}/activity`, { roleHint: 'team_leader' });
+      const acts = data.activities || [];
+      const repo = data.repository;
+      ModalUI.openCustom(`${gameId} — ${repo.fullName} Activity`, `
+        <div class="mb-2 text-xs text-muted">Branch: <strong>${Utils.escapeHtml(repo.defaultBranch)}</strong> · Repo ID: <code class="mono">${repo.repositoryId}</code></div>
+        <div style="max-height:360px; overflow-y:auto; display:grid; gap:0.45rem;">
+          ${acts.map(a => `
+            <div class="text-xs" style="padding:0.5rem; border:1px solid var(--border-subtle); border-radius:8px;">
+              <span class="badge badge-blue">${Utils.escapeHtml(a.eventType)}</span>
+              <strong>${Utils.escapeHtml(a.summary)}</strong>
+              <div class="text-muted mt-1">${Utils.escapeHtml(a.actorLogin)} · ${new Date(a.occurredAt).toLocaleString()}</div>
+            </div>`).join('') || '<div class="text-sm text-muted">No activity events recorded for this repository yet.</div>'}
+        </div>
+      `);
     } catch (err) {
       Utils.toast(err.message, 'error');
     }
@@ -219,27 +303,48 @@ window.GitHubModule = (() => {
   async function loadMentorGitHub() {
     const el = document.getElementById('mentorGitHubContent');
     if (!el) return;
-    el.innerHTML = `<div class="alert-box alert-info">Loading assigned teams' GitHub activity...</div>`;
+    el.innerHTML = `<div class="alert-box alert-info">Loading assigned teams' GitHub repositories...</div>`;
     try {
       const data = await ApiClient.get('/api/mentor/github/activity', { roleHint: 'mentor' });
+      const teamSummary = data.teamSummary || [];
       const repos = data.repositories || [];
       const acts = data.activities || [];
       el.innerHTML = `
         <div class="surface-card mb-2" style="padding:1.2rem;">
-          <h3 class="text-sm mb-2">Connected Team Repositories (${repos.length})</h3>
+          <h3 class="text-sm mb-2">Assigned Teams GitHub Coverage (${teamSummary.length} Teams)</h3>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Team</th><th>Repository</th><th>Branch</th><th>Latest Commit</th><th>PRs</th><th>Last Synced</th></tr></thead>
+              <thead><tr><th>Team</th><th>Leader</th><th>Dept</th><th>Repositories Linked</th><th>Total Commits</th></tr></thead>
+              <tbody>
+                ${teamSummary.map(t => `
+                  <tr>
+                    <td class="mono"><strong>${Utils.escapeHtml(t.teamId)}</strong></td>
+                    <td>${Utils.escapeHtml(t.leaderName)}</td>
+                    <td>${Utils.escapeHtml(t.department)}</td>
+                    <td><span class="badge ${t.connectedRepositories === t.allocatedGames && t.allocatedGames > 0 ? 'badge-green' : 'badge-blue'}">${t.connectedRepositories} / ${t.allocatedGames}</span></td>
+                    <td class="mono">${t.totalCommits}</td>
+                  </tr>`).join('') || '<tr><td colspan="5" class="text-muted">No assigned teams.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="surface-card mb-2" style="padding:1.2rem;">
+          <h3 class="text-sm mb-2">Linked Game Repositories (${repos.length})</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Team</th><th>Game</th><th>Repository</th><th>Branch</th><th>Commits</th><th>PRs</th><th>Latest Commit</th><th>Last Synced</th></tr></thead>
               <tbody>
                 ${repos.map(r => `
                   <tr>
                     <td class="mono"><strong>${Utils.escapeHtml(r.teamId)}</strong></td>
+                    <td class="text-xs"><span class="badge badge-purple mono">${Utils.escapeHtml(r.gameId)}</span> ${Utils.escapeHtml(r.gameTitle || '')}</td>
                     <td><a href="${Utils.escapeHtml(r.htmlUrl)}" target="_blank" rel="noopener noreferrer">${Utils.escapeHtml(r.fullName)}</a></td>
                     <td class="mono text-xs">${Utils.escapeHtml(r.defaultBranch)}</td>
-                    <td class="text-xs">${Utils.escapeHtml(r.latestCommit?.message || '—')}</td>
+                    <td class="mono">${r.commitCount || 0}</td>
                     <td class="text-xs">${r.pullRequestsSummary?.open || 0} open / ${r.pullRequestsSummary?.merged || 0} merged</td>
+                    <td class="text-xs">${Utils.escapeHtml(r.latestCommit?.message || '—')}</td>
                     <td class="text-xs text-muted">${r.lastSyncedAt ? new Date(r.lastSyncedAt).toLocaleString() : '—'}</td>
-                  </tr>`).join('') || '<tr><td colspan="6" class="text-muted">None of your assigned teams have connected a GitHub repository yet.</td></tr>'}
+                  </tr>`).join('') || '<tr><td colspan="8" class="text-muted">None of your assigned teams have connected GitHub repositories yet.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -247,7 +352,7 @@ window.GitHubModule = (() => {
         <div class="surface-card" style="padding:1.2rem;">
           <h3 class="text-sm mb-2">Recent GitHub Events (${acts.length})</h3>
           <div style="max-height:320px; overflow-y:auto; display:grid; gap:0.45rem;">
-            ${acts.map(a => `<div class="text-xs" style="padding:0.45rem; border:1px solid var(--border-subtle); border-radius:6px;"><span class="badge badge-purple mono">${Utils.escapeHtml(a.teamId)}</span> <span class="badge badge-blue">${Utils.escapeHtml(a.eventType)}</span> <strong>${Utils.escapeHtml(a.summary)}</strong> <span class="text-muted">· ${Utils.escapeHtml(a.actorLogin)} (${new Date(a.occurredAt).toLocaleString()})</span></div>`).join('') || '<div class="text-xs text-muted">No GitHub activity yet.</div>'}
+            ${acts.map(a => `<div class="text-xs" style="padding:0.45rem; border:1px solid var(--border-subtle); border-radius:6px;"><span class="badge badge-purple mono">${Utils.escapeHtml(a.teamId)}</span> ${a.gameId ? `<span class="badge badge-slate mono">${Utils.escapeHtml(a.gameId)}</span>` : ''} <span class="badge badge-blue">${Utils.escapeHtml(a.eventType)}</span> <strong>${Utils.escapeHtml(a.summary)}</strong> <span class="text-muted">· ${Utils.escapeHtml(a.actorLogin)} (${new Date(a.occurredAt).toLocaleString()})</span></div>`).join('') || '<div class="text-xs text-muted">No GitHub activity yet.</div>'}
           </div>
         </div>
       `;
@@ -259,40 +364,64 @@ window.GitHubModule = (() => {
   async function loadAdminGitHub() {
     const el = document.getElementById('adminGitHubContent');
     if (!el) return;
-    el.innerHTML = `<div class="alert-box alert-info">Loading institution GitHub telemetry...</div>`;
+    el.innerHTML = `<div class="alert-box alert-info">Loading institution multi-repository GitHub telemetry...</div>`;
     try {
       const data = await ApiClient.get('/api/admin/github/overview', { roleHint: 'admin' });
-      const { stats, repositories, activities } = data;
+      const { stats, teamAdoption = [], repositories = [], activities = [] } = data;
       el.innerHTML = `
-        <div class="grid-4 mb-2">
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">CONNECTED TEAMS</div><div class="stat-value mt-1" style="color:var(--accent-emerald);">${stats.connectedTeams}</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">UNCONNECTED TEAMS</div><div class="stat-value mt-1">${stats.unconnectedTeams}</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TOTAL TEAMS</div><div class="stat-value mt-1">${stats.totalTeams}</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">WEBHOOK / SYNC EVENTS</div><div class="stat-value mt-1">${stats.totalEvents}</div></div>
+        <div class="grid-5 mb-2">
+          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">ALLOCATED GAMES</div><div class="stat-value mt-1">${stats.totalAllocatedGames || 0}</div></div>
+          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">CONNECTED REPOS</div><div class="stat-value mt-1" style="color:var(--accent-emerald);">${stats.totalConnectedRepositories || 0}</div></div>
+          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">UNLINKED GAME REPOS</div><div class="stat-value mt-1" style="color:var(--accent-amber);">${stats.unlinkedGameRepositories || 0}</div></div>
+          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TEAMS WITH GITHUB</div><div class="stat-value mt-1">${stats.teamsWithGitHub || 0} / ${stats.totalTeams || 0}</div><div class="text-xs text-muted">${stats.teamAdoptionPct || 0}% adoption</div></div>
+          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">WEBHOOK / SYNC EVENTS</div><div class="stat-value mt-1">${stats.totalEvents || 0}</div></div>
         </div>
         <div class="surface-card mb-2" style="padding:1.2rem;">
           <h3 class="text-sm mb-2">Admin Shared-Repository Authorization</h3>
           <form onsubmit="GitHubModule.adminAuthorizeShared(event)" class="flex-center">
-            <input id="ghAuthTeamId" class="form-control" style="max-width:130px;" placeholder="Team (T050)" required />
-            <input id="ghAuthRepo" class="form-control" style="max-width:260px;" placeholder="owner/repo" required />
-            <input id="ghAuthInstId" type="number" class="form-control" style="max-width:160px;" placeholder="Installation ID" />
+            <input id="ghAuthTeamId" class="form-control" style="max-width:110px;" placeholder="Team (T050)" required />
+            <input id="ghAuthGameId" class="form-control" style="max-width:120px;" placeholder="Game (G0001)" required />
+            <input id="ghAuthRepo" class="form-control" style="max-width:220px;" placeholder="owner/repo" required />
+            <input id="ghAuthRepoId" type="number" class="form-control" style="max-width:135px;" placeholder="Repo ID" />
+            <input id="ghAuthInstId" type="number" class="form-control" style="max-width:140px;" placeholder="Installation ID" />
             <button type="submit" class="btn btn-secondary btn-sm">Authorize Shared Repo</button>
           </form>
         </div>
         <div class="surface-card mb-2" style="padding:1.2rem;">
-          <h3 class="text-sm mb-2">Mapped Repositories (${repositories.length})</h3>
-          <div class="table-wrap">
+          <h3 class="text-sm mb-2">Game-Wise Connected Repositories (${repositories.length})</h3>
+          <div class="table-wrap" style="max-height:320px; overflow-y:auto;">
             <table>
-              <thead><tr><th>Team</th><th>Repository</th><th>Latest Commit</th><th>Sync</th><th>Action</th></tr></thead>
+              <thead><tr><th>Team</th><th>Game</th><th>Repository</th><th>Commits</th><th>PRs</th><th>Sync Status</th><th>Action</th></tr></thead>
               <tbody>
                 ${repositories.map(r => `
                   <tr>
                     <td class="mono"><strong>${Utils.escapeHtml(r.teamId)}</strong></td>
+                    <td class="text-xs"><span class="badge badge-purple mono">${Utils.escapeHtml(r.gameId)}</span> ${Utils.escapeHtml(r.gameTitle || '')}</td>
                     <td><a href="${Utils.escapeHtml(r.htmlUrl)}" target="_blank" rel="noopener noreferrer">${Utils.escapeHtml(r.fullName)}</a> ${r.multiTeamAuthorized ? '<span class="badge badge-amber">Shared Auth</span>' : ''}</td>
-                    <td class="text-xs">${Utils.escapeHtml(r.latestCommit?.message || '—')}</td>
-                    <td><span class="badge badge-blue">${Utils.escapeHtml(r.syncStatus)}</span></td>
-                    <td><button type="button" class="btn btn-danger btn-sm" onclick="GitHubModule.adminDisconnect('${Utils.escapeHtml(r.teamId)}')">Disconnect</button></td>
-                  </tr>`).join('') || '<tr><td colspan="5" class="text-muted">No connected repositories yet.</td></tr>'}
+                    <td class="mono">${r.commitCount || 0}</td>
+                    <td class="text-xs">${r.pullRequestsSummary?.open || 0}o / ${r.pullRequestsSummary?.merged || 0}m</td>
+                    <td><span class="badge ${r.syncStatus === 'Error' ? 'badge-rose' : 'badge-blue'}">${Utils.escapeHtml(r.syncStatus)}</span></td>
+                    <td><button type="button" class="btn btn-danger btn-sm" onclick="GitHubModule.adminDisconnect('${Utils.escapeHtml(r.teamId)}', '${Utils.escapeHtml(r._id || r.repositoryId)}')">Disconnect</button></td>
+                  </tr>`).join('') || '<tr><td colspan="7" class="text-muted">No connected repositories yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="surface-card mb-2" style="padding:1.2rem;">
+          <h3 class="text-sm mb-2">Team-Wise GitHub Adoption (Top Active / First 50 Teams)</h3>
+          <div class="table-wrap" style="max-height:280px; overflow-y:auto;">
+            <table>
+              <thead><tr><th>Team</th><th>Leader</th><th>Mentor</th><th>Connected / Allocated</th><th>Unlinked</th><th>Commits</th></tr></thead>
+              <tbody>
+                ${teamAdoption.slice().sort((a, b) => b.connectedRepositories - a.connectedRepositories).slice(0, 50).map(t => `
+                  <tr>
+                    <td class="mono"><strong>${Utils.escapeHtml(t.teamId)}</strong></td>
+                    <td>${Utils.escapeHtml(t.leaderName)}</td>
+                    <td class="text-xs">${Utils.escapeHtml(t.facultyMentor)}</td>
+                    <td><span class="badge ${t.connectedRepositories > 0 ? 'badge-green' : 'badge-slate'}">${t.connectedRepositories} / ${t.allocatedGames}</span></td>
+                    <td class="mono text-xs">${t.unlinkedGames}</td>
+                    <td class="mono">${t.totalCommits}</td>
+                  </tr>`).join('')}
               </tbody>
             </table>
           </div>
@@ -300,7 +429,7 @@ window.GitHubModule = (() => {
         <div class="surface-card" style="padding:1.2rem;">
           <h3 class="text-sm mb-2">Institution GitHub Activity Log (${activities.length})</h3>
           <div style="max-height:280px; overflow-y:auto; display:grid; gap:0.4rem;">
-            ${activities.map(a => `<div class="text-xs" style="padding:0.4rem; border:1px solid var(--border-subtle); border-radius:6px;"><span class="badge badge-purple mono">${Utils.escapeHtml(a.teamId)}</span> <span class="badge badge-blue">${Utils.escapeHtml(a.eventType)}</span> <strong>${Utils.escapeHtml(a.summary)}</strong> <span class="text-muted">· ${Utils.escapeHtml(a.actorLogin)} (${new Date(a.occurredAt).toLocaleString()})</span></div>`).join('') || '<div class="text-xs text-muted">No activity recorded yet.</div>'}
+            ${activities.map(a => `<div class="text-xs" style="padding:0.4rem; border:1px solid var(--border-subtle); border-radius:6px;"><span class="badge badge-purple mono">${Utils.escapeHtml(a.teamId)}</span> ${a.gameId ? `<span class="badge badge-slate mono">${Utils.escapeHtml(a.gameId)}</span>` : ''} <span class="badge badge-blue">${Utils.escapeHtml(a.eventType)}</span> <strong>${Utils.escapeHtml(a.summary)}</strong> <span class="text-muted">· ${Utils.escapeHtml(a.actorLogin)} (${new Date(a.occurredAt).toLocaleString()})</span></div>`).join('') || '<div class="text-xs text-muted">No activity recorded yet.</div>'}
           </div>
         </div>
       `;
@@ -314,7 +443,9 @@ window.GitHubModule = (() => {
     try {
       await ApiClient.post('/api/admin/github/authorize-shared', {
         teamId: document.getElementById('ghAuthTeamId').value.trim(),
+        gameId: document.getElementById('ghAuthGameId').value.trim(),
         fullName: document.getElementById('ghAuthRepo').value.trim(),
+        repositoryId: document.getElementById('ghAuthRepoId').value || 0,
         installationId: document.getElementById('ghAuthInstId').value || 0
       }, { roleHint: 'admin' });
       Utils.toast('Shared repository authorized.', 'success');
@@ -324,11 +455,14 @@ window.GitHubModule = (() => {
     }
   }
 
-  async function adminDisconnect(teamId) {
+  async function adminDisconnect(teamId, repositoryId = '') {
     if (!confirm(`Disconnect GitHub repository for ${teamId}?`)) return;
     try {
-      await ApiClient.del(`/api/admin/github/repositories/${encodeURIComponent(teamId)}`, { roleHint: 'admin' });
-      Utils.toast(`Disconnected ${teamId}.`, 'info');
+      const p = repositoryId
+        ? `/api/admin/github/repositories/${encodeURIComponent(teamId)}/${encodeURIComponent(repositoryId)}`
+        : `/api/admin/github/repositories/${encodeURIComponent(teamId)}`;
+      await ApiClient.del(p, { roleHint: 'admin' });
+      Utils.toast(`Disconnected repository for ${teamId}.`, 'info');
       loadAdminGitHub();
     } catch (err) {
       Utils.toast(err.message, 'error');
@@ -339,12 +473,12 @@ window.GitHubModule = (() => {
 
   return {
     hasPendingCallback: () => Boolean(pendingSelectionToken || pendingNotice),
-    cancelSelection,
     loadTeamGitHub,
     startInstall,
-    bindRepository,
-    syncNow,
+    connectGameRepo,
+    syncRepo,
     disconnectRepo,
+    openRepoActivityModal,
     loadMentorGitHub,
     loadAdminGitHub,
     adminAuthorizeShared,

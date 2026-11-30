@@ -23,7 +23,7 @@ const { normalizeTeamId, normalizeMentorUsername } = require('./middleware/valid
 const { FEATURE_FLAGS } = require('./config/features');
 const { emitMonitoringEvent } = require('./services/progress.service');
 const { recordAudit } = require('./services/audit.service');
-const { ensureDefaultRubric } = require('./scripts/migrate');
+const { ensureDefaultRubric, migrateGitHubRepositories } = require('./scripts/migrate');
 
 const { createAuthRouter } = require('./routes/auth.routes');
 const { createWorkspaceRouter, ensureWorkspaceForTeam } = require('./routes/workspace.routes');
@@ -627,6 +627,7 @@ async function start() {
     });
     console.log('Connected to MongoDB Atlas (pool 5-25)');
     await ensureDefaultRubric().catch(e => console.warn('Rubric check skipped:', e.message));
+    await migrateGitHubRepositories().catch(e => console.warn('GitHub multi-repo migration check skipped:', e.message));
   } else {
     console.log('MONGODB_URI not set — running static server + API scaffold');
   }

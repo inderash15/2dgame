@@ -75,7 +75,7 @@ window.MonitoringModule = (() => {
         <div class="grid-4 mb-2">
           <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">OPERATIONAL PROGRESS</div><div class="stat-value mt-1">${op.completionPct || 0}%</div><div class="text-xs text-muted">Tasks ${op.taskScore || 0}/35 · Milestones ${op.milestoneScore || 0}/35 · Activity ${op.activityScore || 0}/15 · Submission ${op.submissionScore || 0}/15</div></div>
           <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">FACULTY ASSESSED</div><div class="stat-value mt-1" style="color:var(--accent-blue);">${sum.facultyCompletionPct || 0}%</div><div class="text-xs text-muted">${Utils.escapeHtml(sum.facultyProgressStatus || 'Not Started')}</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">GITHUB EVENTS</div><div class="stat-value mt-1">${sum.githubEventCount || 0}</div><div class="text-xs text-muted">${sum.githubConnected ? Utils.escapeHtml(sum.githubRepo?.fullName || 'Connected') : 'Not linked'}</div></div>
+          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">GITHUB REPOS / EVENTS</div><div class="stat-value mt-1">${sum.githubReposCount || 0} / ${sum.allocatedGamesCount || 0}</div><div class="text-xs text-muted">${sum.githubEventCount || 0} events recorded</div></div>
           <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">LATEST SUBMISSION</div><div class="stat-value mt-1" style="font-size:1.15rem;">${Utils.escapeHtml(sum.submissionStatus || 'None')}</div><div class="text-xs text-muted">Version ${sum.submissionVersion || 0}</div></div>
         </div>
         <div class="surface-card" style="padding:1.2rem;">
@@ -131,7 +131,7 @@ window.MonitoringModule = (() => {
                   <td><span class="badge ${t.milestones.delayed > 0 ? 'badge-rose' : 'badge-green'}">${t.milestones.delayed}</span></td>
                   <td class="mono"><strong>${t.operationalCompletionPct}%</strong></td>
                   <td class="mono">${t.facultyCompletionPct}%</td>
-                  <td class="text-xs">${t.githubConnected ? `<span class="badge badge-green">${t.githubEventCount} ev</span>` : '<span class="badge badge-slate">None</span>'}</td>
+                  <td class="text-xs">${t.githubConnected ? `<span class="badge badge-green">${t.githubReposCount || 1}/${t.allocatedGamesCount || '?'} (${t.githubEventCount} ev)</span>` : `<span class="badge badge-slate">0/${t.allocatedGamesCount || '?'}</span>`}</td>
                   <td><span class="badge badge-blue">${Utils.escapeHtml(t.submissionStatus)}</span></td>
                   <td><span class="badge ${t.evaluationStatus === 'Finalized' ? 'badge-green' : 'badge-amber'}">${Utils.escapeHtml(t.evaluationStatus)}</span></td>
                   <td><button type="button" class="btn btn-secondary btn-sm" onclick="WorkspaceModule.openInspectModal('${Utils.escapeHtml(t.teamId)}', true)">Workspace</button></td>
@@ -198,7 +198,7 @@ window.MonitoringModule = (() => {
                   <td><span class="badge ${t.milestones.delayed > 0 ? 'badge-rose' : 'badge-green'}">${t.milestones.delayed}</span></td>
                   <td class="mono"><strong>${t.operationalCompletionPct}%</strong></td>
                   <td class="mono">${t.facultyCompletionPct}%</td>
-                  <td class="text-xs">${t.githubConnected ? `<span class="badge badge-green">Yes (${t.githubEventCount})</span>` : '<span class="badge badge-slate">No</span>'}</td>
+                  <td class="text-xs">${t.githubConnected ? `<span class="badge badge-green">${t.githubReposCount || 1}/${t.allocatedGamesCount || '?'} (${t.githubEventCount})</span>` : `<span class="badge badge-slate">0/${t.allocatedGamesCount || '?'}</span>`}</td>
                   <td><span class="badge badge-blue">${Utils.escapeHtml(t.submissionStatus)}</span></td>
                   <td><button type="button" class="btn btn-secondary btn-sm" onclick="WorkspaceModule.openInspectModal('${Utils.escapeHtml(t.teamId)}', true)">Inspect</button></td>
                 </tr>`).join('') || '<tr><td colspan="10" class="text-muted">No matching teams.</td></tr>'}

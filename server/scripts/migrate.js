@@ -2,7 +2,7 @@ const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 const mongoose = require('mongoose');
 const {
-  Team, Allocation, Game, TeamWorkspace, TeamLeaderAccount, EvaluationRubric
+  Team, Allocation, Game, TeamWorkspace, TeamLeaderAccount, EvaluationRubric, GitHubRepository, GitHubActivity
 } = require('../models');
 
 const DEFAULT_RUBRIC_CRITERIA = [
@@ -27,6 +27,102 @@ async function ensureDefaultRubric() {
     console.log('Created default EvaluationRubric (100 marks)');
   }
   return EvaluationRubric.findOne({ active: true });
+}
+
+async function migrateGitHubRepositories({ teamGamesMap = null, gameMap = null } = {}) {
+  // 1. Drop legacy single-repository-per-team unique index if present
+  try {
+    const indexes = await GitHubRepository.collection.indexes();
+    for (const idx of indexes) {
+      if (idx.name === 'teamId_1_active_1' && idx.unique) {
+        await GitHubRepository.collection.dropIndex('teamId_1_active_1');
+        console.log('Dropped legacy unique index teamId_1_active_1 on githubrepositories');
+      }
+    }
+  } catch (err) {
+    // Collection may not exist yet on fresh DB
+    if (err.codeName !== 'NamespaceNotFound') {
+      console.warn('GitHub index check note:', err.message);
+    }
+  }
+
+  // Ensure multi-repository indexes are in place
+  await GitHubRepository.createIndexes();
+  await GitHubActivity.createIndexes();
+
+  // 2. Backfill any existing single-repo documents safely without deleting records
+  const legacyRepos = await GitHubRepository.find({
+    $or: [
+      { gameId: { $exists: false } },
+      { gameId: '' },
+      { repositoryId: { $exists: false } },
+      { repositoryName: { $exists: false } },
+      { isActive: { $exists: false } }
+    ]
+  });
+
+  if (legacyRepos.length > 0 && (!teamGamesMap || !gameMap)) {
+    const [latestAlloc, games] = await Promise.all([
+      Allocation.findOne({ status: { $in: ['Published', 'Locked'] } }).sort({ createdAt: -1 }).lean(),
+      Game.find({ archived: false }).select('gameId title').lean()
+    ]);
+    gameMap = new Map(games.map(g => [g.gameId, g]));
+    teamGamesMap = new Map();
+    if (latestAlloc && Array.isArray(latestAlloc.assignments)) {
+      for (const a of latestAlloc.assignments) {
+        const tid = String(a.teamId || '').toUpperCase().trim();
+        if (!teamGamesMap.has(tid)) teamGamesMap.set(tid, []);
+        teamGamesMap.get(tid).push(a.gameId);
+      }
+    }
+  }
+
+  let migratedRepos = 0;
+  for (const repo of legacyRepos) {
+    const tid = String(repo.teamId || '').toUpperCase().trim();
+    const ws = await TeamWorkspace.findOne({ teamId: tid });
+    const teamGames = teamGamesMap?.get(tid) || [];
+    const fallbackGameId = repo.gameId || ws?.selectedGameId || teamGames[0] || 'UNASSIGNED';
+    const game = gameMap?.get(fallbackGameId);
+
+    repo.gameId = fallbackGameId;
+    if (!repo.gameTitle && game?.title) repo.gameTitle = game.title;
+    if (!repo.repositoryId && repo.repoId) repo.repositoryId = repo.repoId;
+    if (!repo.repoId && repo.repositoryId) repo.repoId = repo.repositoryId;
+    if (!repo.repositoryName && repo.name) repo.repositoryName = repo.name;
+    if (!repo.name && repo.repositoryName) repo.name = repo.repositoryName;
+    if (repo.isActive === undefined) repo.isActive = repo.active !== false;
+    repo.active = repo.isActive;
+    if (!repo.commitCount && Array.isArray(repo.recentCommits)) {
+      repo.commitCount = repo.recentCommits.length;
+    }
+    await repo.save();
+
+    if (ws && repo.installationId && !ws.githubInstallation?.installationId) {
+      ws.githubInstallation = {
+        installationId: repo.installationId,
+        accountLogin: repo.accountLogin || repo.owner || '',
+        accountType: repo.accountType || '',
+        linkedAt: repo.connectedAt || repo.createdAt || new Date()
+      };
+      await ws.save();
+    }
+
+    await GitHubActivity.updateMany(
+      { repoRef: repo._id, $or: [{ gameId: '' }, { gameId: { $exists: false } }, { repositoryId: 0 }, { repositoryId: { $exists: false } }] },
+      {
+        $set: {
+          gameId: repo.gameId,
+          gameTitle: repo.gameTitle || '',
+          repositoryId: repo.repositoryId || 0,
+          repositoryName: repo.repositoryName || ''
+        }
+      }
+    );
+    migratedRepos++;
+  }
+
+  return { migratedRepos };
 }
 
 async function runMigration({ disconnect = true } = {}) {
@@ -123,12 +219,15 @@ async function runMigration({ disconnect = true } = {}) {
     if (acctRes.upsertedCount > 0) leaderAccountsCreated++;
   }
 
+  const ghMigration = await migrateGitHubRepositories({ teamGamesMap, gameMap });
+
   const summary = {
     teamsScanned: teams.length,
     workspacesCreated,
     totalWorkspaces: await TeamWorkspace.countDocuments(),
     leaderAccountsCreated,
-    totalLeaderAccounts: await TeamLeaderAccount.countDocuments()
+    totalLeaderAccounts: await TeamLeaderAccount.countDocuments(),
+    migratedGitHubRepos: ghMigration.migratedRepos
   };
 
   console.log('Migration complete (idempotent):', summary);
@@ -143,4 +242,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runMigration, ensureDefaultRubric, DEFAULT_RUBRIC_CRITERIA };
+module.exports = { runMigration, ensureDefaultRubric, migrateGitHubRepositories, DEFAULT_RUBRIC_CRITERIA };
