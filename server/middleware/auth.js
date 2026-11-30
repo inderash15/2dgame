@@ -114,8 +114,9 @@ function csrfProtection(allowedOrigins = []) {
     const hasCookieSession = Boolean(req.cookies?.gh_session);
     const hasBearer = Boolean(req.headers.authorization && req.headers.authorization.startsWith('Bearer '));
     const origin = req.headers.origin;
+    const selfOrigin = req.get('host') ? `${req.protocol}://${req.get('host')}` : '';
 
-    if (origin && allowedOrigins.length > 0 && !allowedOrigins.includes(origin)) {
+    if (origin && allowedOrigins.length > 0 && !allowedOrigins.includes(origin) && origin !== selfOrigin) {
       return res.status(403).json({ error: 'Forbidden: Origin not allowed', code: 'CSRF_ORIGIN_DENIED' });
     }
 

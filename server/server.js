@@ -40,12 +40,17 @@ app.set('trust proxy', 1);
 
 const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors({
-  origin: (origin, cb) => {
-    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) return cb(null, true);
-    return cb(new Error('Not allowed by CORS'));
-  },
-  credentials: true
+app.use(cors((req, cb) => {
+  const selfOrigin = req.get('host') ? `${req.protocol}://${req.get('host')}` : '';
+  cb(null, {
+    origin: (origin, originCb) => {
+      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin) || (selfOrigin && origin === selfOrigin)) {
+        return originCb(null, true);
+      }
+      return originCb(new Error('Not allowed by CORS'));
+    },
+    credentials: true
+  });
 }));
 app.use(express.json({
   limit: '20mb',
