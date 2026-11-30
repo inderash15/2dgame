@@ -556,3 +556,147 @@ html.dark .alert-warn { background: var(--gold-tint); color: var(--amber-primary
   .navbar, .mobile-drawer, .mobile-drawer-backdrop, .no-print, .toast-container, .modal-backdrop { display: none !important; }
   .surface-card, .glass-card { background: #fff !important; color: #111 !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
 }
+
+/* ==========================================================================
+   EVENT COORDINATORS — POLAROID CONTACT CARDS
+   ========================================================================== */
+.coordinators-band {
+  margin-top: 1.85rem;
+  padding: 1.5rem 1.25rem 1.75rem;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(circle at 50% 45%, rgba(201, 164, 90, 0.08), transparent 70%),
+              var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+}
+html.dark .coordinators-band {
+  background: radial-gradient(circle at 50% 45%, rgba(201, 164, 90, 0.12), transparent 72%),
+              rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.coordinators-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-deep);
+  margin-bottom: 0.25rem;
+}
+html.dark .coordinators-eyebrow { color: var(--amber-primary); }
+.coordinators-heading {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin-bottom: 1.35rem;
+}
+.polaroid-deck {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.15rem;
+  padding: 0.5rem 0.25rem 0.75rem;
+}
+.polaroid-card {
+  width: 158px;
+  background: #FFFFFF;
+  color: #1F2024;
+  border-radius: 6px;
+  padding: 0.65rem 0.65rem 0.85rem;
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+  position: relative;
+  transform: rotate(var(--tilt, 0deg)) translateY(var(--offset, 0px));
+}
+html.dark .polaroid-card {
+  background: #FCFBF8;
+  box-shadow: 0 16px 34px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.polaroid-card:nth-child(1) { --tilt: -4deg; --offset: 4px; }
+.polaroid-card:nth-child(2) { --tilt: 3deg; --offset: 14px; }
+.polaroid-card:nth-child(3) { --tilt: -1.5deg; --offset: -2px; }
+.polaroid-card:nth-child(4) { --tilt: 3.5deg; --offset: 12px; }
+.polaroid-card:nth-child(5) { --tilt: -3deg; --offset: 2px; }
+
+.polaroid-card:hover {
+  transform: rotate(0deg) translateY(-8px) scale(1.04);
+  box-shadow: 0 22px 38px -12px rgba(0, 0, 0, 0.32), 0 0 0 2px var(--gold-primary);
+  z-index: 5;
+}
+.polaroid-photo {
+  width: 100%;
+  aspect-ratio: 1 / 0.92;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.6rem;
+  position: relative;
+  overflow: hidden;
+}
+.polaroid-photo.tone-1 { background: linear-gradient(135deg, #FDE68A 0%, #FCA5A5 100%); }
+.polaroid-photo.tone-2 { background: linear-gradient(135deg, #BFDBFE 0%, #C4B5FD 100%); }
+.polaroid-photo.tone-3 { background: linear-gradient(135deg, #A7F3D0 0%, #67E8F9 100%); }
+.polaroid-photo.tone-4 { background: linear-gradient(135deg, #DDD6FE 0%, #FBCFE8 100%); }
+.polaroid-photo.tone-5 { background: linear-gradient(135deg, #FED7AA 0%, #FDE047 100%); }
+
+.polaroid-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.35rem;
+  color: #1F2024;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+}
+.polaroid-dept {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 0.14rem 0.42rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #292A2D;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+.polaroid-name {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: #1F2024;
+  line-height: 1.2;
+  margin-bottom: 0.25rem;
+}
+.polaroid-phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #7C5C20;
+  background: #FAF3E3;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.polaroid-phone:hover {
+  background: #C9A45A;
+  color: #191A1D;
+}
+@media (max-width: 720px) {
+  .polaroid-deck { gap: 0.85rem; }
+  .polaroid-card { width: 142px; --offset: 0px !important; }
+}
