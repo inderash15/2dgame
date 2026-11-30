@@ -99,7 +99,7 @@
           <div class="hero">
             <p class="hero-kicker" id="heroInstitutionLabel">School of Intelligent Systems & Data Science — 2D Game Event</p>
             <h1><span class="hero-light">Discover Your Team's</span><br><span class="hero-bold">2D Game Orbit</span></h1>
-            <p class="subtitle">1,750 Unique Concepts · 263 Teams · Seeded Intelligent Allocation</p>
+            <p class="subtitle">1,750 Unique Concepts · Dynamic Team Roster · Seeded Intelligent Allocation</p>
 
             <div class="hero-cta-row">
               <button type="button" class="btn btn-secondary btn-pill" onclick="App.navigate('library')">Explore Catalog</button>
@@ -163,7 +163,7 @@
         <div class="surface-card mb-3 no-print" style="padding:1.15rem;">
           <form class="grid-3" onsubmit="UserPortal.handleLookupSubmit(event)" style="align-items:end;">
             <div>
-              <label class="form-label">Team ID (T001–T263)</label>
+              <label class="form-label">Team ID (e.g., T001)</label>
               <input type="text" id="lookupTeamInput" class="form-control" autocomplete="username" placeholder="e.g., T050" required />
             </div>
             <div>
@@ -376,7 +376,7 @@
             <!-- C. TEAM MANAGEMENT -->
             <div id="admin-tab-teams" class="admin-tab">
               <div class="flex-between mb-2">
-                <div><h2 style="font-size:1.5rem;">Team Management (T001–T263)</h2><p class="text-muted text-sm">Admin-only contact info, edit team details, and manage Team Leader Workspace activation.</p></div>
+                <div><h2 style="font-size:1.5rem;">Team Management</h2><p class="text-muted text-sm">Admin-only contact info, edit team details, and manage Team Leader Workspace activation.</p></div>
                 <div class="flex-center">
                   <button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.openModal()"><i data-lucide="key-round" width="15"></i> Team Leader Activation</button>
                   <span class="badge badge-blue" id="adminTeamCountBadge">0 Teams</span>
@@ -434,7 +434,7 @@
             <!-- D. ALLOCATION CONTROL CENTRE -->
             <div id="admin-tab-alloc-control" class="admin-tab">
               <div class="flex-between mb-2">
-                <div><h2 style="font-size:1.5rem;">Allocation Control Centre</h2><p class="text-muted text-sm">Seeded intelligent allocation, 172×7 / 91×6 policy, manual swap/reassign, validation, publish & lock.</p></div>
+                <div><h2 style="font-size:1.5rem;">Allocation Control Centre</h2><p class="text-muted text-sm">Seeded intelligent allocation, balanced 6/7-game policy, manual swap/reassign, validation, publish & lock.</p></div>
                 <div class="flex-center">
                   <button class="btn btn-success btn-sm" id="btnApprovePublish" onclick="AllocationUI.approveAndPublish()"><i data-lucide="send" width="15"></i> Approve & Publish</button>
                   <button class="btn btn-warning btn-sm" id="btnLockToggle" onclick="AllocationUI.toggleLock()"><i data-lucide="lock" width="15"></i> Lock / Unlock</button>
@@ -457,7 +457,7 @@
                     <div class="form-group"><label class="form-label">12h Scope (%)</label><input type="number" id="wFeasibility" class="form-control" value="10" /></div>
                   </div>
                   <div class="flex-center">
-                    <button class="btn btn-secondary btn-sm" onclick="AllocationUI.autoBalancePolicy()">Auto-Balance 91×6 Policy</button>
+                    <button class="btn btn-secondary btn-sm" onclick="AllocationUI.autoBalancePolicy()">Auto-Balance 6-Game Policy</button>
                     <button class="btn btn-primary" onclick="AllocationUI.runOptimization()"><i data-lucide="cpu" width="16"></i> Generate New Allocation</button>
                   </div>
                 </div>
@@ -493,7 +493,7 @@
                   <input type="text" id="previewSearchInput" class="form-control" placeholder="Search Team, Leader, Mentor..." oninput="PreviewModule.debouncedRender()" />
                   <select id="previewDeptFilter" class="form-control" onchange="PreviewModule.render(1)"><option value="">All Departments</option></select>
                   <select id="previewMentorFilter" class="form-control" onchange="PreviewModule.render(1)"><option value="">All Mentors</option></select>
-                  <select id="previewCountFilter" class="form-control" onchange="PreviewModule.render(1)"><option value="">All Teams</option><option value="7">7-Game (172)</option><option value="6">6-Game (91)</option></select>
+                  <select id="previewCountFilter" class="form-control" onchange="PreviewModule.render(1)"><option value="">All Teams</option><option value="7">7-Game</option><option value="6">6-Game</option></select>
                 </div>
               </div>
               <div id="previewTeamsContainer"></div>
@@ -516,7 +516,7 @@
             <!-- C2. FACULTY MENTOR MANAGEMENT -->
             <div id="admin-tab-mentors" class="admin-tab">
               <div class="flex-between mb-2">
-                <div><h2 style="font-size:1.5rem;">Faculty Mentor Management</h2><p class="text-muted text-sm">Auto-synced from the 263-team PDF roster. Manage accounts, password resets, status, and team reassignments.</p></div>
+                <div><h2 style="font-size:1.5rem;">Faculty Mentor Management</h2><p class="text-muted text-sm">Auto-synced from the team roster. Manage accounts, password resets, status, and team reassignments.</p></div>
                 <div class="flex-center">
                   <button class="btn btn-secondary btn-sm" onclick="MentorAdminModule.openReassignModal()">Reassign Team to Mentor</button>
                   <button class="btn btn-primary btn-sm" onclick="MentorAdminModule.openCreateModal()"><i data-lucide="user-plus" width="15"></i> Add Mentor</button>
@@ -536,7 +536,7 @@
             <!-- F. TEAM PROGRESS MANAGEMENT -->
             <div id="admin-tab-progress" class="admin-tab">
               <div class="flex-between mb-2">
-                <div><h2 style="font-size:1.5rem;">Student Progress Monitoring (263 Teams)</h2><p class="text-muted text-sm">Monitor team progress, completion %, and mentor updates across the entire institution.</p></div>
+                <div><h2 style="font-size:1.5rem;">Student Progress Monitoring</h2><p class="text-muted text-sm">Monitor team progress, completion %, and mentor updates across the entire institution.</p></div>
               </div>
               <div class="surface-card mb-2" style="padding:1rem;">
                 <div class="grid-4">
@@ -601,7 +601,7 @@
             <!-- MONITORING (ADMIN) -->
             <div id="admin-tab-monitoring" class="admin-tab">
               <div class="flex-between mb-2">
-                <div><h2 style="font-size:1.5rem;">Live Project Monitoring (263 Teams)</h2><p class="text-muted text-sm">Real-time operational progress, delayed milestones, GitHub adoption, and submission tracking.</p></div>
+                <div><h2 style="font-size:1.5rem;">Live Project Monitoring</h2><p class="text-muted text-sm">Real-time operational progress, delayed milestones, GitHub adoption, and submission tracking.</p></div>
               </div>
               <div id="adminMonitoringContent"></div>
             </div>
@@ -799,7 +799,7 @@
 
           <div id="teamLoginBox">
             <form onsubmit="TeamAuthModule.handleLogin(event)">
-              <div class="form-group"><label class="form-label">Team ID (e.g., T050)</label><input type="text" id="teamLoginId" class="form-control" autocomplete="username" placeholder="T001–T263" required /></div>
+              <div class="form-group"><label class="form-label">Team ID (e.g., T050)</label><input type="text" id="teamLoginId" class="form-control" autocomplete="username" placeholder="e.g., T001" required /></div>
               <div class="form-group"><label class="form-label">Password</label><input type="password" id="teamLoginPassword" class="form-control" autocomplete="current-password" required /></div>
               <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Open Team Workspace</button>
             </form>

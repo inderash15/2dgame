@@ -587,15 +587,23 @@ const PdfRosterModule = {
 };
 
 /* ========================================================================
-   5. SEEDED INTELLIGENT ALLOCATION ENGINE (172 x 7 + 91 x 6 = 1,750)
+   5. SEEDED INTELLIGENT ALLOCATION ENGINE (DYNAMIC 6/7-GAME QUOTA)
    ======================================================================== */
 const AllocationEngine = {
   STOPWORDS: new Set(['the','and','for','with','that','this','from','into','while','each','both','stages','level','players','player','control','using','before','without','letting','around','across','inside','under']),
 
+  getExpectedSplit(teamCount = AppState.teams.length, gameCount = AppState.games.filter(g => !g.archived).length || 1750) {
+    const n = Math.max(0, teamCount);
+    const g = Math.max(0, gameCount);
+    const sixCount = Math.max(0, Math.min(n, 7 * n - g));
+    const sevenCount = Math.max(0, n - sixCount);
+    return { n, g, sixCount, sevenCount };
+  },
   autoSelectSixGameTeams() {
     const teams = [...AppState.teams].sort((a, b) => a.teamNumber.localeCompare(b.teamNumber));
-    if (teams.length !== 263) {
-      AppState.sixGameTeams = teams.slice(0, Math.round(teams.length * (91 / 263))).map(t => t.teamNumber);
+    const { n, sixCount } = this.getExpectedSplit(teams.length);
+    if (n === 0 || sixCount === 0) {
+      AppState.sixGameTeams = [];
       return;
     }
     const groups = new Map();
@@ -605,8 +613,8 @@ const AllocationEngine = {
       groups.get(k).push(t);
     });
     const selected = []; const rems = [];
-    for (const [k, list] of groups.entries()) {
-      const exact = (list.length / 263) * 91;
+    for (const [, list] of groups.entries()) {
+      const exact = (list.length / n) * sixCount;
       const floor = Math.floor(exact);
       const step = list.length / Math.max(1, floor);
       for (let i = 0; i < floor; i++) selected.push(list[Math.min(list.length - 1, Math.floor(i * step + step / 2))].teamNumber);
@@ -614,11 +622,11 @@ const AllocationEngine = {
     }
     rems.sort((a, b) => b.rem - a.rem);
     for (const r of rems) {
-      if (selected.length >= 91) break;
+      if (selected.length >= sixCount) break;
       const cand = r.list.find(t => !selected.includes(t.teamNumber));
       if (cand) selected.push(cand.teamNumber);
     }
-    AppState.sixGameTeams = selected.slice(0, 91).sort();
+    AppState.sixGameTeams = selected.slice(0, sixCount).sort();
   },
   getTeamQuota(tNo) { return AppState.sixGameTeams.includes(tNo) ? 6 : 7; },
   extractTokens(txt) { return new Set(String(txt||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w => w.length > 3 && !this.STOPWORDS.has(w))); },
@@ -650,9 +658,11 @@ const AllocationEngine = {
   },
   runGlobalOptimization(weights, seedStr) {
     const activeGames = AppState.games.filter(g => !g.archived);
-    if (activeGames.length !== 1750) throw new Error(`Need 1,750 active games (found ${activeGames.length}).`);
-    if (AppState.teams.length !== 263) throw new Error(`Need 263 teams (found ${AppState.teams.length}).`);
-    if (AppState.sixGameTeams.length !== 91) throw new Error(`Need 91 six-game teams (found ${AppState.sixGameTeams.length}).`);
+    const { n, g: gameCount, sixCount } = this.getExpectedSplit(AppState.teams.length, activeGames.length);
+    if (activeGames.length === 0) throw new Error('No active games found.');
+    if (n === 0) throw new Error('No teams loaded.');
+    if (gameCount < n * 6 || gameCount > n * 7) throw new Error(`Game count (${gameCount}) must be between ${n * 6} and ${n * 7} for ${n} teams.`);
+    if (AppState.sixGameTeams.length !== sixCount) throw new Error(`Need ${sixCount} six-game teams (found ${AppState.sixGameTeams.length}).`);
 
     const rng = Utils.hashSeed(seedStr || 'DEFAULT-SEED');
     const games = activeGames.map(g => ({
@@ -718,18 +728,21 @@ const ValidationEngine = {
     const t6 = vals.filter(c => c === 6).length;
     const under6 = vals.filter(c => c < 6).length;
     const over7 = vals.filter(c => c > 7).length;
+    const totalGames = activeGames.length;
+    const totalTeams = AppState.teams.length;
+    const { sixCount, sevenCount } = AllocationEngine.getExpectedSplit(totalTeams, totalGames);
 
     const checks = [
-      { name: 'Exactly 1,750 valid game records', pass: activeGames.length === 1750, detail: `${activeGames.length}/1750` },
-      { name: 'Exactly 263 valid team records', pass: AppState.teams.length === 263, detail: `${AppState.teams.length}/263` },
-      { name: 'Every Game ID is unique', pass: gameIds.size === activeGames.length && activeGames.length > 0, detail: `${activeGames.length - gameIds.size} dupes` },
-      { name: 'Every Team ID is unique', pass: teamIds.size === AppState.teams.length && AppState.teams.length > 0, detail: `${AppState.teams.length - teamIds.size} dupes` },
-      { name: 'Every game is assigned once', pass: dupAlloc === 0 && AppState.allocations.length === 1750, detail: `${dupAlloc} conflicts` },
-      { name: 'No team receives < 6 games', pass: AppState.teams.length === 263 && under6 === 0, detail: `${under6} teams` },
-      { name: 'No team receives > 7 games', pass: AppState.teams.length === 263 && over7 === 0, detail: `${over7} teams` },
-      { name: 'Exactly 172 teams receive 7 games', pass: t7 === 172, detail: `${t7}/172` },
-      { name: 'Exactly 91 teams receive 6 games', pass: t6 === 91, detail: `${t6}/91` },
-      { name: 'No missing game assignments', pass: allocGames.size === 1750, detail: `${1750 - allocGames.size} missing` },
+      { name: `All ${totalGames.toLocaleString()} valid game records`, pass: totalGames > 0, detail: `${totalGames}/${totalGames}` },
+      { name: `All ${totalTeams} valid team records`, pass: totalTeams > 0, detail: `${totalTeams}/${totalTeams}` },
+      { name: 'Every Game ID is unique', pass: gameIds.size === totalGames && totalGames > 0, detail: `${totalGames - gameIds.size} dupes` },
+      { name: 'Every Team ID is unique', pass: teamIds.size === totalTeams && totalTeams > 0, detail: `${totalTeams - teamIds.size} dupes` },
+      { name: 'Every game is assigned once', pass: dupAlloc === 0 && AppState.allocations.length === totalGames, detail: `${dupAlloc} conflicts` },
+      { name: 'No team receives < 6 games', pass: totalTeams > 0 && under6 === 0, detail: `${under6} teams` },
+      { name: 'No team receives > 7 games', pass: totalTeams > 0 && over7 === 0, detail: `${over7} teams` },
+      { name: `Exactly ${sevenCount} teams receive 7 games`, pass: t7 === sevenCount, detail: `${t7}/${sevenCount}` },
+      { name: `Exactly ${sixCount} teams receive 6 games`, pass: t6 === sixCount, detail: `${t6}/${sixCount}` },
+      { name: 'No missing game assignments', pass: allocGames.size === totalGames, detail: `${totalGames - allocGames.size} missing` },
       { name: 'No invalid team references', pass: invalidTeamRefs === 0, detail: `${invalidTeamRefs} invalid` }
     ];
     return { allPassed: checks.every(c => c.pass), checks, t7, t6 };
@@ -755,8 +768,8 @@ const UserPortal = {
       area.innerHTML = `<div class="alert-box alert-warn">Team Leader Portal is currently disabled by the Administrator.</div>`; return;
     }
     const teamId = Utils.normalizeTeamNumber(raw);
-    if (!/^T(00[1-9]|0[1-9]\d|1\d\d|2[0-5]\d|26[0-4])$/.test(teamId)) {
-      area.innerHTML = `<div class="alert-box alert-danger">Invalid Team ID <strong>${Utils.escapeHtml(teamId || raw)}</strong>. Please enter a valid Team ID from T001 to T264.</div>`; return;
+    if (!/^T\d{3}$/.test(teamId)) {
+      area.innerHTML = `<div class="alert-box alert-danger">Invalid Team ID <strong>${Utils.escapeHtml(teamId || raw)}</strong>. Please enter a valid Team ID (e.g., T001).</div>`; return;
     }
 
     let team = null;
@@ -1238,14 +1251,15 @@ const AllocationUI = {
     document.getElementById('wCategory').value = w.category; document.getElementById('wDifficulty').value = w.difficulty;
     document.getElementById('wMechanic').value = w.mechanic; document.getElementById('wDepartment').value = w.department;
     document.getElementById('wConcept').value = w.concept; document.getElementById('wFeasibility').value = w.feasibility;
-    document.getElementById('policySummaryText').textContent = `6-Game Teams: ${AppState.sixGameTeams.length}/91 | 7-Game Teams: ${Math.max(0, AppState.teams.length - AppState.sixGameTeams.length)}/172`;
+    const { sixCount, sevenCount } = AllocationEngine.getExpectedSplit();
+    document.getElementById('policySummaryText').textContent = `6-Game Teams: ${AppState.sixGameTeams.length}/${sixCount} | 7-Game Teams: ${Math.max(0, AppState.teams.length - AppState.sixGameTeams.length)}/${sevenCount}`;
     PreviewModule.render(1);
   },
   async autoBalancePolicy() {
     if (AppState.settings.locked) { Utils.toast('Unlock allocation first.', 'warn'); return; }
     AllocationEngine.autoSelectSixGameTeams();
     await DataRepository.saveState(['sixGameTeams']);
-    this.render(); Utils.toast('Balanced 91 six-game teams across departments.', 'success');
+    this.render(); Utils.toast(`Balanced ${AppState.sixGameTeams.length} six-game teams across departments.`, 'success');
   },
   async runOptimization() {
     if (AppState.settings.locked && !confirm('Allocation is LOCKED. Unlock and generate new version?')) return;
@@ -1261,9 +1275,10 @@ const AllocationUI = {
       const { allocations, teamMeta } = AllocationEngine.runGlobalOptimization(weights, seed);
       AppState.allocations = allocations; AppState.teamMeta = teamMeta;
       const ver = 'v' + (AppState.allocationVersions.length + 1);
+      const { n, g, sixCount, sevenCount } = AllocationEngine.getExpectedSplit();
       AppState.allocationVersions.unshift({
         version: ver, timestamp: new Date().toISOString(), admin: 'Admin', seed,
-        summary: `1,750 games → 263 teams (172×7 + 91×6)`, status: 'Draft',
+        summary: `${g.toLocaleString()} games → ${n} teams (${sevenCount}×7 + ${sixCount}×6)`, status: 'Draft',
         allocations: JSON.parse(JSON.stringify(allocations)), teamMeta: JSON.parse(JSON.stringify(teamMeta)), sixGameTeams: [...AppState.sixGameTeams]
       });
       await DataRepository.saveState(['allocations','teamMeta','settings','allocationVersions']);
@@ -1602,7 +1617,7 @@ const ExportModule = {
     const aMap = new Map(AppState.allocations.map(a => [a.gameId, a.teamNumber]));
     const s1 = wb.addWorksheet('1750 Games'); s1.addRow(['Game ID','Assigned Team','Title','Genre','Difficulty','Core Mechanic']);
     AppState.games.forEach(g => s1.addRow([g.gameId, aMap.get(g.gameId)||'UNASSIGNED', g.title, g.genre, g.difficulty, g.coreMechanic]));
-    const s2 = wb.addWorksheet('263 Teams'); s2.addRow(['Team ID','Department','Leader','Register No','Faculty Mentor']);
+    const s2 = wb.addWorksheet(`${AppState.teams.length} Teams`); s2.addRow(['Team ID','Department','Leader','Register No','Faculty Mentor']);
     AppState.teams.forEach(t => s2.addRow([t.teamNumber, t.department, t.leaderName, t.registerNumber, t.facultyMentor]));
     const s3 = wb.addWorksheet('Final Allocation'); s3.addRow(['Team ID','Leader','Dept','Mentor','Game ID','Title','Genre','Difficulty']);
     AppState.allocations.forEach(a => { const t=tMap.get(a.teamNumber)||{}, g=gMap.get(a.gameId)||{}; s3.addRow([a.teamNumber,t.leaderName,t.department,t.facultyMentor,a.gameId,g.title,g.genre,g.difficulty]); });
@@ -1706,7 +1721,7 @@ const AdminTeamAccounts = {
     try {
       const data = await ApiClient.get('/api/admin/team-leaders', { roleHint: 'admin' });
       const items = data.items || [];
-      ModalUI.openCustom('Team Leader Workspace Activation (263 Teams)', `
+      ModalUI.openCustom(`Team Leader Workspace Activation (${items.length} Teams)`, `
         <div class="flex-between mb-2">
           <div>
             <span class="badge badge-green">Activated: ${data.activatedCount}</span>
@@ -2194,17 +2209,21 @@ const App = {
       const pubRes = await fetch('./published-data.json');
       if (pubRes.ok) {
         const pub = await pubRes.json();
-        if (Array.isArray(pub.games) && pub.games.length === 1750 && Array.isArray(pub.teams) && pub.teams.length >= 263 && Array.isArray(pub.publishedAllocations) && pub.publishedAllocations.length === 1750) {
-          if (AppState.games.length === 0) AppState.games = pub.games;
-          if (AppState.teams.length === 0) AppState.teams = pub.teams;
-          if (AppState.publishedAllocations.length === 0) {
+        if (Array.isArray(pub.games) && pub.games.length > 0 && Array.isArray(pub.teams) && pub.teams.length > 0 && Array.isArray(pub.publishedAllocations) && pub.publishedAllocations.length > 0) {
+          const teamsChanged = pub.teams.length > AppState.teams.length;
+          if (AppState.games.length === 0 || pub.games.length > AppState.games.length) AppState.games = pub.games;
+          if (AppState.teams.length === 0 || teamsChanged) {
+            AppState.teams = pub.teams;
+            DataRepository.syncMentorsFromTeams();
+          }
+          if (AppState.publishedAllocations.length === 0 || teamsChanged) {
             AppState.publishedAllocations = pub.publishedAllocations;
             AppState.allocations = pub.publishedAllocations;
             AppState.teamMeta = pub.teamMeta || {};
             AppState.sixGameTeams = pub.sixGameTeams || [];
             AppState.settings.published = true;
           }
-          await DataRepository.saveState(['games','teams','allocations','publishedAllocations','teamMeta','sixGameTeams','settings']);
+          await DataRepository.saveState(['games','teams','mentors','allocations','publishedAllocations','teamMeta','sixGameTeams','settings']);
           this.refreshAllUI();
           return true;
         }

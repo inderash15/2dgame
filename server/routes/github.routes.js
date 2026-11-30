@@ -35,9 +35,14 @@ function createGitHubRouter() {
           code: 'GITHUB_NOT_CONFIGURED'
         });
       }
+      const requestOrigin = cleanString(
+        req.headers.origin || (req.get('host') ? `${req.protocol}://${req.get('host')}` : ''),
+        200
+      ).replace(/\/+$/, '');
       const state = signStatePayload({
         teamId: req.teamId,
         username: req.user.username,
+        origin: requestOrigin,
         nonce: crypto.randomBytes(12).toString('hex'),
         exp: Date.now() + 15 * 60 * 1000
       });
@@ -64,7 +69,8 @@ function createGitHubRouter() {
       }
 
       if (setupAction === 'request' && !req.query.installation_id) {
-        const frontendOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+        const fallbackOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+        const frontendOrigin = state.origin || fallbackOrigin;
         if (req.query.format === 'json' || (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html'))) {
           return res.json({ ok: true, pendingApproval: true, teamId: state.teamId });
         }
@@ -102,7 +108,8 @@ function createGitHubRouter() {
         return res.json({ ok: true, teamId: state.teamId, installationId, selectionToken });
       }
 
-      const frontendOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+      const fallbackOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+      const frontendOrigin = state.origin || fallbackOrigin;
       const redirectUrl = `${frontendOrigin}/?github_install=${encodeURIComponent(selectionToken)}`;
       res.redirect(302, redirectUrl);
     } catch (err) {

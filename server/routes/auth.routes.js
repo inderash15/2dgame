@@ -82,7 +82,7 @@ function createAuthRouter({ rlAuth, rlPassReset, rlAdminSensitive }) {
       const email = cleanString(req.body?.email, 160).toLowerCase();
 
       if (!isValidTeamId(teamId)) {
-        return res.status(400).json({ error: 'Valid Team ID (T001–T263) is required' });
+        return res.status(400).json({ error: 'Valid Team ID (e.g. T001) is required' });
       }
       if (!activationToken) {
         return res.status(400).json({ error: 'Activation token is required' });

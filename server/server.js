@@ -177,8 +177,14 @@ function validateAllocationIntegrity(assignments, teams, games) {
   const vals = Object.values(counts);
   const t7 = vals.filter(c => c === 7).length;
   const t6 = vals.filter(c => c === 6).length;
-  if (assignedGames.size !== 1750 || t7 !== 172 || t6 !== 91) {
-    return { ok: false, error: `Integrity failed: ${assignedGames.size}/1750 games, ${t7}/172 seven-game teams, ${t6}/91 six-game teams` };
+  const under6 = vals.filter(c => c < 6).length;
+  const over7 = vals.filter(c => c > 7).length;
+  const totalGames = gameIds.size;
+  const totalTeams = teams.length;
+  const expectedSix = 7 * totalTeams - totalGames;
+  const expectedSeven = totalGames - 6 * totalTeams;
+  if (assignedGames.size !== totalGames || under6 > 0 || over7 > 0 || t7 !== expectedSeven || t6 !== expectedSix) {
+    return { ok: false, error: `Integrity failed: ${assignedGames.size}/${totalGames} games, ${t7}/${expectedSeven} seven-game teams, ${t6}/${expectedSix} six-game teams` };
   }
   return { ok: true };
 }
@@ -495,7 +501,7 @@ app.post('/api/mentor/progress', requireMentor, rlProgress, asyncHandler(async (
 app.get('/api/portal/team/:teamId', rlSearch, asyncHandler(async (req, res) => {
   if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: 'Database not connected' });
   const teamId = normalizeTeamId(req.params.teamId);
-  if (!/^T\d{3}$/.test(teamId)) return res.status(400).json({ error: 'Invalid Team ID format (expected T001–T263)' });
+  if (!/^T\d{3}$/.test(teamId)) return res.status(400).json({ error: 'Invalid Team ID format (expected e.g. T001)' });
 
   const cached = MemCache.get(`portal:${teamId}`);
   if (cached) return res.json(cached);
