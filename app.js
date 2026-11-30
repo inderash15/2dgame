@@ -755,8 +755,8 @@ const UserPortal = {
       area.innerHTML = `<div class="alert-box alert-warn">Team Leader Portal is currently disabled by the Administrator.</div>`; return;
     }
     const teamId = Utils.normalizeTeamNumber(raw);
-    if (!/^T(00[1-9]|0[1-9]\d|1\d\d|2[0-5]\d|26[0-3])$/.test(teamId)) {
-      area.innerHTML = `<div class="alert-box alert-danger">Invalid Team ID <strong>${Utils.escapeHtml(teamId || raw)}</strong>. Please enter a valid Team ID from T001 to T263.</div>`; return;
+    if (!/^T(00[1-9]|0[1-9]\d|1\d\d|2[0-5]\d|26[0-4])$/.test(teamId)) {
+      area.innerHTML = `<div class="alert-box alert-danger">Invalid Team ID <strong>${Utils.escapeHtml(teamId || raw)}</strong>. Please enter a valid Team ID from T001 to T264.</div>`; return;
     }
 
     let team = null;
@@ -2194,7 +2194,7 @@ const App = {
       const pubRes = await fetch('./published-data.json');
       if (pubRes.ok) {
         const pub = await pubRes.json();
-        if (Array.isArray(pub.games) && pub.games.length === 1750 && Array.isArray(pub.teams) && pub.teams.length === 263 && Array.isArray(pub.publishedAllocations) && pub.publishedAllocations.length === 1750) {
+        if (Array.isArray(pub.games) && pub.games.length === 1750 && Array.isArray(pub.teams) && pub.teams.length >= 263 && Array.isArray(pub.publishedAllocations) && pub.publishedAllocations.length === 1750) {
           if (AppState.games.length === 0) AppState.games = pub.games;
           if (AppState.teams.length === 0) AppState.teams = pub.teams;
           if (AppState.publishedAllocations.length === 0) {
@@ -2213,7 +2213,7 @@ const App = {
       console.warn('published-data.json not loaded:', err.message);
     }
     // 2. Fallback: load 263-team roster directly from deployed PDF
-    if (AppState.teams.length === 263) return true;
+    if (AppState.teams.length >= 263) return true;
     try {
       const res = await fetch('./SoISDS-2D_Games_Team_Leaders_with_Mentors_T001-T263-v2.pdf');
       if (!res.ok) return false;
@@ -2311,7 +2311,7 @@ const App = {
     document.getElementById('homeStatTeams').textContent = AppState.teams.length;
     document.getElementById('homeStatAllocated').textContent = AppState.allocations.length;
     document.getElementById('homeStatPublishStatus').textContent = AppState.settings.published ? 'Published' : 'Draft';
-    document.getElementById('homeOnboardingBanner').style.display = (AppState.games.length === 1750 && AppState.teams.length === 263 && AppState.settings.published) ? 'none' : 'block';
+    document.getElementById('homeOnboardingBanner').style.display = (AppState.games.length === 1750 && AppState.teams.length >= 263 && AppState.settings.published) ? 'none' : 'block';
 
     const globalAnns = AppState.announcements.filter(a => a.target === 'ALL');
     document.getElementById('homeAnnouncementsArea').innerHTML = globalAnns.map(a => `<div class="alert-box alert-info mb-1"><div><strong>[${Utils.escapeHtml(a.priority)}] ${Utils.escapeHtml(a.title)}:</strong> ${Utils.escapeHtml(a.body)}</div></div>`).join('');

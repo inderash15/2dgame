@@ -108,7 +108,8 @@ function csrfProtection(allowedOrigins = []) {
   return (req, res, next) => {
     const method = req.method.toUpperCase();
     if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return next();
-    if (CSRF_EXEMPT_PATHS.has(req.path)) return next();
+    const fullPath = `${req.baseUrl || ''}${req.path}`;
+    if (CSRF_EXEMPT_PATHS.has(fullPath) || CSRF_EXEMPT_PATHS.has(req.path)) return next();
 
     const hasCookieSession = Boolean(req.cookies?.gh_session);
     const hasBearer = Boolean(req.headers.authorization && req.headers.authorization.startsWith('Bearer '));
