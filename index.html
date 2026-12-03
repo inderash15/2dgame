@@ -927,33 +927,12 @@
             </div>
           </div>
 
-          <div class="flex-center mb-2">
-            <button type="button" id="tabTeamLoginBtn" class="btn btn-primary btn-sm" onclick="TeamAuthModule.switchAuthTab('login')">Sign In</button>
-            <button type="button" id="tabTeamActivateBtn" class="btn btn-secondary btn-sm" onclick="TeamAuthModule.switchAuthTab('activate')">Activate Account</button>
-          </div>
-
           <div id="teamLoginBox">
+            <div class="alert-box alert-info mb-2" style="font-size:0.78rem;">First time signing in? Enter your <strong>Team ID</strong> and your <strong>University Register Number</strong> as the password. You can set a custom password anytime inside your workspace.</div>
             <form onsubmit="TeamAuthModule.handleLogin(event)">
               <div class="form-group"><label class="form-label">Team ID (e.g., T050)</label><input type="text" id="teamLoginId" class="form-control" autocomplete="username" placeholder="e.g., T001" required /></div>
-              <div class="form-group"><label class="form-label">Password</label><input type="password" id="teamLoginPassword" class="form-control" autocomplete="current-password" required /></div>
+              <div class="form-group"><label class="form-label">Register Number / Password</label><input type="password" id="teamLoginPassword" class="form-control" autocomplete="current-password" placeholder="Register No (e.g., 24CSD014) or password" required /></div>
               <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Open Team Workspace</button>
-            </form>
-          </div>
-
-          <div id="teamActivateBox" style="display:none;">
-            <div class="alert-box alert-info mb-2">Enter your Team ID, University Register Number, and the one-time Activation Token issued by your Administrator.</div>
-            <form onsubmit="TeamAuthModule.handleActivate(event)">
-              <div class="grid-2">
-                <div class="form-group"><label class="form-label">Team ID</label><input type="text" id="teamActId" class="form-control" autocomplete="username" placeholder="e.g., T050" required /></div>
-                <div class="form-group"><label class="form-label">Leader Register No</label><input type="text" id="teamActRegNo" class="form-control" placeholder="e.g., 24AID003" required /></div>
-              </div>
-              <div class="form-group"><label class="form-label">Activation Token</label><input type="text" id="teamActToken" class="form-control mono" autocomplete="one-time-code" required /></div>
-              <div class="form-group"><label class="form-label">Email (Optional)</label><input type="email" id="teamActEmail" class="form-control" autocomplete="email" placeholder="leader@institution.edu" /></div>
-              <div class="grid-2">
-                <div class="form-group"><label class="form-label">Set Password (min 8 chars)</label><input type="password" id="teamActPassword" class="form-control" autocomplete="new-password" minlength="8" required /></div>
-                <div class="form-group"><label class="form-label">Confirm Password</label><input type="password" id="teamActConfirm" class="form-control" autocomplete="new-password" minlength="8" required /></div>
-              </div>
-              <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Activate & Enter Workspace</button>
             </form>
           </div>
         </div>
