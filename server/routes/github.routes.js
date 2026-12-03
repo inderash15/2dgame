@@ -1187,18 +1187,30 @@ function createGitHubRouter() {
         };
       });
 
-      const gameCommitActivity = repos.map(r => ({
-        teamId: r.teamId,
-        gameId: r.gameId,
-        gameTitle: r.gameTitle,
-        fullName: r.fullName,
-        repositoryId: r.repositoryId,
-        commitCount: r.commitCount || 0,
-        openPRs: r.pullRequestsSummary?.open || 0,
-        mergedPRs: r.pullRequestsSummary?.merged || 0,
-        syncStatus: r.syncStatus,
-        lastSyncedAt: r.lastSyncedAt
-      }));
+      const teamById = new Map(teams.map(t => [t.teamId, t]));
+      const totalCommits = repos.reduce((s, r) => s + (r.commitCount || 0), 0);
+
+      const gameCommitActivity = repos
+        .map(r => {
+          const t = teamById.get(r.teamId) || {};
+          return {
+            teamId: r.teamId,
+            leaderName: t.leaderName || '',
+            department: t.department || '',
+            facultyMentor: t.facultyMentor || '',
+            gameId: r.gameId,
+            gameTitle: r.gameTitle,
+            fullName: r.fullName,
+            htmlUrl: r.htmlUrl,
+            repositoryId: r.repositoryId,
+            commitCount: r.commitCount || 0,
+            openPRs: r.pullRequestsSummary?.open || 0,
+            mergedPRs: r.pullRequestsSummary?.merged || 0,
+            syncStatus: r.syncStatus,
+            lastSyncedAt: r.lastSyncedAt
+          };
+        })
+        .sort((a, b) => (b.commitCount - a.commitCount) || (b.mergedPRs - a.mergedPRs) || a.gameId.localeCompare(b.gameId));
 
       const teamsWithGitHub = teamAdoption.filter(t => t.connectedRepositories > 0).length;
 
@@ -1212,6 +1224,7 @@ function createGitHubRouter() {
           teamsWithGitHub,
           teamsWithoutGitHub: Math.max(0, teams.length - teamsWithGitHub),
           teamAdoptionPct: teams.length ? Math.round((teamsWithGitHub / teams.length) * 100) : 0,
+          totalCommits,
           totalEvents
         },
         teamAdoption,

@@ -386,21 +386,123 @@ window.GitHubModule = (() => {
     }
   }
 
+  let adminOverviewCache = null;
+
+  function renderAdminLeaderboardRows() {
+    const tbody = document.getElementById('adminGameLeaderboardBody');
+    if (!tbody || !adminOverviewCache) return;
+    const gameFilter = document.getElementById('adminLbGameFilter')?.value || '';
+    const q = (document.getElementById('adminLbSearch')?.value || '').trim().toLowerCase();
+    const list = (adminOverviewCache.gameCommitActivity || []).filter(r => {
+      if (gameFilter && r.gameId !== gameFilter) return false;
+      if (!q) return true;
+      return `${r.teamId} ${r.leaderName} ${r.gameId} ${r.gameTitle} ${r.fullName}`.toLowerCase().includes(q);
+    });
+    tbody.innerHTML = list.map((r, idx) => {
+      const rank = idx === 0 ? '🥇 #1' : idx === 1 ? '🥈 #2' : idx === 2 ? '🥉 #3' : `#${idx + 1}`;
+      return `
+        <tr>
+          <td class="mono"><strong>${rank}</strong></td>
+          <td class="text-xs"><span class="badge badge-purple mono">${Utils.escapeHtml(r.gameId)}</span> ${Utils.escapeHtml(r.gameTitle || '')}</td>
+          <td class="text-xs"><strong class="mono">${Utils.escapeHtml(r.teamId)}</strong> · ${Utils.escapeHtml(r.leaderName || '')} <span class="text-muted">(${Utils.escapeHtml(r.department || '')})</span></td>
+          <td><a href="${Utils.escapeHtml(r.htmlUrl || `https://github.com/${r.fullName}`)}" target="_blank" rel="noopener noreferrer">${Utils.escapeHtml(r.fullName)}</a></td>
+          <td class="mono"><span class="badge ${r.commitCount > 0 ? 'badge-green' : 'badge-slate'}"><strong>${r.commitCount}</strong> commits</span></td>
+          <td class="text-xs">${r.openPRs || 0}o / ${r.mergedPRs || 0}m</td>
+          <td class="text-xs text-muted">${r.lastSyncedAt ? new Date(r.lastSyncedAt).toLocaleString() : '—'}</td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="7" class="text-muted">No matching game repositories found.</td></tr>';
+  }
+
+  function renderAdminTeamCommitRows() {
+    const tbody = document.getElementById('adminTeamCommitsBody');
+    if (!tbody || !adminOverviewCache) return;
+    const filter = document.getElementById('adminTeamCommitFilter')?.value || 'all';
+    const q = (document.getElementById('adminTeamCommitSearch')?.value || '').trim().toLowerCase();
+    const sorted = (adminOverviewCache.teamAdoption || []).slice().sort((a, b) =>
+      (b.totalCommits - a.totalCommits) || (b.connectedRepositories - a.connectedRepositories) || a.teamId.localeCompare(b.teamId)
+    );
+    const list = sorted.filter(t => {
+      if (filter === 'commits' && t.totalCommits <= 0) return false;
+      if (filter === 'connected' && t.connectedRepositories <= 0) return false;
+      if (filter === 'unconnected' && t.connectedRepositories > 0) return false;
+      if (!q) return true;
+      return `${t.teamId} ${t.leaderName} ${t.department} ${t.facultyMentor}`.toLowerCase().includes(q);
+    });
+    tbody.innerHTML = list.map(t => `
+      <tr>
+        <td class="mono"><strong>${Utils.escapeHtml(t.teamId)}</strong></td>
+        <td>${Utils.escapeHtml(t.leaderName)}</td>
+        <td class="text-xs">${Utils.escapeHtml(t.department || '')}</td>
+        <td class="text-xs">${Utils.escapeHtml(t.facultyMentor)}</td>
+        <td><span class="badge ${t.connectedRepositories === t.allocatedGames && t.allocatedGames > 0 ? 'badge-green' : 'badge-blue'}">${t.connectedRepositories} / ${t.allocatedGames}</span></td>
+        <td class="mono"><span class="badge ${t.totalCommits > 0 ? 'badge-green' : 'badge-slate'}"><strong>${t.totalCommits}</strong></span></td>
+      </tr>`).join('') || '<tr><td colspan="6" class="text-muted">No teams match the filter.</td></tr>';
+  }
+
   async function loadAdminGitHub() {
     const el = document.getElementById('adminGitHubContent');
     if (!el) return;
     el.innerHTML = `<div class="alert-box alert-info">Loading institution multi-repository GitHub telemetry...</div>`;
     try {
       const data = await ApiClient.get('/api/admin/github/overview', { roleHint: 'admin' });
-      const { stats, teamAdoption = [], repositories = [], activities = [] } = data;
+      adminOverviewCache = data;
+      const { stats, gameCommitActivity = [], repositories = [], activities = [] } = data;
+      const uniqueGames = [...new Map(gameCommitActivity.map(g => [g.gameId, g.gameTitle || g.gameId])).entries()]
+        .sort((a, b) => a[0].localeCompare(b[0]));
+
       el.innerHTML = `
         <div class="grid-5 mb-2">
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">ALLOCATED GAMES</div><div class="stat-value mt-1">${stats.totalAllocatedGames || 0}</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">CONNECTED REPOS</div><div class="stat-value mt-1" style="color:var(--accent-emerald);">${stats.totalConnectedRepositories || 0}</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">UNLINKED GAME REPOS</div><div class="stat-value mt-1" style="color:var(--accent-amber);">${stats.unlinkedGameRepositories || 0}</div></div>
+          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">CONNECTED REPOS</div><div class="stat-value mt-1" style="color:var(--accent-emerald);">${stats.totalConnectedRepositories || 0}</div><div class="text-xs text-muted">of ${stats.totalAllocatedGames || 0} games</div></div>
+          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TOTAL COMMITS</div><div class="stat-value mt-1" style="color:var(--gold-deep);">${stats.totalCommits || 0}</div></div>
           <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TEAMS WITH GITHUB</div><div class="stat-value mt-1">${stats.teamsWithGitHub || 0} / ${stats.totalTeams || 0}</div><div class="text-xs text-muted">${stats.teamAdoptionPct || 0}% adoption</div></div>
+          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">UNLINKED GAME REPOS</div><div class="stat-value mt-1" style="color:var(--accent-amber);">${stats.unlinkedGameRepositories || 0}</div></div>
           <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">WEBHOOK / SYNC EVENTS</div><div class="stat-value mt-1">${stats.totalEvents || 0}</div></div>
         </div>
+
+        <div class="surface-card mb-2" style="padding:1.2rem;">
+          <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
+            <div>
+              <h3 class="text-sm">Game-Wise Commit Leaderboard (${gameCommitActivity.length})</h3>
+              <p class="text-xs text-muted">Ranked by total GitHub commits per allocated game repository.</p>
+            </div>
+            <div class="flex-center" style="gap:0.5rem; flex-wrap:wrap;">
+              <select id="adminLbGameFilter" class="form-control" style="max-width:230px;" onchange="GitHubModule.renderAdminLeaderboardRows()">
+                <option value="">All Games (${uniqueGames.length})</option>
+                ${uniqueGames.map(([gid, title]) => `<option value="${Utils.escapeHtml(gid)}">${Utils.escapeHtml(gid)}: ${Utils.escapeHtml(title)}</option>`).join('')}
+              </select>
+              <input id="adminLbSearch" class="form-control" style="max-width:210px;" placeholder="Search team, game, repo..." oninput="GitHubModule.renderAdminLeaderboardRows()" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.loadAdminGitHub()">Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:340px; overflow-y:auto;">
+            <table>
+              <thead><tr><th>Rank</th><th>Game</th><th>Team & Leader</th><th>Repository</th><th>Commits</th><th>PRs</th><th>Last Synced</th></tr></thead>
+              <tbody id="adminGameLeaderboardBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="surface-card mb-2" style="padding:1.2rem;">
+          <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
+            <h3 class="text-sm">All Student Teams Commit Tracker (${stats.totalTeams || 0} Teams)</h3>
+            <div class="flex-center" style="gap:0.5rem; flex-wrap:wrap;">
+              <select id="adminTeamCommitFilter" class="form-control" style="max-width:175px;" onchange="GitHubModule.renderAdminTeamCommitRows()">
+                <option value="all">All Teams</option>
+                <option value="commits">With Commits (&gt;0)</option>
+                <option value="connected">Connected Repos</option>
+                <option value="unconnected">Not Connected</option>
+              </select>
+              <input id="adminTeamCommitSearch" class="form-control" style="max-width:220px;" placeholder="Search Team, Leader, Mentor..." oninput="GitHubModule.renderAdminTeamCommitRows()" />
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:340px; overflow-y:auto;">
+            <table>
+              <thead><tr><th>Team</th><th>Leader</th><th>Dept</th><th>Mentor</th><th>Connected / Allocated</th><th>Total Commits</th></tr></thead>
+              <tbody id="adminTeamCommitsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="surface-card mb-2" style="padding:1.2rem;">
           <h3 class="text-sm mb-2">Admin Shared-Repository Authorization</h3>
           <form onsubmit="GitHubModule.adminAuthorizeShared(event)" class="flex-center">
@@ -412,9 +514,10 @@ window.GitHubModule = (() => {
             <button type="submit" class="btn btn-secondary btn-sm">Authorize Shared Repo</button>
           </form>
         </div>
+
         <div class="surface-card mb-2" style="padding:1.2rem;">
-          <h3 class="text-sm mb-2">Game-Wise Connected Repositories (${repositories.length})</h3>
-          <div class="table-wrap" style="max-height:320px; overflow-y:auto;">
+          <h3 class="text-sm mb-2">Manage Connected Repositories (${repositories.length})</h3>
+          <div class="table-wrap" style="max-height:280px; overflow-y:auto;">
             <table>
               <thead><tr><th>Team</th><th>Game</th><th>Repository</th><th>Commits</th><th>PRs</th><th>Sync Status</th><th>Action</th></tr></thead>
               <tbody>
@@ -432,25 +535,6 @@ window.GitHubModule = (() => {
             </table>
           </div>
         </div>
-        <div class="surface-card mb-2" style="padding:1.2rem;">
-          <h3 class="text-sm mb-2">Team-Wise GitHub Adoption (Top Active / First 50 Teams)</h3>
-          <div class="table-wrap" style="max-height:280px; overflow-y:auto;">
-            <table>
-              <thead><tr><th>Team</th><th>Leader</th><th>Mentor</th><th>Connected / Allocated</th><th>Unlinked</th><th>Commits</th></tr></thead>
-              <tbody>
-                ${teamAdoption.slice().sort((a, b) => b.connectedRepositories - a.connectedRepositories).slice(0, 50).map(t => `
-                  <tr>
-                    <td class="mono"><strong>${Utils.escapeHtml(t.teamId)}</strong></td>
-                    <td>${Utils.escapeHtml(t.leaderName)}</td>
-                    <td class="text-xs">${Utils.escapeHtml(t.facultyMentor)}</td>
-                    <td><span class="badge ${t.connectedRepositories > 0 ? 'badge-green' : 'badge-slate'}">${t.connectedRepositories} / ${t.allocatedGames}</span></td>
-                    <td class="mono text-xs">${t.unlinkedGames}</td>
-                    <td class="mono">${t.totalCommits}</td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
         <div class="surface-card" style="padding:1.2rem;">
           <h3 class="text-sm mb-2">Institution GitHub Activity Log (${activities.length})</h3>
           <div style="max-height:280px; overflow-y:auto; display:grid; gap:0.4rem;">
@@ -458,6 +542,8 @@ window.GitHubModule = (() => {
           </div>
         </div>
       `;
+      renderAdminLeaderboardRows();
+      renderAdminTeamCommitRows();
     } catch (err) {
       el.innerHTML = `<div class="alert-box alert-danger">${Utils.escapeHtml(err.message)}</div>`;
     }
@@ -507,6 +593,8 @@ window.GitHubModule = (() => {
     openRepoActivityModal,
     loadMentorGitHub,
     loadAdminGitHub,
+    renderAdminLeaderboardRows,
+    renderAdminTeamCommitRows,
     adminAuthorizeShared,
     adminDisconnect
   };
