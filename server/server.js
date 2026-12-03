@@ -539,6 +539,48 @@ app.get('/api/portal/team/:teamId', rlSearch, asyncHandler(async (req, res) => {
 // ============================================================================
 // ADMIN IMPORT & PUBLISH (EXISTING PRESERVED)
 // ============================================================================
+app.patch('/api/admin/teams/:teamId', requireAdmin, rlAdminSensitive, asyncHandler(async (req, res) => {
+  const teamId = normalizeTeamId(req.params.teamId);
+  if (!/^T\d{3}$/.test(teamId)) return res.status(400).json({ error: 'Invalid Team ID' });
+  const team = await Team.findOne({ teamId });
+  if (!team) return res.status(404).json({ error: `Team ${teamId} not found` });
+
+  const leaderName = String(req.body?.leaderName ?? team.leaderName).trim().slice(0, 160);
+  const registerNumber = String(req.body?.registerNumber ?? team.registerNumber).trim().toUpperCase().slice(0, 40);
+  const department = String(req.body?.department ?? team.department).trim().slice(0, 80);
+  const facultyMentor = String(req.body?.facultyMentor ?? team.facultyMentor).trim().slice(0, 160);
+
+  const regChanged = registerNumber && registerNumber !== String(team.registerNumber || '').trim().toUpperCase();
+  team.leaderName = leaderName;
+  team.registerNumber = registerNumber;
+  team.department = department;
+  team.facultyMentor = facultyMentor;
+  await team.save();
+
+  const acctUpdate = {
+    $set: {
+      leaderName,
+      registerNumber,
+      failedLoginAttempts: 0,
+      lockedUntil: null,
+      ...(regChanged ? { activated: false, passwordHash: '', salt: '' } : {})
+    }
+  };
+  await TeamLeaderAccount.updateOne({ teamId }, acctUpdate);
+  MemCache.del(`portal:${teamId}`);
+
+  await AuditLog.create({
+    action: 'ADMIN_TEAM_EDIT',
+    details: `Updated ${teamId}: ${leaderName}, Reg=${registerNumber}, Dept=${department}, Mentor=${facultyMentor}`,
+    actor: req.user?.username || 'admin',
+    actorRole: 'admin',
+    targetTeamId: teamId,
+    ip: req.ip
+  });
+
+  res.json({ ok: true, team });
+}));
+
 app.post('/api/admin/import/teams', requireAdmin, rlImport, asyncHandler(async (req, res) => {
   const incoming = Array.isArray(req.body?.teams) ? req.body.teams : [];
   const seen = new Set(); const duplicateIds = []; const failedRecords = []; const validOps = [];
