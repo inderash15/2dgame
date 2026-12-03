@@ -332,10 +332,13 @@ window.GitHubModule = (() => {
       const acts = data.activities || [];
       el.innerHTML = `
         <div class="surface-card mb-2" style="padding:1.2rem;">
-          <h3 class="text-sm mb-2">Assigned Teams GitHub Coverage (${teamSummary.length} Teams)</h3>
+          <div class="flex-between mb-2">
+            <h3 class="text-sm">Assigned Teams GitHub Coverage (${teamSummary.length} Teams)</h3>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.loadMentorGitHub()">Refresh</button>
+          </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Team</th><th>Leader</th><th>Dept</th><th>Repositories Linked</th><th>Total Commits</th></tr></thead>
+              <thead><tr><th>Team</th><th>Leader</th><th>Dept</th><th>Repositories Linked</th><th>Per-Repo Commits</th><th>Total Commits</th></tr></thead>
               <tbody>
                 ${teamSummary.map(t => `
                   <tr>
@@ -343,8 +346,9 @@ window.GitHubModule = (() => {
                     <td>${Utils.escapeHtml(t.leaderName)}</td>
                     <td>${Utils.escapeHtml(t.department)}</td>
                     <td><span class="badge ${t.connectedRepositories === t.allocatedGames && t.allocatedGames > 0 ? 'badge-green' : 'badge-blue'}">${t.connectedRepositories} / ${t.allocatedGames}</span></td>
-                    <td class="mono">${t.totalCommits}</td>
-                  </tr>`).join('') || '<tr><td colspan="5" class="text-muted">No assigned teams.</td></tr>'}
+                    <td class="text-xs">${(t.repositories || []).length ? (t.repositories || []).map(r => `<span class="badge badge-slate mono" title="${Utils.escapeHtml(r.fullName)}">${Utils.escapeHtml(r.gameId)}: ${r.commitCount || 0}</span>`).join(' ') : '<span class="text-muted">—</span>'}</td>
+                    <td class="mono"><span class="badge ${t.totalCommits > 0 ? 'badge-green' : 'badge-slate'}">${t.totalCommits}</span></td>
+                  </tr>`).join('') || '<tr><td colspan="6" class="text-muted">No assigned teams.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -361,7 +365,7 @@ window.GitHubModule = (() => {
                     <td class="text-xs"><span class="badge badge-purple mono">${Utils.escapeHtml(r.gameId)}</span> ${Utils.escapeHtml(r.gameTitle || '')}</td>
                     <td><a href="${Utils.escapeHtml(r.htmlUrl)}" target="_blank" rel="noopener noreferrer">${Utils.escapeHtml(r.fullName)}</a></td>
                     <td class="mono text-xs">${Utils.escapeHtml(r.defaultBranch)}</td>
-                    <td class="mono">${r.commitCount || 0}</td>
+                    <td class="mono"><span class="badge ${(r.commitCount || 0) > 0 ? 'badge-green' : 'badge-slate'}"><strong>${r.commitCount || 0}</strong></span></td>
                     <td class="text-xs">${r.pullRequestsSummary?.open || 0} open / ${r.pullRequestsSummary?.merged || 0} merged</td>
                     <td class="text-xs">${Utils.escapeHtml(r.latestCommit?.message || '—')}</td>
                     <td class="text-xs text-muted">${r.lastSyncedAt ? new Date(r.lastSyncedAt).toLocaleString() : '—'}</td>

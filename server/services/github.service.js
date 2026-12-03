@@ -93,16 +93,39 @@ async function listInstallationRepositories(installationId) {
   return { token, repositories: data.repositories || [] };
 }
 
+async function fetchTotalCommitCount(base, token, fallbackCount = 0) {
+  try {
+    const res = await fetch(`${base}/commits?per_page=1`, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'GAMEHUB-Monitoring-Platform'
+      },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!res.ok) return fallbackCount;
+    const link = res.headers.get('link') || '';
+    const m = link.match(/[?&]page=(\d+)>;\s*rel="last"/i);
+    if (m) return parseInt(m[1], 10);
+    const data = await res.json().catch(() => []);
+    return Array.isArray(data) ? data.length : fallbackCount;
+  } catch {
+    return fallbackCount;
+  }
+}
+
 async function fetchRepositoryTelemetry(installationId, owner, repo) {
   const token = await getInstallationToken(installationId);
   const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
 
-  const [repoMeta, commitsRaw, contributorsRaw, pullsRaw, branchesRaw] = await Promise.all([
+  const [repoMeta, commitsRaw, contributorsRaw, pullsRaw, branchesRaw, totalCommitsCount] = await Promise.all([
     ghFetch(base, token),
     ghFetch(`${base}/commits?per_page=15`, token).catch(() => []),
     ghFetch(`${base}/contributors?per_page=20`, token).catch(() => []),
     ghFetch(`${base}/pulls?state=all&per_page=50`, token).catch(() => []),
-    ghFetch(`${base}/branches?per_page=100`, token).catch(() => [])
+    ghFetch(`${base}/branches?per_page=100`, token).catch(() => []),
+    fetchTotalCommitCount(base, token, 0)
   ]);
 
   const recentCommits = (Array.isArray(commitsRaw) ? commitsRaw : []).map(c => ({
@@ -128,6 +151,8 @@ async function fetchRepositoryTelemetry(installationId, owner, repo) {
     merged: pulls.filter(p => Boolean(p.merged_at)).length
   };
 
+  const commitCount = totalCommitsCount > 0 ? totalCommitsCount : recentCommits.length;
+
   return {
     repoId: repoMeta.id,
     owner: repoMeta.owner?.login || owner,
@@ -138,6 +163,7 @@ async function fetchRepositoryTelemetry(installationId, owner, repo) {
     defaultBranch: repoMeta.default_branch || 'main',
     description: repoMeta.description || '',
     language: repoMeta.language || '',
+    commitCount,
     latestCommit,
     recentCommits,
     contributors,
