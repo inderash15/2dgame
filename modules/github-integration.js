@@ -125,7 +125,7 @@ window.GitHubModule = (() => {
             : (configured ? `
               <form onsubmit="GitHubModule.syncExistingInstallation(event)" class="flex-center mt-2" style="gap:0.5rem; flex-wrap:wrap;">
                 <span class="text-xs text-muted">Already clicked Save on GitHub?</span>
-                <input type="text" id="ghSyncAccountInput" class="form-control" style="max-width:210px;" placeholder="GitHub username (e.g., inderash15)" required />
+                <input type="text" id="ghSyncAccountInput" class="form-control" style="max-width:210px;" placeholder="GitHub username (e.g.,inderash15)" required />
                 <button type="submit" class="btn btn-secondary btn-sm">Sync Installation</button>
               </form>` : '')}
         </div>
