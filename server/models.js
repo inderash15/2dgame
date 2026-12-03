@@ -280,14 +280,30 @@ const GitHubRepositorySchema = new mongoose.Schema({
   contributors: [{
     login: String,
     avatarUrl: String,
-    contributions: Number
+    contributions: Number,
+    type: { type: String, default: 'User' }
   }],
+  uniqueContributorsCount: { type: Number, default: 0 },
+  humanContributorsCount: { type: Number, default: 0 },
+  botContributorsCount: { type: Number, default: 0 },
   pullRequestsSummary: {
     open: { type: Number, default: 0 },
     closed: { type: Number, default: 0 },
     merged: { type: Number, default: 0 }
   },
+  issuesSummary: {
+    open: { type: Number, default: 0 },
+    closed: { type: Number, default: 0 }
+  },
+  reviewsCount: { type: Number, default: 0 },
   branchesCount: { type: Number, default: 1 },
+  firstContributionAt: Date,
+  latestContributionAt: Date,
+  activeDaysCount: { type: Number, default: 0 },
+  syncCursor: {
+    lastCommitSha: { type: String, default: '' },
+    lastSyncedAt: Date
+  },
   lastSyncedAt: Date,
   syncStatus: { type: String, enum: ['Pending', 'Synced', 'Error', 'Disconnected'], default: 'Pending' },
   lastSyncError: { type: String, default: '' },
@@ -331,7 +347,7 @@ const GitHubActivitySchema = new mongoose.Schema({
   repositoryName: { type: String, default: '' },
   repoFullName: { type: String, required: true, index: true },
   repoRef: { type: mongoose.Schema.Types.ObjectId, ref: 'GitHubRepository' },
-  eventType: { type: String, enum: ['push', 'pull_request', 'create', 'delete', 'installation', 'sync'], required: true, index: true },
+  eventType: { type: String, enum: ['push', 'pull_request', 'pull_request_review', 'issues', 'issue_comment', 'create', 'delete', 'installation', 'sync'], required: true, index: true },
   action: { type: String, default: '' },
   actorLogin: { type: String, default: '' },
   branch: { type: String, default: '' },
@@ -348,6 +364,61 @@ GitHubActivitySchema.index({ teamId: 1, occurredAt: -1 });
 GitHubActivitySchema.index({ teamId: 1, gameId: 1, occurredAt: -1 });
 GitHubActivitySchema.index({ repositoryId: 1, occurredAt: -1 });
 GitHubActivitySchema.index({ repoFullName: 1, occurredAt: -1 });
+
+const GitHubCommitSchema = new mongoose.Schema({
+  repositoryId: { type: Number, required: true, index: true },
+  repoFullName: { type: String, required: true, index: true },
+  teamId: { type: String, required: true, uppercase: true, trim: true, index: true },
+  gameId: { type: String, required: true, uppercase: true, trim: true, index: true },
+  sha: { type: String, required: true, trim: true },
+  branch: { type: String, default: '' },
+  message: { type: String, default: '', maxlength: 500 },
+  authorLogin: { type: String, default: '', lowercase: true, trim: true, index: true },
+  authorName: { type: String, default: '' },
+  authorEmail: { type: String, default: '', lowercase: true, trim: true },
+  isBot: { type: Boolean, default: false, index: true },
+  committedAt: { type: Date, required: true, index: true },
+  url: { type: String, default: '' }
+}, { timestamps: true });
+GitHubCommitSchema.index({ repositoryId: 1, sha: 1 }, { unique: true });
+GitHubCommitSchema.index({ teamId: 1, committedAt: -1 });
+GitHubCommitSchema.index({ gameId: 1, committedAt: -1 });
+GitHubCommitSchema.index({ authorLogin: 1, committedAt: -1 });
+GitHubCommitSchema.index({ committedAt: -1 });
+
+const StudentGitHubIdentitySchema = new mongoose.Schema({
+  studentId: { type: String, required: true, uppercase: true, trim: true, index: true },
+  studentName: { type: String, required: true, trim: true, maxlength: 160 },
+  teamId: { type: String, required: true, uppercase: true, trim: true, index: true },
+  githubUsername: { type: String, required: true, lowercase: true, trim: true, unique: true, index: true },
+  verified: { type: Boolean, default: true },
+  mappedBy: { type: String, default: 'admin' },
+  mappedAt: { type: Date, default: Date.now },
+  notes: { type: String, default: '', maxlength: 300 }
+}, { timestamps: true });
+StudentGitHubIdentitySchema.index({ teamId: 1, studentId: 1 });
+
+const GitHubSyncLogSchema = new mongoose.Schema({
+  scope: { type: String, enum: ['all', 'repository'], default: 'repository' },
+  teamId: { type: String, default: '', uppercase: true, trim: true, index: true },
+  gameId: { type: String, default: '', uppercase: true, trim: true },
+  repositoryId: { type: Number, default: 0, index: true },
+  repoFullName: { type: String, default: '' },
+  mode: { type: String, enum: ['incremental', 'full'], default: 'incremental' },
+  status: { type: String, enum: ['Running', 'Success', 'Partial', 'Failed'], default: 'Running', index: true },
+  commitsFetched: { type: Number, default: 0 },
+  newCommitsInserted: { type: Number, default: 0 },
+  deduplicatedCommits: { type: Number, default: 0 },
+  rateLimitRemaining: Number,
+  rateLimitResetAt: Date,
+  errorMessage: { type: String, default: '' },
+  triggeredBy: { type: String, default: 'system' },
+  startedAt: { type: Date, default: Date.now, index: true },
+  finishedAt: Date,
+  durationMs: { type: Number, default: 0 }
+}, { timestamps: true });
+GitHubSyncLogSchema.index({ startedAt: -1 });
+GitHubSyncLogSchema.index({ repositoryId: 1, startedAt: -1 });
 
 const StoredArtifactSchema = new mongoose.Schema({
   fileId: { type: String, required: true },
@@ -460,6 +531,9 @@ module.exports = {
   Milestone: mongoose.model('Milestone', MilestoneSchema),
   GitHubRepository: mongoose.model('GitHubRepository', GitHubRepositorySchema),
   GitHubActivity: mongoose.model('GitHubActivity', GitHubActivitySchema),
+  GitHubCommit: mongoose.model('GitHubCommit', GitHubCommitSchema),
+  StudentGitHubIdentity: mongoose.model('StudentGitHubIdentity', StudentGitHubIdentitySchema),
+  GitHubSyncLog: mongoose.model('GitHubSyncLog', GitHubSyncLogSchema),
   ProjectSubmission: mongoose.model('ProjectSubmission', ProjectSubmissionSchema),
   EvaluationRubric: mongoose.model('EvaluationRubric', EvaluationRubricSchema),
   Evaluation: mongoose.model('Evaluation', EvaluationSchema)
