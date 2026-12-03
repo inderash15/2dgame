@@ -123,9 +123,9 @@ window.GitHubModule = (() => {
           ${installation?.installationId
             ? `<div class="text-xs text-muted mt-1">GitHub App Installation #${Utils.escapeHtml(installation.installationId)} (${Utils.escapeHtml(installation.accountLogin || 'Authorized')})</div>`
             : (configured ? `
-              <form onsubmit="GitHubModule.syncExistingInstallation(event)" class="flex-center mt-2" style="gap:0.5rem; flex-wrap:wrap;">
+              <form onsubmit="GitHubModule.syncExistingInstallation(event)" class="flex-center mt-2" style="gap:0.6rem; flex-wrap:wrap; width:100%;">
                 <span class="text-xs text-muted">Already clicked Save on GitHub?</span>
-                <input type="text" id="ghSyncAccountInput" class="form-control" style="max-width:210px;" placeholder="GitHub username (e.g.,inderash15)" required />
+                <input type="text" id="ghSyncAccountInput" class="form-control" style="flex:1; min-width:260px; max-width:380px;" placeholder="GitHub username (e.g., inderash15)" required />
                 <button type="submit" class="btn btn-secondary btn-sm">Sync Installation</button>
               </form>` : '')}
         </div>
