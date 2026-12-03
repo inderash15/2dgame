@@ -494,7 +494,7 @@ function createGitHubRouter() {
 
     const ws = await ensureWorkspaceForTeam(req.teamId);
     const telemetry = await fetchRepositoryTelemetry(inst.installationId, matched.owner.login, matched.name);
-    const commitCount = (telemetry.recentCommits || []).length;
+    const commitCount = telemetry.commitCount || (telemetry.recentCommits || []).length;
 
     const repoDoc = await GitHubRepository.create({
       teamId: req.teamId,
@@ -647,7 +647,7 @@ function createGitHubRouter() {
           defaultBranch: telemetry.defaultBranch,
           latestCommit: telemetry.latestCommit,
           recentCommits: telemetry.recentCommits,
-          commitCount: (telemetry.recentCommits || []).length,
+          commitCount: telemetry.commitCount || (telemetry.recentCommits || []).length,
           contributors: telemetry.contributors,
           pullRequestsSummary: telemetry.pullRequestsSummary,
           branchesCount: telemetry.branchesCount,
@@ -716,7 +716,7 @@ function createGitHubRouter() {
           language: telemetry.language,
           latestCommit: telemetry.latestCommit,
           recentCommits: telemetry.recentCommits,
-          commitCount: Math.max(repo.commitCount || 0, (telemetry.recentCommits || []).length),
+          commitCount: telemetry.commitCount || Math.max(repo.commitCount || 0, (telemetry.recentCommits || []).length),
           contributors: telemetry.contributors,
           pullRequestsSummary: telemetry.pullRequestsSummary,
           branchesCount: telemetry.branchesCount,
