@@ -380,7 +380,10 @@ html.dark #homeStatAllocated, html.dark #kpiAssignedGames, html.dark #kpiPublish
 /* ==========================================================================
    6. ADMIN & MENTOR DASHBOARD SHELL
    ========================================================================== */
-.admin-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 1.25rem; padding-top: 1.35rem; align-items: start; transition: var(--transition); }
+.admin-shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 1.15rem; padding-top: 1.15rem; align-items: start; transition: var(--transition); }
+#section-admin-dashboard > .container,
+#section-team-workspace > .container,
+#section-mentor-dashboard > .container { max-width: 100%; padding: 0 1.25rem; }
 .admin-shell.collapsed { grid-template-columns: 68px minmax(0, 1fr); }
 .admin-sidebar {
   position: sticky; top: 84px; padding: 0.85rem; display: flex; flex-direction: column; gap: 0.2rem;
