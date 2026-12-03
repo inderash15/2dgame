@@ -120,7 +120,14 @@ window.GitHubModule = (() => {
             <div><div class="text-xs text-muted">TOTAL COMMITS</div><strong>${summary?.totalCommits || 0}</strong></div>
             <div><div class="text-xs text-muted">OPEN / MERGED PRs</div><strong>${summary?.totalOpenPRs || 0} / ${summary?.totalMergedPRs || 0}</strong></div>
           </div>
-          ${installation?.installationId ? `<div class="text-xs text-muted mt-1">GitHub App Installation #${Utils.escapeHtml(installation.installationId)} (${Utils.escapeHtml(installation.accountLogin || 'Authorized')})</div>` : ''}
+          ${installation?.installationId
+            ? `<div class="text-xs text-muted mt-1">GitHub App Installation #${Utils.escapeHtml(installation.installationId)} (${Utils.escapeHtml(installation.accountLogin || 'Authorized')})</div>`
+            : (configured ? `
+              <form onsubmit="GitHubModule.syncExistingInstallation(event)" class="flex-center mt-2" style="gap:0.5rem; flex-wrap:wrap;">
+                <span class="text-xs text-muted">Already clicked Save on GitHub?</span>
+                <input type="text" id="ghSyncAccountInput" class="form-control" style="max-width:210px;" placeholder="GitHub username (e.g., inderash15)" required />
+                <button type="submit" class="btn btn-secondary btn-sm">Sync Installation</button>
+              </form>` : '')}
         </div>
 
         ${unlinkedGames.length > 0 ? `
@@ -232,6 +239,20 @@ window.GitHubModule = (() => {
     try {
       const data = await ApiClient.get('/api/github/install-url', { roleHint: 'team_leader' });
       window.location.href = data.installUrl;
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  }
+
+  async function syncExistingInstallation(e) {
+    e.preventDefault();
+    const val = (document.getElementById('ghSyncAccountInput')?.value || '').trim();
+    if (!val) return;
+    try {
+      const payload = /^\d+$/.test(val) ? { installationId: Number(val) } : { accountLogin: val };
+      const data = await ApiClient.post('/api/github/me/installation', payload, { roleHint: 'team_leader' });
+      Utils.toast(`Synced GitHub installation #${data.installation?.installationId} (${data.installation?.accountLogin})`, 'success');
+      loadTeamGitHub();
     } catch (err) {
       Utils.toast(err.message, 'error');
     }
@@ -475,6 +496,7 @@ window.GitHubModule = (() => {
     hasPendingCallback: () => Boolean(pendingSelectionToken || pendingNotice),
     loadTeamGitHub,
     startInstall,
+    syncExistingInstallation,
     connectGameRepo,
     syncRepo,
     disconnectRepo,

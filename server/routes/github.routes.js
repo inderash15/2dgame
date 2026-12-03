@@ -8,6 +8,7 @@ const {
   isGitHubAppConfigured,
   getGitHubStatusMeta,
   getInstallationDetails,
+  listAppInstallations,
   listInstallationRepositories,
   fetchRepositoryTelemetry,
   signStatePayload,
@@ -130,9 +131,14 @@ function createGitHubRouter() {
           code: 'GITHUB_NOT_CONFIGURED'
         });
       }
+      const requestOrigin = cleanString(
+        req.headers.origin || (req.get('host') ? `${req.protocol}://${req.get('host')}` : ''),
+        200
+      ).replace(/\/+$/, '');
       const state = signStatePayload({
         teamId: req.teamId,
         username: req.user.username,
+        origin: requestOrigin,
         nonce: crypto.randomBytes(12).toString('hex'),
         exp: Date.now() + 15 * 60 * 1000
       });
@@ -159,7 +165,8 @@ function createGitHubRouter() {
       }
 
       if (setupAction === 'request' && !req.query.installation_id) {
-        const frontendOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+        const fallbackOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+        const frontendOrigin = state.origin || fallbackOrigin;
         if (req.query.format === 'json' || (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html'))) {
           return res.json({ ok: true, pendingApproval: true, teamId: state.teamId });
         }
@@ -211,7 +218,8 @@ function createGitHubRouter() {
         return res.json({ ok: true, teamId: state.teamId, installationId, accountLogin, selectionToken });
       }
 
-      const frontendOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+      const fallbackOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+      const frontendOrigin = state.origin || fallbackOrigin;
       const redirectUrl = `${frontendOrigin}/?github_install=${encodeURIComponent(selectionToken)}`;
       res.redirect(302, redirectUrl);
     } catch (err) {
@@ -221,6 +229,63 @@ function createGitHubRouter() {
 
   router.get('/api/github/setup', requireFeature('github'), handleGitHubSetupCallback);
   router.get('/api/github/callback', requireFeature('github'), handleGitHubSetupCallback);
+
+  // Sync an existing GitHub App installation by GitHub username or installationId (for users who clicked Save on GitHub's Configure page)
+  router.post('/api/github/me/installation', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
+    try {
+      if (!isGitHubAppConfigured()) {
+        return res.status(503).json({ error: 'GitHub App is not configured on server', code: 'GITHUB_NOT_CONFIGURED' });
+      }
+      const accountLoginInput = cleanString(req.body?.accountLogin, 100).replace(/^@/, '').toLowerCase();
+      const instIdInput = parseInt(req.body?.installationId, 10) || 0;
+      if (!accountLoginInput && !instIdInput) {
+        return res.status(400).json({ error: 'Enter your GitHub username (or Installation ID) to sync.' });
+      }
+
+      const installations = await listAppInstallations();
+      const matched = (Array.isArray(installations) ? installations : []).find(i =>
+        (instIdInput && i.id === instIdInput) ||
+        (accountLoginInput && String(i.account?.login || '').toLowerCase() === accountLoginInput)
+      );
+      if (!matched) {
+        return res.status(404).json({
+          error: `No GitHub App installation found for "${accountLoginInput || instIdInput}". Click "Install GitHub App" first and grant repository access.`
+        });
+      }
+
+      const otherOwner = await TeamWorkspace.findOne({
+        teamId: { $ne: req.teamId },
+        'githubInstallation.installationId': matched.id
+      }).select('teamId').lean();
+      if (otherOwner) {
+        return res.status(409).json({
+          error: `GitHub installation #${matched.id} (${matched.account?.login}) is already linked to Team ${otherOwner.teamId}.`
+        });
+      }
+
+      const ws = await ensureWorkspaceForTeam(req.teamId);
+      ws.githubInstallation = {
+        installationId: matched.id,
+        accountLogin: matched.account?.login || '',
+        accountType: matched.account?.type || '',
+        linkedAt: new Date()
+      };
+      await ws.save();
+
+      await recordAudit({
+        action: 'GITHUB_INSTALL_SYNCED',
+        details: `Synced existing GitHub installation ${matched.id} (${matched.account?.login}) for ${req.teamId}`,
+        actor: req.user.username,
+        actorRole: req.user.role,
+        targetTeamId: req.teamId,
+        ip: req.ip
+      });
+
+      res.json({ ok: true, installation: ws.githubInstallation });
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // ==========================================================================
   // MULTI-REPOSITORY TEAM LEADER APIS (ONE TEAM -> MULTIPLE ALLOCATED GAMES -> ONE REPO/GAME)

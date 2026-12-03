@@ -176,12 +176,18 @@ function verifyWebhookSignature(rawBodyBuffer, signatureHeader) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+async function listAppInstallations() {
+  const jwt = createAppJwt();
+  return ghFetch('https://api.github.com/app/installations?per_page=100', jwt);
+}
+
 module.exports = {
   isGitHubAppConfigured,
   getGitHubStatusMeta,
   createAppJwt,
   getInstallationToken,
   getInstallationDetails,
+  listAppInstallations,
   listInstallationRepositories,
   fetchRepositoryTelemetry,
   signStatePayload,
