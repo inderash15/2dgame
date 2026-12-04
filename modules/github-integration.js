@@ -657,20 +657,17 @@ window.GitHubModule = (() => {
           <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TEAMS WITH GITHUB</div><div class="stat-value mt-1">${stats.teamsWithGitHub || 0} / ${stats.totalTeams || 0}</div><div class="text-xs text-muted">${stats.teamAdoptionPct || 0}% adoption</div></div>
         </div>
 
-        <div class="surface-card mb-2" style="padding:1rem;">
+        <div class="surface-card mb-2" style="padding:0.8rem 1rem;">
           <div class="flex-between" style="flex-wrap:wrap; gap:0.5rem;">
             <div class="flex-center" style="gap:0.45rem; flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.adminSyncAll('incremental', false)">Sync All (Incremental)</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.adminSyncAll('full', false)">Full Resync All</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.adminSyncAll('incremental', false)">Sync All</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.adminSyncAll('incremental', true)">Retry Failed</button>
             </div>
             <div class="flex-center" style="gap:0.45rem; flex-wrap:wrap;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.exportAdminCsv('leaderboard')">Export Leaderboard CSV</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.exportAdminCsv('students')">Export Students CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.exportAdminCsv('departments')">Export Departments CSV</button>
             </div>
           </div>
-          <div class="text-xs text-muted mt-1">Counting Policy: SHA-deduplicated per repository (<code>repositoryId + sha</code>); bots excluded from student totals; unmapped contributors flagged separately.</div>
         </div>
 
         <div class="grid-2 mb-2">
