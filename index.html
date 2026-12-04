@@ -584,8 +584,19 @@
               <div class="fx-kpi-grid">
                 <div class="fx-kpi-card fx-kpi-hero">
                   <div class="fx-kpi-top">
+                    <span class="fx-kpi-label">Total Games</span>
+                    <div class="fx-kpi-icon"><i data-lucide="gamepad-2" width="16"></i></div>
+                  </div>
+                  <div class="fx-kpi-value" id="kpiTotalGames">0</div>
+                  <div class="fx-kpi-foot">
+                    <span class="fx-kpi-trend positive" id="kpiGamesAllocPill">0 allocated</span>
+                  </div>
+                </div>
+
+                <div class="fx-kpi-card">
+                  <div class="fx-kpi-top">
                     <span class="fx-kpi-label">Total Students</span>
-                    <div class="fx-kpi-icon"><i data-lucide="user-check" width="16"></i></div>
+                    <div class="fx-kpi-icon dark-icon"><i data-lucide="user-check" width="16"></i></div>
                   </div>
                   <div class="fx-kpi-value" id="kpiTotalStudents">0</div>
                   <div class="fx-kpi-foot">
@@ -601,17 +612,6 @@
                   <div class="fx-kpi-value" id="kpiTotalTeams">0</div>
                   <div class="fx-kpi-foot">
                     <span class="fx-kpi-trend orange" id="kpiTeamsSplitPill">0×7 · 0×6</span>
-                  </div>
-                </div>
-
-                <div class="fx-kpi-card">
-                  <div class="fx-kpi-top">
-                    <span class="fx-kpi-label">Total Games</span>
-                    <div class="fx-kpi-icon"><i data-lucide="gamepad-2" width="16"></i></div>
-                  </div>
-                  <div class="fx-kpi-value" id="kpiTotalGames">0</div>
-                  <div class="fx-kpi-foot">
-                    <span class="fx-kpi-trend positive" id="kpiGamesAllocPill">0 allocated</span>
                   </div>
                 </div>
 
@@ -639,30 +639,31 @@
 
                 <div class="fx-kpi-card">
                   <div class="fx-kpi-top">
-                    <span class="fx-kpi-label">Completed Evaluations</span>
-                    <div class="fx-kpi-icon"><i data-lucide="award" width="16"></i></div>
+                    <span class="fx-kpi-label">Mentors</span>
+                    <div class="fx-kpi-icon"><i data-lucide="graduation-cap" width="16"></i></div>
                   </div>
-                  <div class="fx-kpi-value" id="kpiCompletedEvaluations">0</div>
+                  <div class="fx-kpi-value" id="kpiTotalMentors">0</div>
                   <div class="fx-kpi-foot">
-                    <span class="fx-kpi-trend positive" id="kpiEvalAvgPill">Avg score —</span>
+                    <span class="fx-kpi-trend positive">Faculty Guides</span>
                   </div>
                 </div>
               </div>
 
-              <!-- Secondary Institutional Allocation & Integrity Strip (preserves all existing KPI IDs) -->
-              <div class="fx-metrics-strip">
-                <div class="fx-mini-stat"><span class="fx-mini-label">Mentors</span><span class="fx-mini-val" id="kpiTotalMentors">0</span></div>
-                <div class="fx-mini-stat"><span class="fx-mini-label">Allocated Games</span><span class="fx-mini-val" style="color:var(--fx-orange);" id="kpiAssignedGames">0</span></div>
-                <div class="fx-mini-stat"><span class="fx-mini-label">Unallocated</span><span class="fx-mini-val" id="kpiUnassignedGames">0</span></div>
-                <div class="fx-mini-stat"><span class="fx-mini-label">Published</span><span class="fx-mini-val" id="kpiPublishedCount">0</span></div>
-                <div class="fx-mini-stat"><span class="fx-mini-label">Pending / Draft</span><span class="fx-mini-val" id="kpiPendingCount">0</span></div>
-                <div class="fx-mini-stat"><span class="fx-mini-label">Not Started</span><span class="fx-mini-val" id="kpiProgNotStarted">0</span></div>
-                <div class="fx-mini-stat"><span class="fx-mini-label">In Progress</span><span class="fx-mini-val" id="kpiProgInProgress">0</span></div>
-                <div class="fx-mini-stat"><span class="fx-mini-label">Completed</span><span class="fx-mini-val" style="color:var(--fx-emerald);" id="kpiProgCompleted">0</span></div>
-                <div class="fx-mini-stat"><span class="fx-mini-label">6-Game Teams</span><span class="fx-mini-val" id="kpiTeams6">0</span></div>
-                <div class="fx-mini-stat"><span class="fx-mini-label">7-Game Teams</span><span class="fx-mini-val" id="kpiTeams7">0</span></div>
-                <div class="fx-mini-stat"><span class="fx-mini-label">Allocation %</span><span class="fx-mini-val" id="kpiCompletionPct">0%</span></div>
-                <div class="fx-mini-stat"><span class="fx-mini-label">Validation</span><span class="fx-mini-val" style="font-size:0.88rem;" id="kpiValidationStatus">Pending</span></div>
+              <!-- Hidden legacy KPI IDs preserved for backward compatibility -->
+              <div class="fx-metrics-strip" style="display:none;" aria-hidden="true">
+                <span id="kpiCompletedEvaluations">0</span>
+                <span id="kpiEvalAvgPill">Avg score —</span>
+                <span id="kpiAssignedGames">0</span>
+                <span id="kpiUnassignedGames">0</span>
+                <span id="kpiPublishedCount">0</span>
+                <span id="kpiPendingCount">0</span>
+                <span id="kpiProgNotStarted">0</span>
+                <span id="kpiProgInProgress">0</span>
+                <span id="kpiProgCompleted">0</span>
+                <span id="kpiTeams6">0</span>
+                <span id="kpiTeams7">0</span>
+                <span id="kpiCompletionPct">0%</span>
+                <span id="kpiValidationStatus">Pending</span>
               </div>
 
               <!-- Analytics Visualizations -->
