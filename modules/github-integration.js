@@ -495,29 +495,41 @@ window.GitHubModule = (() => {
     Object.values(adminCharts).forEach(ch => { try { ch?.destroy(); } catch { /* ignore */ } });
     adminCharts = {};
 
-    const daily = analytics?.dailyTrends || [];
-    const dailyCanvas = document.getElementById('adminGhDailyChart');
-    if (dailyCanvas && daily.length > 0) {
-      adminCharts.daily = new Chart(dailyCanvas, {
+    const depts = analytics?.departmentDistribution || [];
+    const connCanvas = document.getElementById('adminGhDeptConnChart');
+    if (connCanvas && depts.length > 0) {
+      adminCharts.deptConn = new Chart(connCanvas, {
         type: 'bar',
         data: {
-          labels: daily.map(d => d.date.slice(5)),
-          datasets: [{ label: 'Commits', data: daily.map(d => d.commits), backgroundColor: '#C9A45A', borderRadius: 4 }]
+          labels: depts.map(d => d.department),
+          datasets: [
+            { label: 'Total Teams Needed', data: depts.map(d => d.totalTeams || 0), backgroundColor: 'rgba(148, 163, 184, 0.45)', borderRadius: 5 },
+            { label: 'Connected Teams', data: depts.map(d => d.connectedTeams || 0), backgroundColor: '#10b981', borderRadius: 5 }
+          ]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: true, position: 'top' } },
+          scales: { y: { beginAtZero: true } }
+        }
       });
     }
 
-    const depts = analytics?.departmentDistribution || [];
     const deptCanvas = document.getElementById('adminGhDeptChart');
     if (deptCanvas && depts.length > 0) {
       adminCharts.dept = new Chart(deptCanvas, {
         type: 'bar',
         data: {
           labels: depts.map(d => d.department),
-          datasets: [{ label: 'Commits', data: depts.map(d => d.commits), backgroundColor: '#2563eb', borderRadius: 4 }]
+          datasets: [{ label: 'Total Commits', data: depts.map(d => d.commits || 0), backgroundColor: '#2563eb', borderRadius: 5 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
       });
     }
   }
@@ -663,9 +675,36 @@ window.GitHubModule = (() => {
           <div class="text-xs text-muted mt-1">Counting Policy: SHA-deduplicated per repository (<code>repositoryId + sha</code>); bots excluded from student totals; unmapped contributors flagged separately.</div>
         </div>
 
-        <div class="surface-card mb-2" style="padding:1.1rem;">
-          <h3 class="text-sm mb-2">Department Commit Distribution</h3>
-          ${(analytics.departmentDistribution || []).length ? '<div style="height:190px;"><canvas id="adminGhDeptChart"></canvas></div>' : '<div class="text-xs text-muted">No department commit data available yet.</div>'}
+        <div class="grid-2 mb-2">
+          <div class="surface-card" style="padding:1.1rem;">
+            <div class="flex-between mb-1">
+              <div>
+                <h3 class="text-sm">Department Connection Progress</h3>
+                <p class="text-xs text-muted">Total teams needed vs currently connected teams per department</p>
+              </div>
+            </div>
+            ${(analytics.departmentDistribution || []).length ? `
+              <div style="height:190px;"><canvas id="adminGhDeptConnChart"></canvas></div>
+              <div class="flex-center mt-2" style="gap:0.4rem; flex-wrap:wrap; justify-content:flex-start;">
+                ${(analytics.departmentDistribution || []).map(d => {
+                  const pct = d.totalTeams ? Math.round((d.connectedTeams / d.totalTeams) * 100) : 0;
+                  return `<span class="badge ${pct >= 50 ? 'badge-green' : pct > 0 ? 'badge-blue' : 'badge-slate'} mono">${Utils.escapeHtml(d.department)}: ${d.connectedTeams}/${d.totalTeams} teams (${pct}%)</span>`;
+                }).join('')}
+              </div>` : '<div class="text-xs text-muted">No department data available yet.</div>'}
+          </div>
+          <div class="surface-card" style="padding:1.1rem;">
+            <div class="flex-between mb-1">
+              <div>
+                <h3 class="text-sm">Department-Wise Total Commit Contribution</h3>
+                <p class="text-xs text-muted">Total verified GitHub commits contributed by each department</p>
+              </div>
+            </div>
+            ${(analytics.departmentDistribution || []).length ? `
+              <div style="height:190px;"><canvas id="adminGhDeptChart"></canvas></div>
+              <div class="flex-center mt-2" style="gap:0.4rem; flex-wrap:wrap; justify-content:flex-start;">
+                ${(analytics.departmentDistribution || []).map(d => `<span class="badge ${d.commits > 0 ? 'badge-amber' : 'badge-slate'} mono">${Utils.escapeHtml(d.department)}: ${d.commits} commits (${d.repos} repos)</span>`).join('')}
+              </div>` : '<div class="text-xs text-muted">No department commit data available yet.</div>'}
+          </div>
         </div>
 
         <div class="surface-card mb-2" style="padding:1.2rem;">

@@ -528,15 +528,33 @@ async function getAdminAnalytics(filters = {}) {
     });
   }
 
-  // Department & Game distributions
+  // Department & Game distributions (include every department even with 0 connections)
   const deptDistMap = new Map();
+  for (const t of teamAdoption) {
+    const dept = t.department || 'Unknown';
+    if (!deptDistMap.has(dept)) {
+      deptDistMap.set(dept, {
+        department: dept,
+        totalTeams: 0,
+        connectedTeams: 0,
+        allocatedGames: 0,
+        repos: 0,
+        commits: 0,
+        mergedPRs: 0
+      });
+    }
+    const d = deptDistMap.get(dept);
+    d.totalTeams += 1;
+    if (t.connectedRepositories > 0) d.connectedTeams += 1;
+    d.allocatedGames += t.allocatedGames || 0;
+    d.repos += t.connectedRepositories || 0;
+    d.commits += t.totalCommits || 0;
+  }
   for (const r of activeRepos) {
     const dept = teamById.get(r.teamId)?.department || 'Unknown';
-    if (!deptDistMap.has(dept)) deptDistMap.set(dept, { department: dept, commits: 0, repos: 0, mergedPRs: 0 });
-    const d = deptDistMap.get(dept);
-    d.commits += r.commitCount || 0;
-    d.repos += 1;
-    d.mergedPRs += r.pullRequestsSummary?.merged || 0;
+    if (deptDistMap.has(dept)) {
+      deptDistMap.get(dept).mergedPRs += r.pullRequestsSummary?.merged || 0;
+    }
   }
 
   const totalCommits = activeRepos.reduce((s, r) => s + (r.commitCount || 0), 0);
