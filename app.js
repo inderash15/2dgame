@@ -1238,6 +1238,7 @@ const TeamManager = {
       <form onsubmit="TeamManager.saveEdit(event, '${Utils.escapeHtml(tNo)}')">
         <div class="grid-2">
           <div class="form-group"><label class="form-label">Team Leader</label><input id="edTLeader" class="form-control" value="${Utils.escapeHtml(t.leaderName)}" required /></div>
+          <div class="form-group"><label class="form-label">Register Number</label><input id="edTRegNo" class="form-control mono" value="${Utils.escapeHtml(t.registerNumber||'')}" required /></div>
           <div class="form-group"><label class="form-label">Department</label><input id="edTDept" class="form-control" value="${Utils.escapeHtml(t.department)}" required /></div>
           <div class="form-group"><label class="form-label">Faculty Mentor</label><input id="edTMentor" class="form-control" value="${Utils.escapeHtml(t.facultyMentor)}" required /></div>
           <div class="form-group"><label class="form-label">Optional Access Code</label><input id="edTCode" class="form-control" value="${Utils.escapeHtml(t.accessCode||'')}" placeholder="Blank = open lookup" /></div>
@@ -1248,12 +1249,31 @@ const TeamManager = {
   async saveEdit(e, tNo) {
     e.preventDefault();
     const t = AppState.teams.find(x => x.teamNumber === tNo);
-    t.leaderName = document.getElementById('edTLeader').value.trim();
-    t.department = document.getElementById('edTDept').value.trim();
-    t.facultyMentor = document.getElementById('edTMentor').value.trim();
-    t.accessCode = document.getElementById('edTCode').value.trim();
+    const leaderName = document.getElementById('edTLeader').value.trim();
+    const registerNumber = document.getElementById('edTRegNo').value.trim().toUpperCase();
+    const department = document.getElementById('edTDept').value.trim();
+    const facultyMentor = document.getElementById('edTMentor').value.trim();
+    const accessCode = document.getElementById('edTCode').value.trim();
+
+    if (window.ApiClient && Utils.getApiBase() !== null) {
+      try {
+        await ApiClient.patch(`/api/admin/teams/${encodeURIComponent(tNo)}`, {
+          leaderName, registerNumber, department, facultyMentor
+        }, { roleHint: 'admin' });
+      } catch (err) {
+        Utils.toast(err.message, 'error');
+        return;
+      }
+    }
+
+    t.leaderName = leaderName;
+    t.registerNumber = registerNumber;
+    t.department = department;
+    t.facultyMentor = facultyMentor;
+    t.accessCode = accessCode;
     await DataRepository.saveState(['teams']);
-    await DataRepository.logAudit('TEAM_EDIT', `Updated team ${tNo}`);
+    await DataRepository.logAudit('TEAM_EDIT', `Updated team ${tNo} (Reg: ${registerNumber})`);
+    Utils.toast(`Updated ${tNo} (${registerNumber}).`, 'success');
     ModalUI.close(); this.render(1);
   }
 };
@@ -2362,8 +2382,44 @@ const App = {
 
     LibraryModule.refreshFilters();
     if (AuthModule.isAuthenticated()) AdminUI.renderOverview();
+  },
+  initCoordinatorPasses() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('.coord-pass-card').forEach(card => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const rx = (((y / rect.height) - 0.5) * -8).toFixed(2);
+        const ry = (((x / rect.width) - 0.5) * 8).toFixed(2);
+        card.style.setProperty('--mx', `${((x / rect.width) * 100).toFixed(1)}%`);
+        card.style.setProperty('--my', `${((y / rect.height) * 100).toFixed(1)}%`);
+        card.style.setProperty('--rx', `${rx}deg`);
+        card.style.setProperty('--ry', `${ry}deg`);
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.setProperty('--rx', '0deg');
+        card.style.setProperty('--ry', '0deg');
+      });
+    });
+  },
+  copyCoordinatorPhone(btn) {
+    const phone = btn?.dataset?.phone || '';
+    if (!phone) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(phone).catch(() => {});
+    }
+    btn.classList.add('copied');
+    btn.innerHTML = '<i data-lucide="check" width="13"></i>';
+    if (window.lucide) lucide.createIcons();
+    Utils.toast(`Copied ${phone}`, 'success');
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = '<i data-lucide="copy" width="13"></i>';
+      if (window.lucide) lucide.createIcons();
+    }, 1600);
   }
 };
 
-window.addEventListener('DOMContentLoaded', () => App.init());
+window.addEventListener('DOMContentLoaded', () => { App.init(); App.initCoordinatorPasses(); });
   

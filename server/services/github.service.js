@@ -50,7 +50,13 @@ function createAppJwt() {
   return `${signingInput}.${sig}`;
 }
 
-async function ghFetch(url, token, options = {}) {
+function isBotContributor(login, type = '') {
+  if (String(type).toLowerCase() === 'bot') return true;
+  const l = String(login || '').toLowerCase();
+  return l.endsWith('[bot]') || l === 'dependabot' || l === 'github-actions' || l === 'renovate[bot]';
+}
+
+async function ghFetch(url, token, options = {}, attempt = 0) {
   const res = await fetch(url, {
     ...options,
     headers: {
@@ -60,15 +66,27 @@ async function ghFetch(url, token, options = {}) {
       'User-Agent': 'GAMEHUB-Monitoring-Platform',
       ...(options.headers || {})
     },
-    signal: AbortSignal.timeout(10000)
+    signal: AbortSignal.timeout(12000)
   });
+
+  if ((res.status === 429 || res.status >= 500) && attempt < 2) {
+    const retryAfterSec = parseInt(res.headers.get('retry-after') || '0', 10);
+    const delayMs = retryAfterSec > 0 ? Math.min(retryAfterSec * 1000, 5000) : (400 * Math.pow(2, attempt));
+    await new Promise(r => setTimeout(r, delayMs));
+    return ghFetch(url, token, options, attempt + 1);
+  }
+
   const text = await res.text();
   let json = null;
   try { json = text ? JSON.parse(text) : null; } catch { json = null; }
   if (!res.ok) {
+    const remaining = res.headers.get('x-ratelimit-remaining');
+    const reset = res.headers.get('x-ratelimit-reset');
     const msg = json?.message || text || `GitHub API error (${res.status})`;
     const err = new Error(msg);
     err.status = res.status;
+    if (remaining !== null) err.rateLimitRemaining = Number(remaining);
+    if (reset) err.rateLimitResetAt = new Date(Number(reset) * 1000);
     throw err;
   }
   return json;
@@ -93,16 +111,94 @@ async function listInstallationRepositories(installationId) {
   return { token, repositories: data.repositories || [] };
 }
 
+async function fetchTotalCommitCount(base, token, fallbackCount = 0) {
+  try {
+    const res = await fetch(`${base}/commits?per_page=1`, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'GAMEHUB-Monitoring-Platform'
+      },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!res.ok) return fallbackCount;
+    const link = res.headers.get('link') || '';
+    const m = link.match(/[?&]page=(\d+)>;\s*rel="last"/i);
+    if (m) return parseInt(m[1], 10);
+    const data = await res.json().catch(() => []);
+    return Array.isArray(data) ? data.length : fallbackCount;
+  } catch {
+    return fallbackCount;
+  }
+}
+
+async function fetchPaginatedCommits(installationId, owner, repo, { since = null, maxPages = 10, perPage = 100 } = {}) {
+  const token = await getInstallationToken(installationId);
+  const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits`;
+  const all = [];
+  let rateLimitRemaining = null;
+  let rateLimitResetAt = null;
+
+  for (let page = 1; page <= maxPages; page++) {
+    const params = new URLSearchParams({ per_page: String(perPage), page: String(page) });
+    if (since) params.set('since', new Date(since).toISOString());
+    const res = await fetch(`${base}?${params.toString()}`, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'GAMEHUB-Monitoring-Platform'
+      },
+      signal: AbortSignal.timeout(12000)
+    });
+    const rem = res.headers.get('x-ratelimit-remaining');
+    const rst = res.headers.get('x-ratelimit-reset');
+    if (rem !== null) rateLimitRemaining = Number(rem);
+    if (rst) rateLimitResetAt = new Date(Number(rst) * 1000);
+    if (!res.ok) {
+      if (res.status === 409) break; // Empty repository
+      const errText = await res.text().catch(() => '');
+      const err = new Error(`GitHub commits fetch failed (${res.status}): ${errText.slice(0, 200)}`);
+      err.status = res.status;
+      err.rateLimitRemaining = rateLimitRemaining;
+      err.rateLimitResetAt = rateLimitResetAt;
+      throw err;
+    }
+    const batch = await res.json();
+    if (!Array.isArray(batch) || batch.length === 0) break;
+    for (const c of batch) {
+      const login = c.author?.login || '';
+      const authorType = c.author?.type || '';
+      all.push({
+        sha: c.sha,
+        message: (c.commit?.message || '').split('\n')[0].slice(0, 500),
+        authorLogin: login.toLowerCase(),
+        authorName: c.commit?.author?.name || login || 'Unknown',
+        authorEmail: (c.commit?.author?.email || '').toLowerCase(),
+        isBot: isBotContributor(login, authorType),
+        committedAt: c.commit?.author?.date ? new Date(c.commit.author.date) : new Date(),
+        url: c.html_url || ''
+      });
+    }
+    if (batch.length < perPage) break;
+  }
+
+  return { commits: all, rateLimitRemaining, rateLimitResetAt };
+}
+
 async function fetchRepositoryTelemetry(installationId, owner, repo) {
   const token = await getInstallationToken(installationId);
   const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
 
-  const [repoMeta, commitsRaw, contributorsRaw, pullsRaw, branchesRaw] = await Promise.all([
+  const [repoMeta, commitsRaw, contributorsRaw, pullsRaw, issuesRaw, branchesRaw, totalCommitsCount] = await Promise.all([
     ghFetch(base, token),
     ghFetch(`${base}/commits?per_page=15`, token).catch(() => []),
-    ghFetch(`${base}/contributors?per_page=20`, token).catch(() => []),
-    ghFetch(`${base}/pulls?state=all&per_page=50`, token).catch(() => []),
-    ghFetch(`${base}/branches?per_page=100`, token).catch(() => [])
+    ghFetch(`${base}/contributors?per_page=100`, token).catch(() => []),
+    ghFetch(`${base}/pulls?state=all&per_page=100`, token).catch(() => []),
+    ghFetch(`${base}/issues?state=all&per_page=100`, token).catch(() => []),
+    ghFetch(`${base}/branches?per_page=100`, token).catch(() => []),
+    fetchTotalCommitCount(base, token, 0)
   ]);
 
   const recentCommits = (Array.isArray(commitsRaw) ? commitsRaw : []).map(c => ({
@@ -118,8 +214,11 @@ async function fetchRepositoryTelemetry(installationId, owner, repo) {
   const contributors = (Array.isArray(contributorsRaw) ? contributorsRaw : []).map(c => ({
     login: c.login,
     avatarUrl: c.avatar_url,
-    contributions: c.contributions || 0
+    contributions: c.contributions || 0,
+    type: isBotContributor(c.login, c.type) ? 'Bot' : 'User'
   }));
+  const humanContributorsCount = contributors.filter(c => c.type !== 'Bot').length;
+  const botContributorsCount = contributors.filter(c => c.type === 'Bot').length;
 
   const pulls = Array.isArray(pullsRaw) ? pullsRaw : [];
   const pullRequestsSummary = {
@@ -127,6 +226,14 @@ async function fetchRepositoryTelemetry(installationId, owner, repo) {
     closed: pulls.filter(p => p.state === 'closed' && !p.merged_at).length,
     merged: pulls.filter(p => Boolean(p.merged_at)).length
   };
+
+  const pureIssues = (Array.isArray(issuesRaw) ? issuesRaw : []).filter(i => !i.pull_request);
+  const issuesSummary = {
+    open: pureIssues.filter(i => i.state === 'open').length,
+    closed: pureIssues.filter(i => i.state === 'closed').length
+  };
+
+  const commitCount = totalCommitsCount > 0 ? totalCommitsCount : recentCommits.length;
 
   return {
     repoId: repoMeta.id,
@@ -138,10 +245,15 @@ async function fetchRepositoryTelemetry(installationId, owner, repo) {
     defaultBranch: repoMeta.default_branch || 'main',
     description: repoMeta.description || '',
     language: repoMeta.language || '',
+    commitCount,
     latestCommit,
     recentCommits,
     contributors,
+    uniqueContributorsCount: contributors.length,
+    humanContributorsCount,
+    botContributorsCount,
     pullRequestsSummary,
+    issuesSummary,
     branchesCount: Array.isArray(branchesRaw) ? branchesRaw.length : 1
   };
 }
@@ -176,13 +288,21 @@ function verifyWebhookSignature(rawBodyBuffer, signatureHeader) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+async function listAppInstallations() {
+  const jwt = createAppJwt();
+  return ghFetch('https://api.github.com/app/installations?per_page=100', jwt);
+}
+
 module.exports = {
   isGitHubAppConfigured,
   getGitHubStatusMeta,
+  isBotContributor,
   createAppJwt,
   getInstallationToken,
   getInstallationDetails,
+  listAppInstallations,
   listInstallationRepositories,
+  fetchPaginatedCommits,
   fetchRepositoryTelemetry,
   signStatePayload,
   verifyStatePayload,

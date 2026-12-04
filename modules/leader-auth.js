@@ -79,7 +79,6 @@ window.TeamAuthModule = (() => {
       App.navigate('team-workspace');
     } catch (err) {
       Utils.toast(err.message, 'error');
-      if (err.code === 'ACCOUNT_NOT_ACTIVATED') switchAuthTab('activate');
     }
   }
 

@@ -1,19 +1,26 @@
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 const express = require('express');
-const { Team, Allocation, Game, TeamWorkspace, GitHubRepository, GitHubActivity } = require('../models');
+const { Team, Allocation, Game, TeamWorkspace, GitHubRepository, GitHubActivity, StudentGitHubIdentity } = require('../models');
 const { requireTeamLeader, requireAdmin, requireMentor } = require('../middleware/auth');
 const { normalizeTeamId, cleanString } = require('../middleware/validate');
 const {
   isGitHubAppConfigured,
   getGitHubStatusMeta,
   getInstallationDetails,
+  listAppInstallations,
   listInstallationRepositories,
   fetchRepositoryTelemetry,
   signStatePayload,
   verifyStatePayload,
   verifyWebhookSignature
 } = require('../services/github.service');
+const {
+  syncRepositoryCommits,
+  syncAllActiveRepositories,
+  recordCommitsFromWebhook,
+  getAdminAnalytics
+} = require('../services/github-analytics.service');
 const { recomputeOperationalProgress, emitMonitoringEvent } = require('../services/progress.service');
 const { recordAudit } = require('../services/audit.service');
 const { requireFeature } = require('../config/features');
@@ -130,9 +137,14 @@ function createGitHubRouter() {
           code: 'GITHUB_NOT_CONFIGURED'
         });
       }
+      const requestOrigin = cleanString(
+        req.headers.origin || (req.get('host') ? `${req.protocol}://${req.get('host')}` : ''),
+        200
+      ).replace(/\/+$/, '');
       const state = signStatePayload({
         teamId: req.teamId,
         username: req.user.username,
+        origin: requestOrigin,
         nonce: crypto.randomBytes(12).toString('hex'),
         exp: Date.now() + 15 * 60 * 1000
       });
@@ -159,7 +171,8 @@ function createGitHubRouter() {
       }
 
       if (setupAction === 'request' && !req.query.installation_id) {
-        const frontendOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+        const fallbackOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+        const frontendOrigin = state.origin || fallbackOrigin;
         if (req.query.format === 'json' || (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html'))) {
           return res.json({ ok: true, pendingApproval: true, teamId: state.teamId });
         }
@@ -211,7 +224,8 @@ function createGitHubRouter() {
         return res.json({ ok: true, teamId: state.teamId, installationId, accountLogin, selectionToken });
       }
 
-      const frontendOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+      const fallbackOrigin = (process.env.FRONTEND_ORIGIN || process.env.CORS_ORIGINS?.split(',')[0] || '').trim().replace(/\/+$/, '');
+      const frontendOrigin = state.origin || fallbackOrigin;
       const redirectUrl = `${frontendOrigin}/?github_install=${encodeURIComponent(selectionToken)}`;
       res.redirect(302, redirectUrl);
     } catch (err) {
@@ -221,6 +235,63 @@ function createGitHubRouter() {
 
   router.get('/api/github/setup', requireFeature('github'), handleGitHubSetupCallback);
   router.get('/api/github/callback', requireFeature('github'), handleGitHubSetupCallback);
+
+  // Sync an existing GitHub App installation by GitHub username or installationId (for users who clicked Save on GitHub's Configure page)
+  router.post('/api/github/me/installation', requireFeature('github'), requireTeamLeader, async (req, res, next) => {
+    try {
+      if (!isGitHubAppConfigured()) {
+        return res.status(503).json({ error: 'GitHub App is not configured on server', code: 'GITHUB_NOT_CONFIGURED' });
+      }
+      const accountLoginInput = cleanString(req.body?.accountLogin, 100).replace(/^@/, '').toLowerCase();
+      const instIdInput = parseInt(req.body?.installationId, 10) || 0;
+      if (!accountLoginInput && !instIdInput) {
+        return res.status(400).json({ error: 'Enter your GitHub username (or Installation ID) to sync.' });
+      }
+
+      const installations = await listAppInstallations();
+      const matched = (Array.isArray(installations) ? installations : []).find(i =>
+        (instIdInput && i.id === instIdInput) ||
+        (accountLoginInput && String(i.account?.login || '').toLowerCase() === accountLoginInput)
+      );
+      if (!matched) {
+        return res.status(404).json({
+          error: `No GitHub App installation found for "${accountLoginInput || instIdInput}". Click "Install GitHub App" first and grant repository access.`
+        });
+      }
+
+      const otherOwner = await TeamWorkspace.findOne({
+        teamId: { $ne: req.teamId },
+        'githubInstallation.installationId': matched.id
+      }).select('teamId').lean();
+      if (otherOwner) {
+        return res.status(409).json({
+          error: `GitHub installation #${matched.id} (${matched.account?.login}) is already linked to Team ${otherOwner.teamId}.`
+        });
+      }
+
+      const ws = await ensureWorkspaceForTeam(req.teamId);
+      ws.githubInstallation = {
+        installationId: matched.id,
+        accountLogin: matched.account?.login || '',
+        accountType: matched.account?.type || '',
+        linkedAt: new Date()
+      };
+      await ws.save();
+
+      await recordAudit({
+        action: 'GITHUB_INSTALL_SYNCED',
+        details: `Synced existing GitHub installation ${matched.id} (${matched.account?.login}) for ${req.teamId}`,
+        actor: req.user.username,
+        actorRole: req.user.role,
+        targetTeamId: req.teamId,
+        ip: req.ip
+      });
+
+      res.json({ ok: true, installation: ws.githubInstallation });
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // ==========================================================================
   // MULTI-REPOSITORY TEAM LEADER APIS (ONE TEAM -> MULTIPLE ALLOCATED GAMES -> ONE REPO/GAME)
@@ -429,7 +500,7 @@ function createGitHubRouter() {
 
     const ws = await ensureWorkspaceForTeam(req.teamId);
     const telemetry = await fetchRepositoryTelemetry(inst.installationId, matched.owner.login, matched.name);
-    const commitCount = (telemetry.recentCommits || []).length;
+    const commitCount = telemetry.commitCount || (telemetry.recentCommits || []).length;
 
     const repoDoc = await GitHubRepository.create({
       teamId: req.teamId,
@@ -454,7 +525,11 @@ function createGitHubRouter() {
       recentCommits: telemetry.recentCommits,
       commitCount,
       contributors: telemetry.contributors,
+      uniqueContributorsCount: telemetry.uniqueContributorsCount || 0,
+      humanContributorsCount: telemetry.humanContributorsCount || 0,
+      botContributorsCount: telemetry.botContributorsCount || 0,
       pullRequestsSummary: telemetry.pullRequestsSummary,
+      issuesSummary: telemetry.issuesSummary || { open: 0, closed: 0 },
       branchesCount: telemetry.branchesCount,
       lastSyncedAt: new Date(),
       syncStatus: 'Synced',
@@ -466,6 +541,7 @@ function createGitHubRouter() {
     });
 
     await syncInitialCommitsActivity(repoDoc, req.teamId, telemetry);
+    syncRepositoryCommits(repoDoc, { mode: 'full', triggeredBy: req.user.username }).catch(() => {});
 
     ws.activityLog.unshift({
       type: 'github_connected',
@@ -582,7 +658,7 @@ function createGitHubRouter() {
           defaultBranch: telemetry.defaultBranch,
           latestCommit: telemetry.latestCommit,
           recentCommits: telemetry.recentCommits,
-          commitCount: (telemetry.recentCommits || []).length,
+          commitCount: telemetry.commitCount || (telemetry.recentCommits || []).length,
           contributors: telemetry.contributors,
           pullRequestsSummary: telemetry.pullRequestsSummary,
           branchesCount: telemetry.branchesCount,
@@ -651,7 +727,7 @@ function createGitHubRouter() {
           language: telemetry.language,
           latestCommit: telemetry.latestCommit,
           recentCommits: telemetry.recentCommits,
-          commitCount: Math.max(repo.commitCount || 0, (telemetry.recentCommits || []).length),
+          commitCount: telemetry.commitCount || Math.max(repo.commitCount || 0, (telemetry.recentCommits || []).length),
           contributors: telemetry.contributors,
           pullRequestsSummary: telemetry.pullRequestsSummary,
           branchesCount: telemetry.branchesCount,
@@ -948,6 +1024,7 @@ function createGitHubRouter() {
 
         if (eventType === 'push' && commitSha) {
           const head = payload.head_commit;
+          await recordCommitsFromWebhook(repo, payload.commits || [], branch);
           repo.commitCount = (repo.commitCount || 0) + Math.max(1, commitCount);
           repo.latestCommit = {
             sha: commitSha,
@@ -1084,76 +1161,182 @@ function createGitHubRouter() {
 
   router.get('/api/admin/github/overview', requireFeature('github'), requireAdmin, async (req, res, next) => {
     try {
-      const [teams, repos, activities, latestAlloc, totalEvents] = await Promise.all([
-        Team.find().select('teamId leaderName department facultyMentor').sort({ teamId: 1 }).lean(),
-        GitHubRepository.find({ isActive: true }).sort({ updatedAt: -1 }).lean(),
-        GitHubActivity.find().sort({ occurredAt: -1 }).limit(200).lean(),
-        Allocation.findOne({ status: { $in: ['Published', 'Locked'] } }).sort({ createdAt: -1 }).lean(),
-        GitHubActivity.countDocuments()
-      ]);
-
-      const allocByTeam = new Map();
-      let totalAllocatedGames = 0;
-      for (const a of (latestAlloc?.assignments || [])) {
-        const tid = normalizeTeamId(a.teamId);
-        allocByTeam.set(tid, (allocByTeam.get(tid) || 0) + 1);
-        totalAllocatedGames++;
-      }
-
-      const reposByTeam = new Map();
-      for (const r of repos) {
-        if (!reposByTeam.has(r.teamId)) reposByTeam.set(r.teamId, []);
-        reposByTeam.get(r.teamId).push(r);
-      }
-
-      const teamAdoption = teams.map(t => {
-        const allocated = allocByTeam.get(t.teamId) || 0;
-        const linked = reposByTeam.get(t.teamId) || [];
-        return {
-          teamId: t.teamId,
-          leaderName: t.leaderName,
-          department: t.department,
-          facultyMentor: t.facultyMentor,
-          allocatedGames: allocated,
-          connectedRepositories: linked.length,
-          unlinkedGames: Math.max(0, allocated - linked.length),
-          totalCommits: linked.reduce((s, r) => s + (r.commitCount || 0), 0),
-          syncStatuses: [...new Set(linked.map(r => r.syncStatus))]
-        };
+      const result = await getAdminAnalytics({
+        period: cleanString(req.query.period, 20) || 'all',
+        from: cleanString(req.query.from, 40),
+        to: cleanString(req.query.to, 40),
+        department: cleanString(req.query.department, 60),
+        mentor: cleanString(req.query.mentor, 120),
+        gameId: cleanString(req.query.gameId, 30),
+        statusFilter: cleanString(req.query.statusFilter, 40) || 'all',
+        search: cleanString(req.query.search, 120),
+        page: req.query.page,
+        limit: req.query.limit
       });
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
 
-      const gameCommitActivity = repos.map(r => ({
-        teamId: r.teamId,
-        gameId: r.gameId,
-        gameTitle: r.gameTitle,
-        fullName: r.fullName,
-        repositoryId: r.repositoryId,
-        commitCount: r.commitCount || 0,
-        openPRs: r.pullRequestsSummary?.open || 0,
-        mergedPRs: r.pullRequestsSummary?.merged || 0,
-        syncStatus: r.syncStatus,
-        lastSyncedAt: r.lastSyncedAt
-      }));
+  // Admin: Sync all active repositories (incremental or full, or retry failed only)
+  router.post('/api/admin/github/sync-all', requireFeature('github'), requireAdmin, async (req, res, next) => {
+    try {
+      const mode = req.body?.mode === 'full' ? 'full' : 'incremental';
+      const onlyFailed = Boolean(req.body?.onlyFailed);
+      const summary = await syncAllActiveRepositories({
+        mode,
+        onlyFailed,
+        triggeredBy: req.user?.username || 'admin'
+      });
+      await recordAudit({
+        action: 'ADMIN_GITHUB_SYNC_ALL',
+        details: `Synced ${summary.synced}/${summary.totalRepos} repositories (${mode}, ${summary.newCommitsInserted} new commits)`,
+        actor: req.user?.username || 'admin',
+        actorRole: 'admin',
+        ip: req.ip
+      });
+      res.json({ ok: true, ...summary });
+    } catch (err) {
+      next(err);
+    }
+  });
 
-      const teamsWithGitHub = teamAdoption.filter(t => t.connectedRepositories > 0).length;
+  // Admin: Sync an individual repository with full/incremental commit history
+  router.post('/api/admin/github/repositories/:repoId/sync', requireFeature('github'), requireAdmin, async (req, res, next) => {
+    try {
+      const paramId = cleanString(req.params.repoId, 128);
+      const or = [];
+      if (mongoose.Types.ObjectId.isValid(paramId)) or.push({ _id: paramId });
+      const num = Number(paramId);
+      if (Number.isInteger(num) && num > 0) or.push({ repositoryId: num }, { repoId: num });
+      if (or.length === 0) return res.status(400).json({ error: 'Invalid repository identifier' });
 
-      res.json({
-        ok: true,
-        stats: {
-          totalTeams: teams.length,
-          totalAllocatedGames,
-          totalConnectedRepositories: repos.length,
-          unlinkedGameRepositories: Math.max(0, totalAllocatedGames - repos.length),
-          teamsWithGitHub,
-          teamsWithoutGitHub: Math.max(0, teams.length - teamsWithGitHub),
-          teamAdoptionPct: teams.length ? Math.round((teamsWithGitHub / teams.length) * 100) : 0,
-          totalEvents
+      const repo = await GitHubRepository.findOne({ isActive: true, $or: or });
+      if (!repo) return res.status(404).json({ error: 'Active repository not found' });
+
+      const mode = req.body?.mode === 'full' ? 'full' : 'incremental';
+      const result = await syncRepositoryCommits(repo, { mode, triggeredBy: req.user?.username || 'admin' });
+      if (!result.ok && !result.skipped) {
+        return res.status(502).json({ error: result.error || 'Repository sync failed' });
+      }
+      await recordAudit({
+        action: 'ADMIN_GITHUB_SYNC_REPO',
+        details: `Synced ${repo.fullName} (${repo.teamId}/${repo.gameId}, mode=${mode})`,
+        actor: req.user?.username || 'admin',
+        actorRole: 'admin',
+        targetTeamId: repo.teamId,
+        ip: req.ip
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Admin: Map GitHub username to a student identity
+  router.post('/api/admin/github/identities', requireFeature('github'), requireAdmin, async (req, res, next) => {
+    try {
+      const teamId = normalizeTeamId(req.body?.teamId);
+      const studentId = cleanString(req.body?.studentId, 40).toUpperCase();
+      const studentName = cleanString(req.body?.studentName, 160);
+      const githubUsername = cleanString(req.body?.githubUsername, 100).replace(/^@/, '').toLowerCase();
+      const notes = cleanString(req.body?.notes, 300);
+
+      if (!teamId || !studentId || !studentName || !githubUsername) {
+        return res.status(400).json({ error: 'teamId, studentId, studentName, and githubUsername are required' });
+      }
+      const team = await Team.findOne({ teamId }).lean();
+      if (!team) return res.status(404).json({ error: `Team ${teamId} not found` });
+
+      const doc = await StudentGitHubIdentity.findOneAndUpdate(
+        { githubUsername },
+        {
+          $set: {
+            studentId,
+            studentName,
+            teamId,
+            githubUsername,
+            verified: true,
+            mappedBy: req.user?.username || 'admin',
+            mappedAt: new Date(),
+            notes
+          }
         },
-        teamAdoption,
-        gameCommitActivity,
-        repositories: repos,
-        activities
+        { upsert: true, new: true }
+      );
+
+      await recordAudit({
+        action: 'ADMIN_GITHUB_IDENTITY_MAPPED',
+        details: `Mapped GitHub @${githubUsername} to ${studentName} (${studentId}, ${teamId})`,
+        actor: req.user?.username || 'admin',
+        actorRole: 'admin',
+        targetTeamId: teamId,
+        ip: req.ip
       });
+      res.json({ ok: true, identity: doc });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/api/admin/github/identities/:githubUsername', requireFeature('github'), requireAdmin, async (req, res, next) => {
+    try {
+      const githubUsername = cleanString(req.params.githubUsername, 100).replace(/^@/, '').toLowerCase();
+      if (!githubUsername) return res.status(400).json({ error: 'githubUsername required' });
+      const deleted = await StudentGitHubIdentity.findOneAndDelete({ githubUsername });
+      if (!deleted) return res.status(404).json({ error: 'Identity mapping not found' });
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Admin: Export filtered CSV reports (leaderboard, students, departments, repositories)
+  router.get('/api/admin/github/export', requireFeature('github'), requireAdmin, async (req, res, next) => {
+    try {
+      const type = cleanString(req.query.type, 30) || 'leaderboard';
+      const analytics = await getAdminAnalytics({
+        period: cleanString(req.query.period, 20) || 'all',
+        from: cleanString(req.query.from, 40),
+        to: cleanString(req.query.to, 40),
+        department: cleanString(req.query.department, 60),
+        mentor: cleanString(req.query.mentor, 120),
+        gameId: cleanString(req.query.gameId, 30),
+        statusFilter: cleanString(req.query.statusFilter, 40) || 'all',
+        search: cleanString(req.query.search, 120),
+        page: 1,
+        limit: 5000
+      });
+
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      let rows = [];
+      let filename = 'gamehub_github_report.csv';
+
+      if (type === 'students') {
+        filename = 'gamehub_student_contributions.csv';
+        rows.push(['Student ID', 'Student Name', 'GitHub Username', 'Mapped', 'Team ID', 'Department', 'Mentor', 'Games', 'Total Commits', 'Status', 'Last Activity']);
+        for (const s of analytics.studentContributions) {
+          rows.push([s.studentId, s.studentName, s.githubUsername, s.mapped ? 'Yes' : 'No', s.teamId, s.department, s.facultyMentor, (s.games || []).join('; '), s.totalCommits, s.status, s.lastActivityAt ? new Date(s.lastActivityAt).toISOString() : '']);
+        }
+      } else if (type === 'departments') {
+        filename = 'gamehub_department_leaderboard.csv';
+        rows.push(['Department', 'Connected Repositories', 'Total Commits', 'Merged PRs']);
+        for (const d of analytics.analytics.departmentDistribution) {
+          rows.push([d.department, d.repos, d.commits, d.mergedPRs]);
+        }
+      } else {
+        filename = 'gamehub_game_leaderboard.csv';
+        rows.push(['Rank', 'Game ID', 'Game Title', 'Team ID', 'Leader', 'Department', 'Mentor', 'Repository', 'Commits', 'Unique Contributors', 'Merged PRs', 'Open PRs', 'Issues Closed', 'Status', 'Last Activity']);
+        for (const item of analytics.leaderboard.allItems) {
+          rows.push([item.rank, item.gameId, item.gameTitle, item.teamId, item.leaderName, item.department, item.facultyMentor, item.fullName, item.commitCount, item.uniqueContributors, item.mergedPRs, item.openPRs, item.issuesClosed, item.isActive ? item.syncStatus : 'Disconnected', item.lastActivityAt ? new Date(item.lastActivityAt).toISOString() : '']);
+        }
+      }
+
+      const csv = rows.map(r => r.map(esc).join(',')).join('\r\n');
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.send(csv);
     } catch (err) {
       next(err);
     }

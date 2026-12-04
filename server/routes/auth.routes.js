@@ -175,21 +175,53 @@ function createAuthRouter({ rlAuth, rlPassReset, rlAdminSensitive }) {
       }
 
       const teamId = normalizeTeamId(rawId);
-      const account = await TeamLeaderAccount.findOne({
-        $or: [{ teamId }, { username: rawId.toLowerCase() }]
-      });
+      const [team, existingAccount] = await Promise.all([
+        Team.findOne({ teamId }).lean(),
+        TeamLeaderAccount.findOne({ $or: [{ teamId }, { username: rawId.toLowerCase() }] })
+      ]);
+
+      let account = existingAccount;
+      if (!account && team) {
+        account = await TeamLeaderAccount.create({
+          teamId: team.teamId,
+          teamRef: team._id,
+          username: team.teamId.toLowerCase(),
+          leaderName: team.leaderName,
+          registerNumber: team.registerNumber || '',
+          activated: false,
+          active: true,
+          tokenVersion: 0
+        });
+      }
 
       if (!account || !account.active) {
         return res.status(401).json({ error: 'Invalid credentials or inactive account' });
-      }
-      if (!account.activated) {
-        return res.status(403).json({ error: 'Account not yet activated. Please activate your account first.', code: 'ACCOUNT_NOT_ACTIVATED' });
       }
       if (account.lockedUntil && account.lockedUntil > new Date()) {
         return res.status(423).json({ error: 'Account temporarily locked due to failed attempts. Try again later.' });
       }
 
-      if (!verifyPassword(password, account.salt, account.passwordHash)) {
+      if (!account.activated) {
+        const expectedReg = String(team?.registerNumber || account.registerNumber || '').trim().toUpperCase();
+        const submittedReg = password.trim().toUpperCase();
+        if (!expectedReg || submittedReg !== expectedReg) {
+          account.failedLoginAttempts = (account.failedLoginAttempts || 0) + 1;
+          if (account.failedLoginAttempts >= 5) {
+            account.lockedUntil = new Date(Date.now() + 15 * 60 * 1000);
+          }
+          await account.save();
+          return res.status(401).json({ error: 'Invalid Team ID or Register Number' });
+        }
+        const { salt, hash } = hashPassword(password);
+        account.passwordHash = hash;
+        account.salt = salt;
+        account.activationTokenHash = '';
+        account.activationTokenExpiresAt = null;
+        account.activated = true;
+        account.activatedAt = new Date();
+        account.mustChangePassword = false;
+        account.tokenVersion = (account.tokenVersion || 0) + 1;
+      } else if (!verifyPassword(password, account.salt, account.passwordHash)) {
         account.failedLoginAttempts = (account.failedLoginAttempts || 0) + 1;
         if (account.failedLoginAttempts >= 5) {
           account.lockedUntil = new Date(Date.now() + 15 * 60 * 1000);
