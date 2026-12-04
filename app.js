@@ -1196,9 +1196,23 @@ const GameManager = {
 };
 
 const TeamManager = {
-  pageSize: 30, debouncedRender: null,
+  pageSize: 30, debouncedRender: null, githubMap: null, githubLoading: false,
   init() { this.debouncedRender = Utils.debounce(() => this.render(1), 180); },
+  async ensureGitHubStatus() {
+    if (this.githubMap || this.githubLoading || !window.ApiClient || Utils.getApiBase() === null) return;
+    this.githubLoading = true;
+    try {
+      const data = await ApiClient.get('/api/admin/github/overview?limit=1', { roleHint: 'admin' });
+      const map = new Map();
+      (data.teamAdoption || []).forEach(a => map.set(a.teamId, a));
+      this.githubMap = map;
+      this.render(1);
+    } catch { /* ignore if offline */ } finally {
+      this.githubLoading = false;
+    }
+  },
   render(page = 1) {
+    if (!this.githubMap) this.ensureGitHubStatus();
     const depts = [...new Set(AppState.teams.map(t => t.department))].sort();
     const mentors = [...new Set(AppState.teams.map(t => t.facultyMentor))].sort();
     const dSel = document.getElementById('adminTeamDeptFilter'); const curD = dSel.value;
@@ -1208,30 +1222,46 @@ const TeamManager = {
 
     const q = (document.getElementById('adminTeamSearch').value || '').toLowerCase();
     const qf = document.getElementById('adminTeamQuotaFilter').value;
+    const ghf = document.getElementById('adminTeamGitHubFilter')?.value || '';
     const counts = {}; AppState.allocations.forEach(a => { counts[a.teamNumber] = (counts[a.teamNumber] || 0) + 1; });
 
     const list = AppState.teams.filter(t => {
       const quota = AllocationEngine.getTeamQuota(t.teamNumber);
+      const gh = this.githubMap?.get(t.teamNumber);
+      const isConn = Boolean(gh && gh.connectedRepositories > 0);
       if (q && !t.teamNumber.toLowerCase().includes(q) && !t.leaderName.toLowerCase().includes(q) && !t.registerNumber.toLowerCase().includes(q)) return false;
       if (curD && t.department !== curD) return false;
       if (curM && t.facultyMentor !== curM) return false;
       if (qf && String(quota) !== qf) return false;
+      if (ghf === 'connected' && !isConn) return false;
+      if (ghf === 'unconnected' && isConn) return false;
       return true;
     });
-    document.getElementById('adminTeamCountBadge').textContent = `${list.length} Teams`;
+    const connCount = this.githubMap ? list.filter(t => (this.githubMap.get(t.teamNumber)?.connectedRepositories || 0) > 0).length : null;
+    document.getElementById('adminTeamCountBadge').textContent = connCount !== null
+      ? `${list.length} Teams · ${connCount} GitHub Connected · ${list.length - connCount} Not Connected`
+      : `${list.length} Teams`;
     const total = Math.max(1, Math.ceil(list.length / this.pageSize)); page = Math.min(Math.max(1, page), total);
-    document.getElementById('adminTeamsTbody').innerHTML = list.slice((page - 1) * this.pageSize, page * this.pageSize).map(t => `
+    document.getElementById('adminTeamsTbody').innerHTML = list.slice((page - 1) * this.pageSize, page * this.pageSize).map(t => {
+      const gh = this.githubMap?.get(t.teamNumber);
+      const ghHtml = !this.githubMap
+        ? '<span class="badge badge-slate">Loading...</span>'
+        : (gh && gh.connectedRepositories > 0)
+          ? `<span class="badge badge-green">Connected (${gh.connectedRepositories} repo${gh.connectedRepositories > 1 ? 's' : ''} · ${gh.totalCommits || 0} commits)</span>`
+          : '<span class="badge badge-slate">Not Connected</span>';
+      return `
       <tr>
         <td class="mono"><strong>${Utils.escapeHtml(t.teamNumber)}</strong></td>
         <td>${Utils.escapeHtml(t.department)}</td>
         <td>${Utils.escapeHtml(t.leaderName)}</td>
         <td class="mono text-xs">${Utils.escapeHtml(t.registerNumber)}</td>
-        <td class="mono text-xs">${Utils.escapeHtml(t.leaderContact)}</td>
+        <td class="text-xs">${ghHtml}</td>
         <td>${Utils.escapeHtml(t.facultyMentor)}</td>
         <td class="mono text-xs">${Utils.escapeHtml(t.mentorMobile)}</td>
         <td><span class="badge badge-blue">${counts[t.teamNumber] || 0}/${AllocationEngine.getTeamQuota(t.teamNumber)}</span></td>
         <td><button class="btn btn-secondary btn-sm" onclick="TeamManager.openEdit('${Utils.escapeHtml(t.teamNumber)}')">Edit</button></td>
-      </tr>`).join('') || `<tr><td colspan="9" class="text-muted">No teams loaded.</td></tr>`;
+      </tr>`;
+    }).join('') || `<tr><td colspan="9" class="text-muted">No teams loaded.</td></tr>`;
     document.getElementById('adminTeamsPagination').innerHTML = `<button class="btn btn-secondary btn-sm" ${page<=1?'disabled':''} onclick="TeamManager.render(${page-1})">Prev</button><span class="text-sm text-muted">Page ${page}/${total}</span><button class="btn btn-secondary btn-sm" ${page>=total?'disabled':''} onclick="TeamManager.render(${page+1})">Next</button>`;
   },
   openEdit(tNo) {

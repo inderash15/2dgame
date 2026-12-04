@@ -652,17 +652,18 @@
               </div>
 
               <div class="surface-card mb-2" style="padding:1rem;">
-                <div class="grid-4">
+                <div class="grid-5">
                   <input type="text" id="adminTeamSearch" class="form-control" placeholder="Search Team ID, Leader, Reg No..." oninput="TeamManager.debouncedRender()" />
                   <select id="adminTeamDeptFilter" class="form-control" onchange="TeamManager.render(1)"><option value="">All Departments</option></select>
                   <select id="adminTeamMentorFilter" class="form-control" onchange="TeamManager.render(1)"><option value="">All Mentors</option></select>
                   <select id="adminTeamQuotaFilter" class="form-control" onchange="TeamManager.render(1)"><option value="">All Quotas</option><option value="7">7-Game Teams</option><option value="6">6-Game Teams</option></select>
+                  <select id="adminTeamGitHubFilter" class="form-control" onchange="TeamManager.render(1)"><option value="">All GitHub Status</option><option value="connected">GitHub Connected</option><option value="unconnected">Not Connected</option></select>
                 </div>
               </div>
 
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Team ID</th><th>Dept</th><th>Leader</th><th>Register No</th><th>Contact (Admin)</th><th>Faculty Mentor</th><th>Mentor Mobile</th><th>Games</th><th>Actions</th></tr></thead>
+                  <thead><tr><th>Team ID</th><th>Dept</th><th>Leader</th><th>Register No</th><th>GitHub Status</th><th>Faculty Mentor</th><th>Mentor Mobile</th><th>Games</th><th>Actions</th></tr></thead>
                   <tbody id="adminTeamsTbody"></tbody>
                 </table>
               </div>
