@@ -611,17 +611,18 @@ html.dark #section-admin-dashboard {
 }
 
 #section-admin-dashboard > .container {
-  max-width: 1520px;
+  max-width: 100%;
+  padding: 0 1rem;
 }
 
 #section-admin-dashboard .admin-shell {
-  grid-template-columns: 262px minmax(0, 1fr);
-  gap: 1.35rem;
-  padding-top: 1.4rem;
+  grid-template-columns: 218px minmax(0, 1fr);
+  gap: 1rem;
+  padding-top: 0.9rem;
 }
 
 #section-admin-dashboard .admin-shell.collapsed {
-  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-columns: 70px minmax(0, 1fr);
 }
 
 /* --- Scoped Cards, Inputs, Buttons & Tables --- */
