@@ -561,7 +561,6 @@ html.dark .alert-warn { background: var(--gold-tint); color: var(--amber-primary
 }
 
 /* ==========================================================================
-<<<<<<< HEAD
    9. FINEXY ADMIN DASHBOARD DESIGN SYSTEM (SCOPED STRICTLY TO ADMIN PANEL)
    ========================================================================== */
 #section-admin-dashboard {
@@ -1335,7 +1334,7 @@ html.dark .fx-team-avatar {
   .fx-admin-header { padding: 0.85rem 1rem; }
   .fx-profile-meta { display: none; }
 }
-=======
+/* ==========================================================================
    EVENT COORDINATORS — INTERACTIVE EVENT PASS CARDS
    ========================================================================== */
 .coordinators-band {
