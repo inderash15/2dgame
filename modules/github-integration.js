@@ -651,12 +651,10 @@ window.GitHubModule = (() => {
       const uniqueMentors = [...new Set(teamAdoption.map(t => t.facultyMentor).filter(Boolean))].sort();
 
       el.innerHTML = `
-        <div class="grid-5 mb-2">
+        <div class="grid-3 mb-2">
           <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">CONNECTED REPOS</div><div class="stat-value mt-1" style="color:var(--accent-emerald);">${stats.totalConnectedRepositories || 0}</div><div class="text-xs text-muted">of ${stats.totalAllocatedGames || 0} games</div></div>
           <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TOTAL COMMITS</div><div class="stat-value mt-1" style="color:var(--gold-deep);">${stats.totalCommits || 0}</div><div class="text-xs text-muted">${stats.uniqueCommitsPlatform || 0} SHA-indexed</div></div>
           <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TEAMS WITH GITHUB</div><div class="stat-value mt-1">${stats.teamsWithGitHub || 0} / ${stats.totalTeams || 0}</div><div class="text-xs text-muted">${stats.teamAdoptionPct || 0}% adoption</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">CONTRIBUTORS &amp; PRs</div><div class="stat-value mt-1">${stats.totalContributors || 0}</div><div class="text-xs text-muted">${stats.totalMergedPRs || 0} merged / ${stats.totalOpenPRs || 0} open PRs</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">ISSUES &amp; EVENTS</div><div class="stat-value mt-1">${stats.totalEvents || 0}</div><div class="text-xs text-muted">${stats.totalIssuesClosed || 0} closed / ${stats.totalIssuesOpen || 0} open issues</div></div>
         </div>
 
         <div class="surface-card mb-2" style="padding:1rem;">
