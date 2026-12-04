@@ -18,7 +18,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.395.0/dist/umd/lucide.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261126-5" />
+  <link rel="stylesheet" href="styles.css?v=20261204-1" />
 </head>
 <body>
 
@@ -331,88 +331,358 @@
     <!-- SECTION 5: ADMIN DASHBOARD -->
     <section id="section-admin-dashboard" class="page-section">
       <div class="container">
+        <div class="fx-sidebar-backdrop" id="adminSidebarBackdrop" onclick="AdminDashboardModule.closeMobileSidebar()"></div>
         <div class="admin-shell" id="adminShell">
-          <!-- Collapsible Sidebar -->
-          <aside class="surface-card admin-sidebar">
-            <div class="flex-between" style="padding:0.35rem 0.5rem 0.65rem; border-bottom:1px solid var(--border-subtle); width:100%;">
-              <div class="sidebar-session-info">
-                <div class="text-xs text-muted">Admin</div>
-                <strong id="adminSessionUser" class="text-sm">admin</strong>
+          <!-- Collapsible Finexy Sidebar -->
+          <aside class="surface-card admin-sidebar" aria-label="Admin Navigation">
+            <div class="fx-sidebar-brand">
+              <div class="fx-brand-mark">
+                <div class="fx-brand-icon"><i data-lucide="gamepad-2" width="18"></i></div>
+                <div class="fx-brand-text sidebar-session-info">
+                  <strong>GameHub Admin</strong>
+                  <span id="adminSessionUser">admin</span>
+                </div>
               </div>
-              <button class="btn btn-secondary btn-sm" onclick="AdminUI.toggleSidebar()" title="Collapse Sidebar"><i data-lucide="panel-left-close" width="15"></i></button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="AdminUI.toggleSidebar()" title="Collapse Sidebar" aria-label="Toggle Sidebar">
+                <i data-lucide="panel-left-close" width="15"></i>
+              </button>
             </div>
 
-            <div class="sidebar-group-label">Dashboard</div>
-            <button class="sidebar-btn active" data-tab="overview" onclick="AdminUI.switchTab('overview')"><i data-lucide="pie-chart" width="16"></i><span class="sidebar-label">Overview</span></button>
-            <button class="sidebar-btn" data-tab="games" onclick="AdminUI.switchTab('games')"><i data-lucide="gamepad-2" width="16"></i><span class="sidebar-label">Game Management</span></button>
-            <button class="sidebar-btn" data-tab="teams" onclick="AdminUI.switchTab('teams')"><i data-lucide="users" width="16"></i><span class="sidebar-label">Team Management</span></button>
-            <button class="sidebar-btn" data-tab="mentors" onclick="AdminUI.switchTab('mentors')"><i data-lucide="graduation-cap" width="16"></i><span class="sidebar-label">Faculty Mentors</span></button>
+            <div class="sidebar-group-label">Core</div>
+            <button type="button" class="sidebar-btn active" data-tab="overview" onclick="AdminUI.switchTab('overview')"><i data-lucide="layout-dashboard" width="16"></i><span class="sidebar-label">Dashboard</span></button>
+            <button type="button" class="sidebar-btn" data-tab="games" onclick="AdminUI.switchTab('games')"><i data-lucide="gamepad-2" width="16"></i><span class="sidebar-label">Game Management</span></button>
+            <button type="button" class="sidebar-btn" data-tab="teams" onclick="AdminUI.switchTab('teams')"><i data-lucide="users" width="16"></i><span class="sidebar-label">Team Management</span></button>
+            <button type="button" class="sidebar-btn" data-tab="mentors" onclick="AdminUI.switchTab('mentors')"><i data-lucide="graduation-cap" width="16"></i><span class="sidebar-label">Faculty Mentors</span></button>
 
-            <div class="sidebar-group-label">Import & Allocation</div>
-            <button class="sidebar-btn" data-tab="import-centre" onclick="AdminUI.switchTab('import-centre')"><i data-lucide="upload-cloud" width="16"></i><span class="sidebar-label">Import & Validation</span></button>
-            <button class="sidebar-btn" data-tab="alloc-control" onclick="AdminUI.switchTab('alloc-control')"><i data-lucide="cpu" width="16"></i><span class="sidebar-label">Allocation Control</span></button>
-            <button class="sidebar-btn" data-tab="alloc-history" onclick="AdminUI.switchTab('alloc-history')"><i data-lucide="git-branch" width="16"></i><span class="sidebar-label">Allocation History</span></button>
+            <div class="sidebar-group-label">Allocation</div>
+            <button type="button" class="sidebar-btn" data-tab="import-centre" onclick="AdminUI.switchTab('import-centre')"><i data-lucide="upload-cloud" width="16"></i><span class="sidebar-label">Import & Validation</span></button>
+            <button type="button" class="sidebar-btn" data-tab="alloc-control" onclick="AdminUI.switchTab('alloc-control')"><i data-lucide="cpu" width="16"></i><span class="sidebar-label">Allocation Control</span></button>
+            <button type="button" class="sidebar-btn" data-tab="alloc-history" onclick="AdminUI.switchTab('alloc-history')"><i data-lucide="git-branch" width="16"></i><span class="sidebar-label">Allocation History</span></button>
 
-            <div class="sidebar-group-label">Monitoring & Evaluation</div>
-            <button class="sidebar-btn" data-tab="monitoring" onclick="AdminUI.switchTab('monitoring')"><i data-lucide="radar" width="16"></i><span class="sidebar-label">Project Monitoring</span></button>
-            <button class="sidebar-btn" data-tab="github" onclick="AdminUI.switchTab('github')"><i data-lucide="git-commit" width="16"></i><span class="sidebar-label">GitHub Activity</span></button>
-            <button class="sidebar-btn" data-tab="submissions" onclick="AdminUI.switchTab('submissions')"><i data-lucide="package-check" width="16"></i><span class="sidebar-label">Submissions</span></button>
-            <button class="sidebar-btn" data-tab="evaluations" onclick="AdminUI.switchTab('evaluations')"><i data-lucide="award" width="16"></i><span class="sidebar-label">Evaluation Reports</span></button>
+            <div class="sidebar-group-label">Tracking & Review</div>
+            <button type="button" class="sidebar-btn" data-tab="monitoring" onclick="AdminUI.switchTab('monitoring')"><i data-lucide="radar" width="16"></i><span class="sidebar-label">Project Monitoring</span></button>
+            <button type="button" class="sidebar-btn" data-tab="github" onclick="AdminUI.switchTab('github')"><i data-lucide="git-commit" width="16"></i><span class="sidebar-label">GitHub Activity</span></button>
+            <button type="button" class="sidebar-btn" data-tab="submissions" onclick="AdminUI.switchTab('submissions')"><i data-lucide="package-check" width="16"></i><span class="sidebar-label">Project Submissions</span></button>
+            <button type="button" class="sidebar-btn" data-tab="evaluations" onclick="AdminUI.switchTab('evaluations')"><i data-lucide="award" width="16"></i><span class="sidebar-label">Evaluations</span></button>
+            <button type="button" class="sidebar-btn" data-tab="progress" onclick="AdminUI.switchTab('progress')"><i data-lucide="activity" width="16"></i><span class="sidebar-label">Team Progress</span></button>
 
-            <div class="sidebar-group-label">Operations</div>
-            <button class="sidebar-btn" data-tab="progress" onclick="AdminUI.switchTab('progress')"><i data-lucide="activity" width="16"></i><span class="sidebar-label">Team Progress</span></button>
-            <button class="sidebar-btn" data-tab="announcements" onclick="AdminUI.switchTab('announcements')"><i data-lucide="megaphone" width="16"></i><span class="sidebar-label">Announcements</span></button>
-            <button class="sidebar-btn" data-tab="reports-export" onclick="AdminUI.switchTab('reports-export')"><i data-lucide="file-bar-chart-2" width="16"></i><span class="sidebar-label">Reports & Export</span></button>
-            <button class="sidebar-btn" data-tab="audit" onclick="AdminUI.switchTab('audit')"><i data-lucide="history" width="16"></i><span class="sidebar-label">Audit Logs</span></button>
-            <button class="sidebar-btn" data-tab="settings" onclick="AdminUI.switchTab('settings')"><i data-lucide="settings" width="16"></i><span class="sidebar-label">Settings & Tests</span></button>
+            <div class="sidebar-group-label">System</div>
+            <button type="button" class="sidebar-btn" data-tab="reports-export" onclick="AdminUI.switchTab('reports-export')"><i data-lucide="file-bar-chart-2" width="16"></i><span class="sidebar-label">Reports</span></button>
+            <button type="button" class="sidebar-btn" data-tab="announcements" onclick="AdminUI.switchTab('announcements')"><i data-lucide="bell-ring" width="16"></i><span class="sidebar-label">Notifications</span><span class="fx-nav-badge" id="adminSidebarNotifBadge">0</span></button>
+            <button type="button" class="sidebar-btn" data-tab="audit" onclick="AdminUI.switchTab('audit')"><i data-lucide="history" width="16"></i><span class="sidebar-label">Audit Logs</span></button>
+            <button type="button" class="sidebar-btn" data-tab="settings" onclick="AdminUI.switchTab('settings')"><i data-lucide="settings" width="16"></i><span class="sidebar-label">Settings</span></button>
 
-            <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px solid var(--border-subtle); width:100%;">
-              <button class="btn btn-danger btn-sm" style="width:100%;" onclick="AuthModule.logout()"><i data-lucide="log-out" width="15"></i><span class="sidebar-label">Logout</span></button>
+            <div style="margin-top:0.65rem; padding-top:0.65rem; border-top:1px solid var(--fx-border); width:100%;">
+              <button type="button" class="btn btn-danger btn-sm" style="width:100%;" onclick="AuthModule.logout()"><i data-lucide="log-out" width="15"></i><span class="sidebar-label">Logout</span></button>
             </div>
           </aside>
 
           <!-- Content Area -->
           <div class="admin-content">
-            <!-- Topbar with Breadcrumb & Status Badges -->
-            <div class="surface-card admin-topbar">
-              <div class="breadcrumb">
-                <span>Admin</span> <i data-lucide="chevron-right" width="14"></i> <strong id="adminBreadcrumb">Overview</strong>
-              </div>
-              <div class="flex-center">
-                <span class="badge badge-blue" id="adminPubBadge">Draft (Unpublished)</span>
-                <span class="badge badge-amber" id="adminLockBadge">Unlocked</span>
-                <button class="btn btn-secondary btn-sm" onclick="AdminUI.switchTab('announcements')" title="Announcements">
-                  <i data-lucide="bell" width="15"></i> <span id="adminNotifCount">0</span>
+            <!-- Finexy Header with Welcome, Global Search, Notifications & Profile Dropdown -->
+            <div class="fx-admin-header">
+              <div class="fx-header-left">
+                <button type="button" class="fx-mobile-nav-btn" onclick="AdminDashboardModule.toggleMobileSidebar()" aria-label="Open Admin Menu">
+                  <i data-lucide="menu" width="18"></i>
                 </button>
+                <div class="fx-welcome-block">
+                  <h2>Welcome back, <span id="adminHeaderName">admin</span></h2>
+                  <div class="fx-welcome-meta">
+                    <span>Admin</span>
+                    <i data-lucide="chevron-right" width="12"></i>
+                    <strong class="fx-crumb-pill" id="adminBreadcrumb">Dashboard</strong>
+                    <span class="badge badge-blue" id="adminPubBadge">Draft (Unpublished)</span>
+                    <span class="badge badge-amber" id="adminLockBadge">Unlocked</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="fx-header-right">
+                <!-- Global Search -->
+                <div class="fx-global-search" id="adminGlobalSearchWrap">
+                  <div class="fx-search-input-wrap">
+                    <i data-lucide="search" width="15"></i>
+                    <input type="text" id="adminGlobalSearch" placeholder="Search teams, games, mentors..." autocomplete="off" oninput="AdminDashboardModule.handleGlobalSearch(this.value)" onfocus="AdminDashboardModule.handleGlobalSearch(this.value)" />
+                  </div>
+                  <div class="fx-search-dropdown" id="adminGlobalSearchResults"></div>
+                </div>
+
+                <!-- Live Refresh -->
+                <button type="button" class="fx-icon-btn" onclick="AdminDashboardModule.refreshLive(true)" title="Sync Live Backend Data" aria-label="Refresh Dashboard">
+                  <i data-lucide="refresh-cw" width="16" id="adminRefreshIcon"></i>
+                </button>
+
+                <!-- Notifications Popover -->
+                <div class="fx-popover-wrap">
+                  <button type="button" class="fx-icon-btn" id="adminNotifBtn" onclick="AdminDashboardModule.toggleNotifPopover()" title="Notifications & Announcements" aria-label="Notifications">
+                    <i data-lucide="bell" width="17"></i>
+                    <span class="fx-notif-dot" id="adminNotifCount">0</span>
+                  </button>
+                  <div class="fx-dropdown-menu" id="adminNotifPopover" style="min-width:295px;">
+                    <div class="fx-dropdown-head flex-between">
+                      <strong class="text-xs">NOTIFICATIONS</strong>
+                      <button type="button" class="text-xs" style="background:none;border:none;color:var(--fx-orange);font-weight:600;cursor:pointer;" onclick="AdminDashboardModule.closeDropdowns(); AdminUI.switchTab('announcements')">Manage All →</button>
+                    </div>
+                    <div id="adminNotifPopoverList" style="max-height:260px; overflow-y:auto; display:grid; gap:0.25rem;"></div>
+                  </div>
+                </div>
+
+                <!-- Admin Profile Dropdown -->
+                <div class="fx-popover-wrap">
+                  <button type="button" class="fx-profile-btn" id="adminProfileBtn" onclick="AdminDashboardModule.toggleProfileDropdown()" aria-expanded="false">
+                    <div class="fx-avatar" id="adminProfileAvatar">A</div>
+                    <div class="fx-profile-meta">
+                      <strong id="adminProfileName">admin</strong>
+                      <span id="adminProfileRole">Administrator</span>
+                    </div>
+                    <i data-lucide="chevron-down" width="14" style="color:var(--fx-muted);"></i>
+                  </button>
+                  <div class="fx-dropdown-menu" id="adminProfileDropdown">
+                    <div class="fx-dropdown-head">
+                      <div class="text-xs text-muted">Signed in as</div>
+                      <strong class="text-sm" id="adminDropdownUsername">admin</strong>
+                    </div>
+                    <button type="button" class="fx-dropdown-item" onclick="AdminDashboardModule.closeDropdowns(); AdminUI.switchTab('settings')"><i data-lucide="settings" width="15"></i> Platform Settings</button>
+                    <button type="button" class="fx-dropdown-item" onclick="AdminDashboardModule.closeDropdowns(); AdminUI.switchTab('audit')"><i data-lucide="history" width="15"></i> Audit Logs</button>
+                    <button type="button" class="fx-dropdown-item" onclick="AdminDashboardModule.closeDropdowns(); BackupModule.exportJSON()"><i data-lucide="download" width="15"></i> Export JSON Backup</button>
+                    <button type="button" class="fx-dropdown-item" onclick="AdminDashboardModule.closeDropdowns(); App.toggleTheme()"><i data-lucide="sun-moon" width="15"></i> Toggle Light / Dark</button>
+                    <div style="height:1px;background:var(--fx-border);margin:0.35rem 0;"></div>
+                    <button type="button" class="fx-dropdown-item danger" onclick="AdminDashboardModule.closeDropdowns(); AuthModule.logout()"><i data-lucide="log-out" width="15"></i> Sign Out</button>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <!-- A. OVERVIEW -->
+            <!-- A. DASHBOARD OVERVIEW -->
             <div id="admin-tab-overview" class="admin-tab active">
-              <div class="grid-5 mb-2">
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TOTAL GAMES</div><div class="stat-value mt-1" id="kpiTotalGames">0</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TOTAL TEAMS</div><div class="stat-value mt-1" id="kpiTotalTeams">0</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">FACULTY MENTORS</div><div class="stat-value mt-1" id="kpiTotalMentors">0</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">ALLOCATED GAMES</div><div class="stat-value mt-1" style="color:#34d399;" id="kpiAssignedGames">0</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">UNALLOCATED</div><div class="stat-value mt-1" style="color:#fbbf24;" id="kpiUnassignedGames">0</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">PUBLISHED</div><div class="stat-value mt-1" style="color:#60a5fa;" id="kpiPublishedCount">0</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">PENDING / DRAFT</div><div class="stat-value mt-1" style="color:#f43f5e;" id="kpiPendingCount">0</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">NOT STARTED</div><div class="stat-value mt-1" id="kpiProgNotStarted">0</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">IN PROGRESS</div><div class="stat-value mt-1" style="color:#2563eb;" id="kpiProgInProgress">0</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">COMPLETED</div><div class="stat-value mt-1" style="color:#059669;" id="kpiProgCompleted">0</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">6-GAME TEAMS</div><div class="stat-value mt-1" style="color:#a78bfa;" id="kpiTeams6">0</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">7-GAME TEAMS</div><div class="stat-value mt-1" style="color:#22d3ee;" id="kpiTeams7">0</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">COMPLETION</div><div class="stat-value mt-1" id="kpiCompletionPct">0%</div></div>
-                <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">VALIDATION</div><div class="stat-value mt-1" style="font-size:1.1rem;" id="kpiValidationStatus">Pending</div></div>
+              <!-- Primary 6 SaaS KPI Cards -->
+              <div class="fx-kpi-grid">
+                <div class="fx-kpi-card fx-kpi-hero">
+                  <div class="fx-kpi-top">
+                    <span class="fx-kpi-label">Total Students</span>
+                    <div class="fx-kpi-icon"><i data-lucide="user-check" width="16"></i></div>
+                  </div>
+                  <div class="fx-kpi-value" id="kpiTotalStudents">0</div>
+                  <div class="fx-kpi-foot">
+                    <span class="fx-kpi-trend" id="kpiStudentsSub">Roster Leaders</span>
+                  </div>
+                </div>
+
+                <div class="fx-kpi-card">
+                  <div class="fx-kpi-top">
+                    <span class="fx-kpi-label">Total Teams</span>
+                    <div class="fx-kpi-icon dark-icon"><i data-lucide="users" width="16"></i></div>
+                  </div>
+                  <div class="fx-kpi-value" id="kpiTotalTeams">0</div>
+                  <div class="fx-kpi-foot">
+                    <span class="fx-kpi-trend orange" id="kpiTeamsSplitPill">0×7 · 0×6</span>
+                  </div>
+                </div>
+
+                <div class="fx-kpi-card">
+                  <div class="fx-kpi-top">
+                    <span class="fx-kpi-label">Total Games</span>
+                    <div class="fx-kpi-icon"><i data-lucide="gamepad-2" width="16"></i></div>
+                  </div>
+                  <div class="fx-kpi-value" id="kpiTotalGames">0</div>
+                  <div class="fx-kpi-foot">
+                    <span class="fx-kpi-trend positive" id="kpiGamesAllocPill">0 allocated</span>
+                  </div>
+                </div>
+
+                <div class="fx-kpi-card">
+                  <div class="fx-kpi-top">
+                    <span class="fx-kpi-label">Active Projects</span>
+                    <div class="fx-kpi-icon"><i data-lucide="flame" width="16"></i></div>
+                  </div>
+                  <div class="fx-kpi-value" id="kpiActiveProjects">0</div>
+                  <div class="fx-kpi-foot">
+                    <span class="fx-kpi-trend orange" id="kpiActiveProjectsPill">Live telemetry</span>
+                  </div>
+                </div>
+
+                <div class="fx-kpi-card">
+                  <div class="fx-kpi-top">
+                    <span class="fx-kpi-label">Pending Submissions</span>
+                    <div class="fx-kpi-icon dark-icon"><i data-lucide="clock" width="16"></i></div>
+                  </div>
+                  <div class="fx-kpi-value" id="kpiPendingSubmissions">0</div>
+                  <div class="fx-kpi-foot">
+                    <span class="fx-kpi-trend warn" id="kpiPendingSubPill">Awaiting / Unsubmitted</span>
+                  </div>
+                </div>
+
+                <div class="fx-kpi-card">
+                  <div class="fx-kpi-top">
+                    <span class="fx-kpi-label">Completed Evaluations</span>
+                    <div class="fx-kpi-icon"><i data-lucide="award" width="16"></i></div>
+                  </div>
+                  <div class="fx-kpi-value" id="kpiCompletedEvaluations">0</div>
+                  <div class="fx-kpi-foot">
+                    <span class="fx-kpi-trend positive" id="kpiEvalAvgPill">Avg score —</span>
+                  </div>
+                </div>
               </div>
 
-              <div class="charts-grid">
-                <div class="surface-card chart-box"><h3 class="text-sm mb-1">Games by Genre (Top 12)</h3><div class="chart-canvas-wrap"><canvas id="chartGenre"></canvas></div></div>
-                <div class="surface-card chart-box"><h3 class="text-sm mb-1">Games by Difficulty</h3><div class="chart-canvas-wrap"><canvas id="chartDifficulty"></canvas></div></div>
-                <div class="surface-card chart-box"><h3 class="text-sm mb-1">Allocation Distribution (6 vs 7 Games)</h3><div class="chart-canvas-wrap"><canvas id="chartAllocDist"></canvas></div></div>
-                <div class="surface-card chart-box"><h3 class="text-sm mb-1">Faculty Mentor-Wise Team Distribution</h3><div class="chart-canvas-wrap"><canvas id="chartMentorTeams"></canvas></div></div>
-                <div class="surface-card chart-box"><h3 class="text-sm mb-1">Student Project Progress</h3><div class="chart-canvas-wrap"><canvas id="chartStudentProgress"></canvas></div></div>
-                <div class="surface-card chart-box"><h3 class="text-sm mb-1">Department-Wise Team Distribution</h3><div class="chart-canvas-wrap"><canvas id="chartDeptTeams"></canvas></div></div>
+              <!-- Secondary Institutional Allocation & Integrity Strip (preserves all existing KPI IDs) -->
+              <div class="fx-metrics-strip">
+                <div class="fx-mini-stat"><span class="fx-mini-label">Mentors</span><span class="fx-mini-val" id="kpiTotalMentors">0</span></div>
+                <div class="fx-mini-stat"><span class="fx-mini-label">Allocated Games</span><span class="fx-mini-val" style="color:var(--fx-orange);" id="kpiAssignedGames">0</span></div>
+                <div class="fx-mini-stat"><span class="fx-mini-label">Unallocated</span><span class="fx-mini-val" id="kpiUnassignedGames">0</span></div>
+                <div class="fx-mini-stat"><span class="fx-mini-label">Published</span><span class="fx-mini-val" id="kpiPublishedCount">0</span></div>
+                <div class="fx-mini-stat"><span class="fx-mini-label">Pending / Draft</span><span class="fx-mini-val" id="kpiPendingCount">0</span></div>
+                <div class="fx-mini-stat"><span class="fx-mini-label">Not Started</span><span class="fx-mini-val" id="kpiProgNotStarted">0</span></div>
+                <div class="fx-mini-stat"><span class="fx-mini-label">In Progress</span><span class="fx-mini-val" id="kpiProgInProgress">0</span></div>
+                <div class="fx-mini-stat"><span class="fx-mini-label">Completed</span><span class="fx-mini-val" style="color:var(--fx-emerald);" id="kpiProgCompleted">0</span></div>
+                <div class="fx-mini-stat"><span class="fx-mini-label">6-Game Teams</span><span class="fx-mini-val" id="kpiTeams6">0</span></div>
+                <div class="fx-mini-stat"><span class="fx-mini-label">7-Game Teams</span><span class="fx-mini-val" id="kpiTeams7">0</span></div>
+                <div class="fx-mini-stat"><span class="fx-mini-label">Allocation %</span><span class="fx-mini-val" id="kpiCompletionPct">0%</span></div>
+                <div class="fx-mini-stat"><span class="fx-mini-label">Validation</span><span class="fx-mini-val" style="font-size:0.88rem;" id="kpiValidationStatus">Pending</span></div>
+              </div>
+
+              <!-- Analytics Visualizations -->
+              <div class="fx-analytics-grid">
+                <div class="fx-chart-card fx-span-4">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">Team Participation</div>
+                      <div class="fx-chart-sub">Active, in progress, completed & not started</div>
+                    </div>
+                    <span class="badge badge-amber" id="badgeChartParticipation">Live</span>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartStudentProgress"></canvas></div>
+                </div>
+
+                <div class="fx-chart-card fx-span-4">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">Project Submission Progress</div>
+                      <div class="fx-chart-sub">Submission & review status distribution</div>
+                    </div>
+                    <span class="badge badge-purple" id="badgeChartSubmissions">Pipeline</span>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartSubmissionProgress"></canvas></div>
+                </div>
+
+                <div class="fx-chart-card fx-span-4">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">Faculty Evaluation Progress</div>
+                      <div class="fx-chart-sub">Finalized, draft & pending evaluations</div>
+                    </div>
+                    <span class="badge badge-green" id="badgeChartEvals">Rubric</span>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartEvalProgress"></canvas></div>
+                </div>
+
+                <div class="fx-chart-card fx-span-8">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">GitHub Contribution Activity</div>
+                      <div class="fx-chart-sub">Repository linkage & recent commit/webhook activity</div>
+                    </div>
+                    <span class="badge badge-amber" id="badgeChartGitHub">Multi-Repo</span>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartGitHubActivity"></canvas></div>
+                </div>
+
+                <div class="fx-chart-card fx-span-4">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">Allocation Distribution</div>
+                      <div class="fx-chart-sub">7-Game vs 6-Game team split</div>
+                    </div>
+                    <span class="badge badge-slate">Quota</span>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartAllocDist"></canvas></div>
+                </div>
+
+                <div class="fx-chart-card fx-span-6">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">Game Allocation by Genre (Top 12)</div>
+                      <div class="fx-chart-sub">Catalog genre coverage across active games</div>
+                    </div>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartGenre"></canvas></div>
+                </div>
+
+                <div class="fx-chart-card fx-span-6">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">Department-Wise Team Distribution</div>
+                      <div class="fx-chart-sub">Registered teams across academic departments</div>
+                    </div>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartDeptTeams"></canvas></div>
+                </div>
+
+                <div class="fx-chart-card fx-span-4">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">Games by Difficulty</div>
+                      <div class="fx-chart-sub">Easy, Medium & Hard distribution</div>
+                    </div>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartDifficulty"></canvas></div>
+                </div>
+
+                <div class="fx-chart-card fx-span-8">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">Faculty Mentor-Wise Team Load</div>
+                      <div class="fx-chart-sub">Teams assigned per faculty mentor</div>
+                    </div>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartMentorTeams"></canvas></div>
+                </div>
+              </div>
+
+              <!-- Recent Activities Table -->
+              <div class="fx-activities-card">
+                <div class="fx-activities-toolbar">
+                  <div>
+                    <h3 style="font-size:1.05rem; font-weight:700;">Recent Activities</h3>
+                    <p class="text-xs text-muted">Real-time team submissions, GitHub events, mentor updates & operational status</p>
+                  </div>
+                  <div class="fx-activities-filters">
+                    <input type="text" id="recentActSearch" class="form-control" style="max-width:210px;" placeholder="Search team, student, game..." oninput="AdminDashboardModule.renderActivities(1)" />
+                    <select id="recentActFilter" class="form-control" style="max-width:175px;" onchange="AdminDashboardModule.renderActivities(1)">
+                      <option value="">All Statuses</option>
+                      <option value="Approved">Approved</option>
+                      <option value="Submitted">Submitted</option>
+                      <option value="Under Review">Under Review</option>
+                      <option value="Revision Required">Revision Required</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Not Started">Not Started</option>
+                      <option value="GitHub">GitHub Events</option>
+                    </select>
+                    <select id="recentActSort" class="form-control" style="max-width:165px;" onchange="AdminDashboardModule.renderActivities(1)">
+                      <option value="recent">Sort: Latest Updated</option>
+                      <option value="team_asc">Sort: Team (A→Z)</option>
+                      <option value="status">Sort: Status</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="table-wrap" style="box-shadow:none;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Team / Student</th>
+                        <th>Activity</th>
+                        <th>Game</th>
+                        <th>Submission Status</th>
+                        <th>Last Updated</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="adminRecentActivitiesTbody">
+                      <tr><td colspan="6" class="text-muted">Loading recent activities...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div id="adminRecentActivitiesPagination" class="flex-between mt-2"></div>
               </div>
             </div>
 
@@ -978,6 +1248,7 @@
   <script src="modules/submissions.js?v=20261130-3"></script>
   <script src="modules/monitoring.js?v=20261130-3"></script>
   <script src="modules/evaluation.js?v=20261130-2"></script>
-  <script src="app.js?v=20261130-2"></script>
+  <script src="modules/admin-dashboard.js?v=20261204-1"></script>
+  <script src="app.js?v=20261204-1"></script>
 </body>
 </html>

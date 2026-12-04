@@ -281,7 +281,10 @@ const AuthModule = {
     const d1 = document.getElementById('drawerLoginBtn'), d2 = document.getElementById('drawerDashboardBtn');
     if (d1) d1.style.display = ok ? 'none' : 'flex';
     if (d2) d2.style.display = ok ? 'flex' : 'none';
-    if (ok) document.getElementById('adminSessionUser').textContent = JSON.parse(sessionStorage.getItem(LS_KEYS.ADMIN_SESSION) || '{}').username || 'admin';
+    if (ok) {
+      document.getElementById('adminSessionUser').textContent = JSON.parse(sessionStorage.getItem(LS_KEYS.ADMIN_SESSION) || '{}').username || 'admin';
+      if (window.AdminDashboardModule) AdminDashboardModule.syncProfileHeader();
+    }
   }
 };
 
@@ -1003,7 +1006,11 @@ const AdminUI = {
   charts: {},
   toggleSidebar() { document.getElementById('adminShell').classList.toggle('collapsed'); },
   switchTab(tab) {
-    document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    if (window.AdminDashboardModule) {
+      AdminDashboardModule.closeMobileSidebar();
+      AdminDashboardModule.closeDropdowns();
+    }
+    document.querySelectorAll('#section-admin-dashboard .sidebar-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     document.querySelectorAll('.admin-tab').forEach(t => t.classList.toggle('active', t.id === `admin-tab-${tab}`));
     const label = document.querySelector(`.sidebar-btn[data-tab="${tab}"] .sidebar-label`)?.textContent || tab;
     document.getElementById('adminBreadcrumb').textContent = label;
@@ -1025,6 +1032,10 @@ const AdminUI = {
     lucide.createIcons();
   },
   renderOverview() {
+    if (window.AdminDashboardModule) {
+      AdminDashboardModule.onOverviewRendered();
+      return;
+    }
     const val = ValidationEngine.validateAll();
     const totalG = AppState.games.filter(g => !g.archived).length;
     const allocG = AppState.allocations.length;
@@ -2314,6 +2325,9 @@ const App = {
     document.documentElement.classList.replace(isDark ? 'dark' : 'light', isDark ? 'light' : 'dark');
     localStorage.setItem(LS_KEYS.THEME, isDark ? 'light' : 'dark');
     document.getElementById('themeSwitchBtn')?.setAttribute('aria-checked', String(!isDark));
+    if (AuthModule.isAuthenticated() && document.getElementById('section-admin-dashboard')?.classList.contains('active')) {
+      AdminUI.renderOverview();
+    }
   },
   navigate(sec) {
     if (sec === 'admin-dashboard' && !AuthModule.isAuthenticated()) sec = 'admin-login';
