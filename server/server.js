@@ -31,6 +31,7 @@ const { createGitHubRouter } = require('./routes/github.routes');
 const { createSubmissionRouter } = require('./routes/submission.routes');
 const { createMonitoringRouter } = require('./routes/monitoring.routes');
 const { createEvaluationRouter } = require('./routes/evaluation.routes');
+const { createAssistantRouter } = require('./routes/assistant.routes');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -641,6 +642,7 @@ app.use(createGitHubRouter());
 app.use(createSubmissionRouter());
 app.use(createMonitoringRouter());
 app.use(createEvaluationRouter());
+app.use(createAssistantRouter());
 
 // Centralized Error Handler (never leaks stack traces in production)
 app.use((err, req, res, _next) => {

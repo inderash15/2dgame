@@ -2365,6 +2365,7 @@ const App = {
     if (sec === 'mentor-dashboard') MentorPortal.renderDashboard();
     if (sec === 'team-workspace' && window.WorkspaceModule) WorkspaceModule.loadWorkspace();
     if (sec === 'library') { LibraryModule.refreshFilters(); LibraryModule.render(1); }
+    if (window.AssistantChat) AssistantChat.syncVisibility();
     lucide.createIcons();
   },
   refreshAllUI() {
