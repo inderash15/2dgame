@@ -753,64 +753,8 @@ window.GitHubModule = (() => {
           </div>
           <div id="adminLbPager" class="flex-between mt-2"></div>
         </div>
-
-        <div class="surface-card mb-2" style="padding:1.2rem;">
-          <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
-            <div>
-              <h3 class="text-sm">Individual Student Contribution Tracker (${(data.studentContributions || []).length})</h3>
-              <p class="text-xs text-muted">Maps GitHub usernames to verified student IDs while flagging unmapped contributors transparently.</p>
-            </div>
-            <div class="flex-center" style="gap:0.45rem; flex-wrap:wrap;">
-              <select id="adminStudentStatusFilter" class="form-control" style="max-width:175px;" onchange="GitHubModule.renderAdminStudentRows()">
-                <option value="all">All Contributors</option>
-                <option value="consistent">Consistent</option>
-                <option value="zero_contributions">Zero Commits</option>
-                <option value="stopped">Stopped (&gt;14d)</option>
-                <option value="unmapped_identity">Unmapped GitHub</option>
-                <option value="tracking_unavailable">No Linked Repo</option>
-              </select>
-              <input id="adminStudentSearch" class="form-control" style="max-width:200px;" placeholder="Search student or @github..." oninput="GitHubModule.renderAdminStudentRows()" />
-            </div>
-          </div>
-          <form onsubmit="GitHubModule.adminMapIdentity(event)" class="flex-center mb-2" style="gap:0.45rem; flex-wrap:wrap;">
-            <input id="mapTeamId" class="form-control" style="max-width:105px;" placeholder="Team (T214)" required />
-            <input id="mapStudentId" class="form-control" style="max-width:130px;" placeholder="Reg No (24CSD014)" required />
-            <input id="mapStudentName" class="form-control" style="max-width:170px;" placeholder="Student Name" required />
-            <input id="mapGhUser" class="form-control" style="max-width:170px;" placeholder="GitHub Username" required />
-            <button type="submit" class="btn btn-secondary btn-sm">Map GitHub Identity</button>
-          </form>
-          <div class="table-wrap" style="max-height:300px; overflow-y:auto;">
-            <table>
-              <thead><tr><th>Student ID</th><th>Name</th><th>GitHub</th><th>Team</th><th>Games</th><th>Commits</th><th>Last Activity</th><th>Status</th><th>Action</th></tr></thead>
-              <tbody id="adminStudentsBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="surface-card mb-2" style="padding:1.2rem;">
-          <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
-            <h3 class="text-sm">All Student Teams Commit Tracker (${stats.totalTeams || 0} Teams)</h3>
-            <div class="flex-center" style="gap:0.5rem; flex-wrap:wrap;">
-              <select id="adminTeamCommitFilter" class="form-control" style="max-width:175px;" onchange="GitHubModule.renderAdminTeamCommitRows()">
-                <option value="all">All Teams</option>
-                <option value="commits">With Commits (&gt;0)</option>
-                <option value="connected">Connected Repos</option>
-                <option value="unconnected">Not Connected</option>
-              </select>
-              <input id="adminTeamCommitSearch" class="form-control" style="max-width:220px;" placeholder="Search Team, Leader, Mentor..." oninput="GitHubModule.renderAdminTeamCommitRows()" />
-            </div>
-          </div>
-          <div class="table-wrap" style="max-height:320px; overflow-y:auto;">
-            <table>
-              <thead><tr><th>Team</th><th>Leader</th><th>Dept</th><th>Mentor</th><th>Connected / Allocated</th><th>Total Commits</th></tr></thead>
-              <tbody id="adminTeamCommitsBody"></tbody>
-            </table>
-          </div>
-        </div>
       `;
       renderAdminLeaderboardRows();
-      renderAdminStudentRows();
-      renderAdminTeamCommitRows();
       renderAdminCharts(analytics);
     } catch (err) {
       el.innerHTML = `<div class="alert-box alert-danger">${Utils.escapeHtml(err.message)}</div>`;
