@@ -7,12 +7,14 @@ window.AssistantChat = (() => {
 
   function getActiveRoleHint() {
     try {
-      const adminS = JSON.parse(sessionStorage.getItem('gh_admin_session') || 'null');
+      const adminKey = window.LS_KEYS?.ADMIN_SESSION || 'gh_demo_sess_v3';
+      const adminS = JSON.parse(sessionStorage.getItem(adminKey) || 'null');
       if (adminS?.authenticated) return 'admin';
     } catch { /* ignore */ }
     try {
-      const mentorS = JSON.parse(sessionStorage.getItem('gh_mentor_session') || 'null');
-      if (mentorS?.authenticated) return 'mentor';
+      const mentorKey = window.LS_KEYS?.MENTOR_SESSION || 'gh_mentor_sess_v3';
+      const mentorS = JSON.parse(sessionStorage.getItem(mentorKey) || 'null');
+      if (mentorS?.authenticated && !mentorS.mustChangePassword) return 'mentor';
     } catch { /* ignore */ }
     return null;
   }
