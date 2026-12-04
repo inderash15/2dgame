@@ -667,15 +667,9 @@ window.GitHubModule = (() => {
           <div class="text-xs text-muted mt-1">Counting Policy: SHA-deduplicated per repository (<code>repositoryId + sha</code>); bots excluded from student totals; unmapped contributors flagged separately.</div>
         </div>
 
-        <div class="grid-2 mb-2">
-          <div class="surface-card" style="padding:1.1rem;">
-            <h3 class="text-sm mb-2">Daily Commit Activity (Last 30 Days)</h3>
-            ${(analytics.dailyTrends || []).length ? '<div style="height:190px;"><canvas id="adminGhDailyChart"></canvas></div>' : '<div class="text-xs text-muted">No daily commit history indexed yet. Click "Sync All" to index commits.</div>'}
-          </div>
-          <div class="surface-card" style="padding:1.1rem;">
-            <h3 class="text-sm mb-2">Department Commit Distribution</h3>
-            ${(analytics.departmentDistribution || []).length ? '<div style="height:190px;"><canvas id="adminGhDeptChart"></canvas></div>' : '<div class="text-xs text-muted">No department commit data available yet.</div>'}
-          </div>
+        <div class="surface-card mb-2" style="padding:1.1rem;">
+          <h3 class="text-sm mb-2">Department Commit Distribution</h3>
+          ${(analytics.departmentDistribution || []).length ? '<div style="height:190px;"><canvas id="adminGhDeptChart"></canvas></div>' : '<div class="text-xs text-muted">No department commit data available yet.</div>'}
         </div>
 
         <div class="surface-card mb-2" style="padding:1.2rem;">
@@ -778,54 +772,6 @@ window.GitHubModule = (() => {
               <thead><tr><th>Team</th><th>Leader</th><th>Dept</th><th>Mentor</th><th>Connected / Allocated</th><th>Total Commits</th></tr></thead>
               <tbody id="adminTeamCommitsBody"></tbody>
             </table>
-          </div>
-        </div>
-
-        <div class="surface-card mb-2" style="padding:1.2rem;">
-          <h3 class="text-sm mb-2">Admin Shared-Repository Authorization</h3>
-          <form onsubmit="GitHubModule.adminAuthorizeShared(event)" class="flex-center">
-            <input id="ghAuthTeamId" class="form-control" style="max-width:110px;" placeholder="Team (T050)" required />
-            <input id="ghAuthGameId" class="form-control" style="max-width:120px;" placeholder="Game (G0001)" required />
-            <input id="ghAuthRepo" class="form-control" style="max-width:220px;" placeholder="owner/repo" required />
-            <input id="ghAuthRepoId" type="number" class="form-control" style="max-width:135px;" placeholder="Repo ID" />
-            <input id="ghAuthInstId" type="number" class="form-control" style="max-width:140px;" placeholder="Installation ID" />
-            <button type="submit" class="btn btn-secondary btn-sm">Authorize Shared Repo</button>
-          </form>
-        </div>
-
-        <div class="surface-card mb-2" style="padding:1.2rem;">
-          <h3 class="text-sm mb-2">Manage Connected Repositories (${repositories.length})</h3>
-          <div class="table-wrap" style="max-height:260px; overflow-y:auto;">
-            <table>
-              <thead><tr><th>Team</th><th>Game</th><th>Repository</th><th>Commits</th><th>PRs</th><th>Sync Status</th><th>Actions</th></tr></thead>
-              <tbody>
-                ${repositories.map(r => `
-                  <tr>
-                    <td class="mono"><strong>${Utils.escapeHtml(r.teamId)}</strong></td>
-                    <td class="text-xs"><span class="badge badge-purple mono">${Utils.escapeHtml(r.gameId)}</span> ${Utils.escapeHtml(r.gameTitle || '')}</td>
-                    <td><a href="${Utils.escapeHtml(r.htmlUrl)}" target="_blank" rel="noopener noreferrer">${Utils.escapeHtml(r.fullName)}</a> ${r.multiTeamAuthorized ? '<span class="badge badge-amber">Shared Auth</span>' : ''}</td>
-                    <td class="mono">${r.commitCount || 0}</td>
-                    <td class="text-xs">${r.pullRequestsSummary?.open || 0}o / ${r.pullRequestsSummary?.merged || 0}m</td>
-                    <td><span class="badge ${r.syncStatus === 'Error' ? 'badge-rose' : 'badge-blue'}">${Utils.escapeHtml(r.syncStatus)}</span></td>
-                    <td class="flex-center" style="gap:0.3rem;"><button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.adminSyncRepo('${Utils.escapeHtml(r.repositoryId)}')">Sync</button><button type="button" class="btn btn-danger btn-sm" onclick="GitHubModule.adminDisconnect('${Utils.escapeHtml(r.teamId)}', '${Utils.escapeHtml(r._id || r.repositoryId)}')">Disconnect</button></td>
-                  </tr>`).join('') || '<tr><td colspan="7" class="text-muted">No connected repositories yet.</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="surface-card" style="padding:1.2rem;">
-            <h3 class="text-sm mb-2">Synchronization History &amp; Errors (${syncLogs.length})</h3>
-            <div style="max-height:260px; overflow-y:auto; display:grid; gap:0.4rem;">
-              ${syncLogs.map(l => `<div class="text-xs" style="padding:0.45rem; border:1px solid var(--border-subtle); border-radius:6px;"><span class="badge ${l.status === 'Success' ? 'badge-green' : l.status === 'Failed' ? 'badge-rose' : 'badge-amber'}">${Utils.escapeHtml(l.status)}</span> <span class="badge badge-slate mono">${Utils.escapeHtml(l.mode)}</span> <strong>${Utils.escapeHtml(l.repoFullName || l.scope)}</strong> · +${l.newCommitsInserted || 0} new / ${l.deduplicatedCommits || 0} dedup (${l.durationMs || 0}ms)${l.errorMessage ? `<div style="color:var(--accent-rose);">${Utils.escapeHtml(l.errorMessage)}</div>` : ''}</div>`).join('') || '<div class="text-xs text-muted">No sync runs logged yet.</div>'}
-            </div>
-          </div>
-          <div class="surface-card" style="padding:1.2rem;">
-            <h3 class="text-sm mb-2">Institution GitHub Activity Log (${activities.length})</h3>
-            <div style="max-height:260px; overflow-y:auto; display:grid; gap:0.4rem;">
-              ${activities.map(a => `<div class="text-xs" style="padding:0.4rem; border:1px solid var(--border-subtle); border-radius:6px;"><span class="badge badge-purple mono">${Utils.escapeHtml(a.teamId)}</span> ${a.gameId ? `<span class="badge badge-slate mono">${Utils.escapeHtml(a.gameId)}</span>` : ''} <span class="badge badge-blue">${Utils.escapeHtml(a.eventType)}</span> <strong>${Utils.escapeHtml(a.summary)}</strong> <span class="text-muted">· ${Utils.escapeHtml(a.actorLogin)} (${new Date(a.occurredAt).toLocaleString()})</span></div>`).join('') || '<div class="text-xs text-muted">No activity recorded yet.</div>'}
-            </div>
           </div>
         </div>
       `;
