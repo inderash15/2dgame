@@ -1074,8 +1074,10 @@ const AdminUI = {
 
     if (!window.Chart) return;
     const mk = (id, type, labels, data, colors) => {
+      const canvas = document.getElementById(id);
+      if (!canvas) return;
       if (this.charts[id]) this.charts[id].destroy();
-      this.charts[id] = new Chart(document.getElementById(id), {
+      this.charts[id] = new Chart(canvas, {
         type, data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, borderRadius: 5 }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: type === 'doughnut', labels: { color: '#94a3b8' } } }, scales: type === 'bar' ? { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } : {} }
       });

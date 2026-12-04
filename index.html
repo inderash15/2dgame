@@ -672,40 +672,18 @@
                   <div class="fx-chart-head">
                     <div>
                       <div class="fx-chart-title">Team Participation</div>
-                      <div class="fx-chart-sub">Active, in progress, completed & not started</div>
+                      <div class="fx-chart-sub">Active, in progress, completed &amp; not started</div>
                     </div>
                     <span class="badge badge-amber" id="badgeChartParticipation">Live</span>
                   </div>
                   <div class="fx-chart-wrap"><canvas id="chartStudentProgress"></canvas></div>
                 </div>
 
-                <div class="fx-chart-card fx-span-4">
-                  <div class="fx-chart-head">
-                    <div>
-                      <div class="fx-chart-title">Project Submission Progress</div>
-                      <div class="fx-chart-sub">Submission & review status distribution</div>
-                    </div>
-                    <span class="badge badge-purple" id="badgeChartSubmissions">Pipeline</span>
-                  </div>
-                  <div class="fx-chart-wrap"><canvas id="chartSubmissionProgress"></canvas></div>
-                </div>
-
-                <div class="fx-chart-card fx-span-4">
-                  <div class="fx-chart-head">
-                    <div>
-                      <div class="fx-chart-title">Faculty Evaluation Progress</div>
-                      <div class="fx-chart-sub">Finalized, draft & pending evaluations</div>
-                    </div>
-                    <span class="badge badge-green" id="badgeChartEvals">Rubric</span>
-                  </div>
-                  <div class="fx-chart-wrap"><canvas id="chartEvalProgress"></canvas></div>
-                </div>
-
                 <div class="fx-chart-card fx-span-8">
                   <div class="fx-chart-head">
                     <div>
                       <div class="fx-chart-title">GitHub Contribution Activity</div>
-                      <div class="fx-chart-sub">Repository linkage & recent commit/webhook activity</div>
+                      <div class="fx-chart-sub">Repository linkage &amp; recent commit/webhook activity</div>
                     </div>
                     <span class="badge badge-amber" id="badgeChartGitHub">Multi-Repo</span>
                   </div>
@@ -715,42 +693,11 @@
                 <div class="fx-chart-card fx-span-4">
                   <div class="fx-chart-head">
                     <div>
-                      <div class="fx-chart-title">Allocation Distribution</div>
-                      <div class="fx-chart-sub">7-Game vs 6-Game team split</div>
-                    </div>
-                    <span class="badge badge-slate">Quota</span>
-                  </div>
-                  <div class="fx-chart-wrap"><canvas id="chartAllocDist"></canvas></div>
-                </div>
-
-                <div class="fx-chart-card fx-span-6">
-                  <div class="fx-chart-head">
-                    <div>
-                      <div class="fx-chart-title">Game Allocation by Genre (Top 12)</div>
-                      <div class="fx-chart-sub">Catalog genre coverage across active games</div>
-                    </div>
-                  </div>
-                  <div class="fx-chart-wrap"><canvas id="chartGenre"></canvas></div>
-                </div>
-
-                <div class="fx-chart-card fx-span-6">
-                  <div class="fx-chart-head">
-                    <div>
                       <div class="fx-chart-title">Department-Wise Team Distribution</div>
                       <div class="fx-chart-sub">Registered teams across academic departments</div>
                     </div>
                   </div>
                   <div class="fx-chart-wrap"><canvas id="chartDeptTeams"></canvas></div>
-                </div>
-
-                <div class="fx-chart-card fx-span-4">
-                  <div class="fx-chart-head">
-                    <div>
-                      <div class="fx-chart-title">Games by Difficulty</div>
-                      <div class="fx-chart-sub">Easy, Medium & Hard distribution</div>
-                    </div>
-                  </div>
-                  <div class="fx-chart-wrap"><canvas id="chartDifficulty"></canvas></div>
                 </div>
 
                 <div class="fx-chart-card fx-span-8">
@@ -762,53 +709,6 @@
                   </div>
                   <div class="fx-chart-wrap"><canvas id="chartMentorTeams"></canvas></div>
                 </div>
-              </div>
-
-              <!-- Recent Activities Table -->
-              <div class="fx-activities-card">
-                <div class="fx-activities-toolbar">
-                  <div>
-                    <h3 style="font-size:1.05rem; font-weight:700;">Recent Activities</h3>
-                    <p class="text-xs text-muted">Real-time team submissions, GitHub events, mentor updates & operational status</p>
-                  </div>
-                  <div class="fx-activities-filters">
-                    <input type="text" id="recentActSearch" class="form-control" style="max-width:210px;" placeholder="Search team, student, game..." oninput="AdminDashboardModule.renderActivities(1)" />
-                    <select id="recentActFilter" class="form-control" style="max-width:175px;" onchange="AdminDashboardModule.renderActivities(1)">
-                      <option value="">All Statuses</option>
-                      <option value="Approved">Approved</option>
-                      <option value="Submitted">Submitted</option>
-                      <option value="Under Review">Under Review</option>
-                      <option value="Revision Required">Revision Required</option>
-                      <option value="In Progress">In Progress</option>
-                      <option value="Not Started">Not Started</option>
-                      <option value="GitHub">GitHub Events</option>
-                    </select>
-                    <select id="recentActSort" class="form-control" style="max-width:165px;" onchange="AdminDashboardModule.renderActivities(1)">
-                      <option value="recent">Sort: Latest Updated</option>
-                      <option value="team_asc">Sort: Team (A→Z)</option>
-                      <option value="status">Sort: Status</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="table-wrap" style="box-shadow:none;">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Team / Student</th>
-                        <th>Activity</th>
-                        <th>Game</th>
-                        <th>Submission Status</th>
-                        <th>Last Updated</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody id="adminRecentActivitiesTbody">
-                      <tr><td colspan="6" class="text-muted">Loading recent activities...</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-                <div id="adminRecentActivitiesPagination" class="flex-between mt-2"></div>
               </div>
             </div>
 
