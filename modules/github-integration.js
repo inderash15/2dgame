@@ -440,18 +440,14 @@ window.GitHubModule = (() => {
       return `
         <tr>
           <td class="mono"><strong>${rank}</strong></td>
-          <td class="text-xs"><span class="badge badge-purple mono">${Utils.escapeHtml(r.gameId)}</span> ${Utils.escapeHtml(r.gameTitle || '')}</td>
-          <td class="text-xs"><strong class="mono">${Utils.escapeHtml(r.teamId)}</strong> · ${Utils.escapeHtml(r.leaderName || '')}<div class="text-muted">${Utils.escapeHtml(r.department || '')} · ${Utils.escapeHtml(r.facultyMentor || '')}</div></td>
-          <td class="text-xs"><a href="${Utils.escapeHtml(r.htmlUrl || `https://github.com/${r.fullName}`)}" target="_blank" rel="noopener noreferrer">${Utils.escapeHtml(r.fullName)}</a></td>
+          <td class="text-xs"><strong class="mono">${Utils.escapeHtml(r.teamId)}</strong> · ${Utils.escapeHtml(r.leaderName || '')}</td>
           <td class="mono"><span class="badge ${r.commitCount > 0 ? 'badge-green' : 'badge-slate'}"><strong>${r.commitCount}</strong></span></td>
-          <td class="mono text-xs">${r.uniqueContributors || 0}</td>
-          <td class="text-xs">${r.mergedPRs || 0}m / ${r.openPRs || 0}o</td>
-          <td class="mono text-xs">${r.issuesClosed || 0}</td>
-          <td class="text-xs text-muted">${r.lastActivityAt ? new Date(r.lastActivityAt).toLocaleDateString() : '—'}</td>
           <td>${statusBadge}</td>
           <td><button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.adminSyncRepo('${Utils.escapeHtml(r.repositoryId)}')">Sync</button></td>
+          <td class="text-xs">${Utils.escapeHtml(r.department || '—')}</td>
+          <td class="text-xs">${Utils.escapeHtml(r.facultyMentor || '—')}</td>
         </tr>`;
-    }).join('') || '<tr><td colspan="11" class="text-muted">No matching game repositories found.</td></tr>';
+    }).join('') || '<tr><td colspan="7" class="text-muted">No matching game repositories found.</td></tr>';
 
     if (pager) {
       pager.innerHTML = `
@@ -714,7 +710,7 @@ window.GitHubModule = (() => {
           </div>
           <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
             <table>
-              <thead><tr><th>Rank</th><th>Game</th><th>Team &amp; Leader</th><th>Repository</th><th>Commits</th><th>Contribs</th><th>PRs</th><th>Issues</th><th>Last Activity</th><th>Status</th><th>Sync</th></tr></thead>
+              <thead><tr><th>Rank</th><th>Team &amp; Leader</th><th>Commits</th><th>Status</th><th>Sync</th><th>Department</th><th>Mentor</th></tr></thead>
               <tbody id="adminGameLeaderboardBody"></tbody>
             </table>
           </div>
