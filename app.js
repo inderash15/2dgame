@@ -2270,27 +2270,32 @@ const MentorPortal = {
 
 const App = {
   async autoHydrateRoster() {
-    // 1. Try loading published-data.json (contains real 1,750 games, 263 sanitized teams, and published allocation)
+    // 1. Try loading published-data.json (always check publishedAt so returning browsers get updated DBs)
     try {
-      const pubRes = await fetch('./published-data.json');
+      const pubRes = await fetch('./published-data.json', { cache: 'no-store' });
       if (pubRes.ok) {
         const pub = await pubRes.json();
         if (Array.isArray(pub.games) && pub.games.length > 0 && Array.isArray(pub.teams) && pub.teams.length > 0 && Array.isArray(pub.publishedAllocations) && pub.publishedAllocations.length > 0) {
-          const teamsChanged = pub.teams.length > AppState.teams.length;
-          if (AppState.games.length === 0 || pub.games.length > AppState.games.length) AppState.games = pub.games;
-          if (AppState.teams.length === 0 || teamsChanged) {
+          const pubStamp = pub.publishedAt || '';
+          const needsRefresh =
+            AppState.games.length === 0 ||
+            AppState.teams.length === 0 ||
+            !AppState.settings.published ||
+            pub.teams.length !== AppState.teams.length ||
+            (pubStamp && pubStamp !== AppState.settings.publishedAt);
+          if (needsRefresh) {
+            AppState.games = pub.games;
             AppState.teams = pub.teams;
             DataRepository.syncMentorsFromTeams();
-          }
-          if (AppState.publishedAllocations.length === 0 || teamsChanged) {
             AppState.publishedAllocations = pub.publishedAllocations;
             AppState.allocations = pub.publishedAllocations;
             AppState.teamMeta = pub.teamMeta || {};
             AppState.sixGameTeams = pub.sixGameTeams || [];
             AppState.settings.published = true;
+            if (pubStamp) AppState.settings.publishedAt = pubStamp;
+            await DataRepository.saveState(['games','teams','mentors','allocations','publishedAllocations','teamMeta','sixGameTeams','settings']);
+            this.refreshAllUI();
           }
-          await DataRepository.saveState(['games','teams','mentors','allocations','publishedAllocations','teamMeta','sixGameTeams','settings']);
-          this.refreshAllUI();
           return true;
         }
       }
@@ -2326,7 +2331,7 @@ const App = {
         if (hRes.ok) AppState.backendOnline = true;
       } catch { AppState.backendOnline = false; }
     }
-    if ((AppState.games.length === 0 || AppState.teams.length === 0 || !AppState.settings.published) && window.location.protocol.startsWith('http')) {
+    if (window.location.protocol.startsWith('http')) {
       await this.autoHydrateRoster();
     }
     LibraryModule.init(); GameManager.init(); TeamManager.init(); PreviewModule.init();
