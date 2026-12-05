@@ -2,7 +2,6 @@
 
 - **Total CSDA Teams**: 64 (`T157–T219`, `T265`)
 - **Login**: Use **Team ID** (or lowercase username `t157`–`t219`, `t265`) and **Register No** to activate and set your password.
-- **Placeholder Register Numbers**: Teams marked with `CSDA*` (`T199`, `T202`, `T206`, `T208`, `T210`, `T213–T218`) can be updated from the Admin panel.
 
 ## Team Credentials & Summary
 
@@ -50,26 +49,26 @@
 | 40 | `T196` | `t196` | `24CSD059` | SWEETHA T | III B.Sc .CSDA | 7397708262 | Dr.G.Satyavathy | 7 |
 | 41 | `T197` | `t197` | `24CSD060` | THIRUSELV AN J | III B.Sc .CSDA | 6374425042 | Dr.G.Satyavathy | 7 |
 | 42 | `T198` | `t198` | `25CSD039` | NITHYA SRI G | II B.Sc. CSDA | - | Dr.M.Manoj | 6 |
-| 43 | `T199` | `t199` | `CSDA43` | KOWSALYA E | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
+| 43 | `T199` | `t199` | `25CSD033` | KOWSALYA E | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
 | 44 | `T200` | `t200` | `25CSD004` | ARVIND N | II B.Sc. CSDA | - | Dr.M.Manoj | 6 |
 | 45 | `T201` | `t201` | `25CSD025` | JOEL J | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
-| 46 | `T202` | `t202` | `CSDA46` | NETHRA J | II B.Sc. CSDA | - | Dr.M.Manoj | 6 |
+| 46 | `T202` | `t202` | `25CSD037` | NETHRA J | II B.Sc. CSDA | - | Dr.M.Manoj | 6 |
 | 47 | `T203` | `t203` | `25CSD046` | PRIYADHARSHINI S | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
 | 48 | `T204` | `t204` | `25CSD007` | DARSHAN R | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
 | 49 | `T205` | `t205` | `25CSD017` | FELIX JOYAL J | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
-| 50 | `T206` | `t206` | `CSDA50` | SRI NITHIN G | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
+| 50 | `T206` | `t206` | `25CSD056` | SRI NITHIN G | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
 | 51 | `T207` | `t207` | `25CSD012` | DHARANI A M | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
-| 52 | `T208` | `t208` | `CSDA52` | DIVYA V ARSHINI E | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
+| 52 | `T208` | `t208` | `25CSD015` | DIVYA V ARSHINI E | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
 | 53 | `T209` | `t209` | `25CSD005` | ASHWIN S | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
-| 54 | `T210` | `t210` | `CSDA54` | SARA V ANAKUMAR J | II B.Sc. CSDA | - | Dr.M.Manoj | 6 |
+| 54 | `T210` | `t210` | `25CSD053` | SARA V ANAKUMAR J | II B.Sc. CSDA | - | Dr.M.Manoj | 6 |
 | 55 | `T211` | `t211` | `25CSD002` | AKSHARA S | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
 | 56 | `T212` | `t212` | `25CSD026` | JOSHIKA SRI S P | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
-| 57 | `T213` | `t213` | `CSDA57` | SRIMATHI S | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
-| 58 | `T214` | `t214` | `CSDA58` | PRAKASHIKA M | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
-| 59 | `T215` | `t215` | `CSDA59` | KEERTHANA SHREE E | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
-| 60 | `T216` | `t216` | `CSDA60` | SAHANA S | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
-| 61 | `T217` | `t217` | `CSDA61` | HRIDHYA SIDHARTH | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
-| 62 | `T218` | `t218` | `CSDA62` | GAYATHRI R | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
+| 57 | `T213` | `t213` | `25CSD057` | SRIMATHI S | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
+| 58 | `T214` | `t214` | `25CSD040` | PRAKASHIKA M | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
+| 59 | `T215` | `t215` | `25CSD031` | KEERTHANA SHREE E | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
+| 60 | `T216` | `t216` | `25CSD048` | SAHANA S | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
+| 61 | `T217` | `t217` | `25CSD021` | HRIDHYA SIDHARTH | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
+| 62 | `T218` | `t218` | `25CSD019` | GAYATHRI R | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
 | 63 | `T219` | `t219` | `25CSD023` | JANAKAN S M | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
 | 64 | `T265` | `t265` | `25CSD051` | SANGAMITHRA M | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
 
@@ -452,7 +451,7 @@
 - `G0938`: Kaleido Catoptric (Fantasy, Hard)
 - `G1580`: Dynamo Archimedes (Physics Puzzle, Easy)
 
-### T199 — KOWSALYA E (`CSDA43`, Dr.G.Satyavathy)
+### T199 — KOWSALYA E (`25CSD033`, Dr.G.Satyavathy)
 - `G0640`: Ruins Mapping (Adventure, Easy)
 - `G0707`: Orrery Commutator (Sports, Medium)
 - `G0751`: Monsoon Archimedes (Vehicle, Medium)
@@ -476,7 +475,7 @@
 - `G1365`: Horology Carillon (Adventure, Medium)
 - `G1595`: Halcyon Capstan (Platformer, Easy)
 
-### T202 — NETHRA J (`CSDA46`, Dr.M.Manoj)
+### T202 — NETHRA J (`25CSD037`, Dr.M.Manoj)
 - `G0096`: Ocean Base (Strategy, Hard)
 - `G0507`: Chronicle Pyrometer (Puzzle, Medium)
 - `G0656`: Cobalt Hypsometer (Survival, Medium)
@@ -508,7 +507,7 @@
 - `G1139`: Loom Pyrometer (Arcade, Easy)
 - `G1333`: Orrery Bimetallic (Platformer, Hard)
 
-### T206 — SRI NITHIN G (`CSDA50`, Dr.G.Satyavathy)
+### T206 — SRI NITHIN G (`25CSD056`, Dr.G.Satyavathy)
 - `G0243`: Haunted Library (Horror, Medium)
 - `G0411`: Friction Lab (Physics, Medium)
 - `G0916`: Cuckoo Spectroscope (Physics, Medium)
@@ -524,7 +523,7 @@
 - `G1423`: Mycelium Carillon (Adventure, Hard)
 - `G1716`: Coral Centrifuge (Physics Puzzle, Medium)
 
-### T208 — DIVYA V ARSHINI E (`CSDA52`, Mrs.MP.Keerthi)
+### T208 — DIVYA V ARSHINI E (`25CSD015`, Mrs.MP.Keerthi)
 - `G0218`: Ski Slalom (Sports, Medium)
 - `G0408`: Elastic Launch (Physics, Hard)
 - `G0414`: Collision Arena (Physics, Medium)
@@ -540,7 +539,7 @@
 - `G0958`: Coral Planimeter (Nature, Hard)
 - `G1285`: Nautilus Manometer (Platformer, Hard)
 
-### T210 — SARA V ANAKUMAR J (`CSDA54`, Dr.M.Manoj)
+### T210 — SARA V ANAKUMAR J (`25CSD053`, Dr.M.Manoj)
 - `G0175`: Island Storm (Survival, Medium)
 - `G0865`: Cobalt Periscope (Rhythm, Easy)
 - `G0889`: Horology Collimator (Educational, Medium)
@@ -564,7 +563,7 @@
 - `G0879`: Galleon Sextant (Educational, Medium)
 - `G1226`: Horology Commutator (Arcade, Easy)
 
-### T213 — SRIMATHI S (`CSDA57`, Dr.P.Brindha)
+### T213 — SRIMATHI S (`25CSD057`, Dr.P.Brindha)
 - `G0394`: Typing Runner (Educational, Medium)
 - `G0659`: Coral Thermopile (Survival, Medium)
 - `G1071`: Ember Bolometer (Arcade, Medium)
@@ -572,7 +571,7 @@
 - `G1453`: Gondola Archimedes (Action-Puzzle, Hard)
 - `G1650`: Loom Theodolite (Puzzle, Medium)
 
-### T214 — PRAKASHIKA M (`CSDA58`, Dr.G.Satyavathy)
+### T214 — PRAKASHIKA M (`25CSD040`, Dr.G.Satyavathy)
 - `G0252`: Bike Messenger (Racing/Vehicle, Hard)
 - `G0309`: Arena Survivor (Action, Easy)
 - `G0364`: Tempo Switch (Rhythm, Hard)
@@ -580,7 +579,7 @@
 - `G0911`: Compass Astrolabe (Physics, Medium)
 - `G1000`: Luthier Aperture (Emergency, Easy)
 
-### T215 — KEERTHANA SHREE E (`CSDA59`, Dr.P.Brindha)
+### T215 — KEERTHANA SHREE E (`25CSD031`, Dr.P.Brindha)
 - `G0179`: Black Hole Run (Space, Medium)
 - `G0661`: Avalanche Route (Survival, Medium)
 - `G0871`: Cuckoo Metronome (Rhythm, Medium)
@@ -588,7 +587,7 @@
 - `G1596`: Harpoon Commutator (Simulation, Medium)
 - `G1630`: Filament Sextant (Resource Management, Hard)
 
-### T216 — SAHANA S (`CSDA60`, Mrs.MP.Keerthi)
+### T216 — SAHANA S (`25CSD048`, Mrs.MP.Keerthi)
 - `G0126`: Lost Explorer (Adventure, Medium)
 - `G0310`: Trap Warrior (Action, Medium)
 - `G0515`: Cryo Planimeter (Puzzle, Easy)
@@ -596,7 +595,7 @@
 - `G0700`: Luthier Centrifuge (Space, Easy)
 - `G0862`: Ceramic Bobbin (Rhythm, Medium)
 
-### T217 — HRIDHYA SIDHARTH (`CSDA61`, Dr.G.Satyavathy)
+### T217 — HRIDHYA SIDHARTH (`25CSD021`, Dr.G.Satyavathy)
 - `G0509`: Water Level (Puzzle, Medium)
 - `G0673`: Ember Stroboscope (Survival, Hard)
 - `G0908`: Chameleon Monochord (Physics, Hard)
@@ -604,7 +603,7 @@
 - `G0933`: Herbarium Inclinometer (Fantasy, Hard)
 - `G1552`: Hydra Metronome (Resource Management, Hard)
 
-### T218 — GAYATHRI R (`CSDA62`, Dr.P.Brindha)
+### T218 — GAYATHRI R (`25CSD019`, Dr.P.Brindha)
 - `G0167`: Rogue Robot (Survival, Medium)
 - `G0669`: Resource Scavenging (Survival, Medium)
 - `G0918`: Eclipse Bobbin (Physics, Hard)
