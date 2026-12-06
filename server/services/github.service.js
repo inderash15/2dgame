@@ -290,7 +290,14 @@ function verifyWebhookSignature(rawBodyBuffer, signatureHeader) {
 
 async function listAppInstallations() {
   const jwt = createAppJwt();
-  return ghFetch('https://api.github.com/app/installations?per_page=100', jwt);
+  const all = [];
+  for (let page = 1; page <= 20; page++) {
+    const batch = await ghFetch(`https://api.github.com/app/installations?per_page=100&page=${page}`, jwt);
+    if (!Array.isArray(batch) || batch.length === 0) break;
+    all.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return all;
 }
 
 module.exports = {
