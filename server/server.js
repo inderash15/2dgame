@@ -568,7 +568,7 @@ app.patch('/api/admin/teams/:teamId', requireAdmin, rlAdminSensitive, asyncHandl
     }
   };
   await TeamLeaderAccount.updateOne({ teamId }, acctUpdate);
-  MemCache.del(`portal:${teamId}`);
+  MemCache.invalidate(`portal:${teamId}`);
 
   await AuditLog.create({
     action: 'ADMIN_TEAM_EDIT',
