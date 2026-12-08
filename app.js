@@ -2084,8 +2084,14 @@ const MentorPortal = {
       if (!res.ok) return;
       const data = await res.json();
       if (!data.ok) return;
-      if (Array.isArray(data.teams) && data.teams.length) {
+      if (Array.isArray(data.teams)) {
+        const serverTeamIds = new Set(data.teams.map(t => Utils.normalizeTeamNumber(t.teamId)));
         const byId = new Map(AppState.teams.map(t => [t.teamId, t]));
+        for (const [id, existing] of byId.entries()) {
+          if (existing.facultyMentor === s.displayName && !serverTeamIds.has(id)) {
+            byId.set(id, { ...existing, facultyMentor: '' });
+          }
+        }
         data.teams.forEach(t => {
           const id = Utils.normalizeTeamNumber(t.teamId);
           byId.set(id, { ...(byId.get(id) || {}), ...t, teamId: id });
