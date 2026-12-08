@@ -8,7 +8,7 @@ const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const mongoose = require('mongoose');
 const {
-  Game, Team, Mentor, ProgressUpdate, Allocation, AdminUser, Announcement, AuditLog
+  Game, Team, TeamLeaderAccount, Mentor, ProgressUpdate, Allocation, AdminUser, Announcement, AuditLog
 } = require('./models');
 const {
   hashPassword,
