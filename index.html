@@ -394,6 +394,7 @@
             <div class="sidebar-group-label">System</div>
             <button type="button" class="sidebar-btn" data-tab="reports-export" onclick="AdminUI.switchTab('reports-export')"><i data-lucide="file-bar-chart-2" width="16"></i><span class="sidebar-label">Reports</span></button>
             <button type="button" class="sidebar-btn" data-tab="announcements" onclick="AdminUI.switchTab('announcements')"><i data-lucide="bell-ring" width="16"></i><span class="sidebar-label">Notifications</span><span class="fx-nav-badge" id="adminSidebarNotifBadge">0</span></button>
+            <button type="button" class="sidebar-btn" data-tab="blocked-accounts" onclick="AdminUI.switchTab('blocked-accounts')"><i data-lucide="shield-alert" width="16"></i><span class="sidebar-label">Blocked Accounts</span><span class="fx-nav-badge" id="adminSidebarLockedBadge">0</span></button>
             <button type="button" class="sidebar-btn" data-tab="audit" onclick="AdminUI.switchTab('audit')"><i data-lucide="history" width="16"></i><span class="sidebar-label">Audit Logs</span></button>
             <button type="button" class="sidebar-btn" data-tab="settings" onclick="AdminUI.switchTab('settings')"><i data-lucide="settings" width="16"></i><span class="sidebar-label">Settings</span></button>
 
@@ -897,6 +898,47 @@
                 <div><h2 style="font-size:1.5rem;">Faculty Evaluation Reports & Rubric</h2><p class="text-muted text-sm">Configure institutional evaluation rubric, inspect finalized scores, and export reports.</p></div>
               </div>
               <div id="adminEvaluationsContent"></div>
+            </div>
+
+            <!-- BLOCKED / LOCKED ACCOUNTS -->
+            <div id="admin-tab-blocked-accounts" class="admin-tab">
+              <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.75rem;">
+                <div>
+                  <h2 style="font-size:1.5rem;">Blocked &amp; Locked Accounts</h2>
+                  <p class="text-sm text-muted">View temporarily locked or admin-blocked team accounts and unlock, block, or unblock them instantly.</p>
+                </div>
+                <div class="flex-gap">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="AdminTeamAccounts.renderBlockedTab()"><i data-lucide="refresh-cw" width="14"></i> Refresh</button>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.unlockAllLocked()"><i data-lucide="unlock" width="14"></i> Unlock All Locked</button>
+                </div>
+              </div>
+              <div class="flex-gap mb-2" id="blockedAccountsSummary" style="flex-wrap:wrap;"></div>
+              <div class="flex-gap mb-2" style="flex-wrap:wrap;">
+                <input type="text" id="blockedSearch" class="form-control" style="max-width:280px;" placeholder="Search Team ID, Name, Reg No..." oninput="AdminTeamAccounts.filterBlocked()" />
+                <select id="blockedFilter" class="form-control" style="max-width:240px;" onchange="AdminTeamAccounts.filterBlocked()">
+                  <option value="blocked_or_locked">Blocked &amp; Locked Only</option>
+                  <option value="locked">Temporarily Locked Only</option>
+                  <option value="blocked">Admin Blocked Only</option>
+                  <option value="failed">Has Failed Attempts (&gt; 0)</option>
+                  <option value="all">All Team Accounts</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Team ID</th>
+                      <th>Leader Name</th>
+                      <th>Register No</th>
+                      <th>Activation</th>
+                      <th>Failed Attempts</th>
+                      <th>Account Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="blockedAccountsTbody"></tbody>
+                </table>
+              </div>
             </div>
 
             <!-- AUDIT LOGS -->

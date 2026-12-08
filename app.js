@@ -1026,12 +1026,14 @@ const AdminUI = {
     if (tab === 'submissions' && window.SubmissionsModule) SubmissionsModule.loadAdminSubmissions();
     if (tab === 'evaluations' && window.EvaluationModule) EvaluationModule.loadAdminEvaluations();
     if (tab === 'announcements') AnnouncementModule.render();
+    if (tab === 'blocked-accounts') AdminTeamAccounts.renderBlockedTab();
     if (tab === 'reports-export') ReportsModule.render();
     if (tab === 'audit') AuditModule.render();
     if (tab === 'settings') SettingsModule.render();
     lucide.createIcons();
   },
   renderOverview() {
+    if (window.AdminTeamAccounts) AdminTeamAccounts.refreshLockedBadge();
     if (window.AdminDashboardModule) {
       AdminDashboardModule.onOverviewRendered();
       return;
@@ -1839,6 +1841,145 @@ const AdminTeamAccounts = {
       a.download = `GameHub_Team_Activation_Tokens_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       Utils.toast(`Issued & downloaded ${data.count} activation tokens.`, 'success');
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  },
+  _accountsCache: [],
+  _isLocked(a) {
+    return Boolean(a.lockedUntil && new Date(a.lockedUntil) > new Date());
+  },
+  _isBlocked(a) {
+    return a.active === false;
+  },
+  async refreshLockedBadge() {
+    const badge = document.getElementById('adminSidebarLockedBadge');
+    if (!badge || !AppState.backendOnline) return;
+    try {
+      const data = await ApiClient.get('/api/admin/team-leaders', { roleHint: 'admin' });
+      const items = data.items || [];
+      this._accountsCache = items;
+      const count = items.filter(a => this._isLocked(a) || this._isBlocked(a)).length;
+      badge.textContent = String(count);
+    } catch { /* ignore when not signed in */ }
+  },
+  async renderBlockedTab() {
+    const tbody = document.getElementById('blockedAccountsTbody');
+    const summary = document.getElementById('blockedAccountsSummary');
+    if (!tbody) return;
+    if (!AppState.backendOnline) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-muted">Backend API must be online to manage team account locks/blocks.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = '<tr><td colspan="7" class="text-muted">Loading team accounts...</td></tr>';
+    try {
+      const data = await ApiClient.get('/api/admin/team-leaders', { roleHint: 'admin' });
+      this._accountsCache = data.items || [];
+      const lockedCount = this._accountsCache.filter(a => this._isLocked(a)).length;
+      const blockedCount = this._accountsCache.filter(a => this._isBlocked(a)).length;
+      const failedCount = this._accountsCache.filter(a => (a.failedLoginAttempts || 0) > 0).length;
+      const badge = document.getElementById('adminSidebarLockedBadge');
+      if (badge) badge.textContent = String(this._accountsCache.filter(a => this._isLocked(a) || this._isBlocked(a)).length);
+      if (summary) {
+        summary.innerHTML = `
+          <span class="badge ${lockedCount ? 'badge-red' : 'badge-green'}">Temporarily Locked: ${lockedCount}</span>
+          <span class="badge ${blockedCount ? 'badge-red' : 'badge-green'}">Admin Blocked: ${blockedCount}</span>
+          <span class="badge badge-amber">Failed Attempts (&gt;0): ${failedCount}</span>
+          <span class="badge badge-blue">Total Accounts: ${this._accountsCache.length}</span>
+        `;
+      }
+      this.filterBlocked();
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-muted">${Utils.escapeHtml(err.message)}</td></tr>`;
+    }
+  },
+  filterBlocked() {
+    const tbody = document.getElementById('blockedAccountsTbody');
+    if (!tbody) return;
+    const q = (document.getElementById('blockedSearch')?.value || '').trim().toLowerCase();
+    const filter = document.getElementById('blockedFilter')?.value || 'blocked_or_locked';
+    const rows = this._accountsCache.filter(a => {
+      const locked = this._isLocked(a);
+      const blocked = this._isBlocked(a);
+      const failed = (a.failedLoginAttempts || 0) > 0;
+      if (filter === 'blocked_or_locked' && !locked && !blocked) return false;
+      if (filter === 'locked' && !locked) return false;
+      if (filter === 'blocked' && !blocked) return false;
+      if (filter === 'failed' && !failed) return false;
+      if (q && !a.teamId.toLowerCase().includes(q) && !(a.leaderName || '').toLowerCase().includes(q) && !(a.registerNumber || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-muted">No accounts match the selected filter.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(a => {
+      const locked = this._isLocked(a);
+      const blocked = this._isBlocked(a);
+      const failed = a.failedLoginAttempts || 0;
+      let statusBadge = '<span class="badge badge-green">Active</span>';
+      if (blocked) {
+        statusBadge = '<span class="badge badge-red">Blocked (Deactivated)</span>';
+      } else if (locked) {
+        statusBadge = `<span class="badge badge-red">Locked until ${new Date(a.lockedUntil).toLocaleTimeString()}</span>`;
+      } else if (failed > 0) {
+        statusBadge = `<span class="badge badge-amber">${failed} Failed Attempts</span>`;
+      }
+      const actions = [];
+      if (locked || failed > 0) {
+        actions.push(`<button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.unlockAccount('${Utils.escapeHtml(a.teamId)}')">Unlock</button>`);
+      }
+      if (blocked) {
+        actions.push(`<button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.toggleBlock('${Utils.escapeHtml(a.teamId)}', true)">Unblock</button>`);
+      } else {
+        actions.push(`<button type="button" class="btn btn-danger btn-sm" onclick="AdminTeamAccounts.toggleBlock('${Utils.escapeHtml(a.teamId)}', false)">Block</button>`);
+      }
+      return `
+        <tr>
+          <td class="mono"><strong>${Utils.escapeHtml(a.teamId)}</strong></td>
+          <td>${Utils.escapeHtml(a.leaderName || '-')}</td>
+          <td class="mono text-xs">${Utils.escapeHtml(a.registerNumber || '-')}</td>
+          <td><span class="badge ${a.activated ? 'badge-green' : 'badge-amber'}">${a.activated ? 'Activated' : 'Pending'}</span></td>
+          <td class="mono">${failed}</td>
+          <td>${statusBadge}</td>
+          <td><div class="flex-gap">${actions.join('')}</div></td>
+        </tr>
+      `;
+    }).join('');
+  },
+  async unlockAccount(teamId) {
+    try {
+      await ApiClient.patch(`/api/admin/team-leaders/${encodeURIComponent(teamId)}`, { unlock: true }, { roleHint: 'admin' });
+      Utils.toast(`${teamId} unlocked`, 'success');
+      await this.renderBlockedTab();
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  },
+  async toggleBlock(teamId, active) {
+    const label = active ? 'unblock' : 'block';
+    if (!confirm(`Are you sure you want to ${label} ${teamId}?`)) return;
+    try {
+      await ApiClient.patch(`/api/admin/team-leaders/${encodeURIComponent(teamId)}`, { active, ...(active ? { unlock: true } : {}) }, { roleHint: 'admin' });
+      Utils.toast(`${teamId} ${active ? 'unblocked' : 'blocked'}`, 'success');
+      await this.renderBlockedTab();
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  },
+  async unlockAllLocked() {
+    const targets = this._accountsCache.filter(a => this._isLocked(a) || (a.failedLoginAttempts || 0) > 0);
+    if (targets.length === 0) {
+      Utils.toast('No locked accounts to unlock.', 'info');
+      return;
+    }
+    if (!confirm(`Unlock ${targets.length} locked/failed-attempt account(s)?`)) return;
+    try {
+      await Promise.all(targets.map(a =>
+        ApiClient.patch(`/api/admin/team-leaders/${encodeURIComponent(a.teamId)}`, { unlock: true }, { roleHint: 'admin' })
+      ));
+      Utils.toast(`Unlocked ${targets.length} account(s).`, 'success');
+      await this.renderBlockedTab();
     } catch (err) {
       Utils.toast(err.message, 'error');
     }
