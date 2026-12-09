@@ -5,72 +5,72 @@
 
 ## Team Credentials & Summary
 
-| # | Team ID | Username | Register No | Leader Name | Class | Contact | Faculty Mentor | Games |
-|---|---|---|---|---|---|---|---|---|
-| 1 | `T157` | `t157` | `24CSD024` | KIRUTHIK K | III B.Sc .CSDA | 9150642527 | Mr.B Ramesh Kumar | 7 |
-| 2 | `T158` | `t158` | `24CSD031` | NITHEESH KUMAR S | III B.Sc .CSDA | 8248769464 | Mr.B Ramesh Kumar | 7 |
-| 3 | `T159` | `t159` | `24CSD016` | JACK MATHEW S | III B.Sc .CSDA | 7449260042 | Dr.M.Manoj | 7 |
-| 4 | `T160` | `t160` | `24CSD050` | SARVESH D L | III B.Sc .CSDA | 9025332477 | Mr.B Ramesh Kumar | 7 |
-| 5 | `T161` | `t161` | `24CSD006` | DEEPAN KUMAR S | III B.Sc .CSDA | 9942083596 | Dr.P.Brindha | 7 |
-| 6 | `T162` | `t162` | `24CSD009` | DEV ASREE S S | III B.Sc .CSDA | 9600524272 | Dr.G.Satyavathy | 7 |
-| 7 | `T163` | `t163` | `24CSD002` | ANITHA M | III B.Sc .CSDA | 9791459875 | Dr.KJayanthi Vagini | 7 |
-| 8 | `T164` | `t164` | `24CSD027` | MONIKA C | III B.Sc .CSDA | 8438690400 | Dr.KJayanthi Vagini | 7 |
-| 9 | `T165` | `t165` | `24CSD017` | JEEVIKA A R | III B.Sc .CSDA | 7397692552 | Dr.P.Brindha | 7 |
-| 10 | `T166` | `t166` | `24CSD008` | DEV ASREE M | III B.Sc .CSDA | 9123534577 | Dr.G.Satyavathy | 7 |
-| 11 | `T167` | `t167` | `24CSD000` | ACHSHA MIRACLIN HEBZIBAH A | III B.Sc .CSDA | 8681966198 | Mr.B Ramesh Kumar | 7 |
-| 12 | `T168` | `t168` | `24CSD028` | MUHAMMAD TAMATTAN | III B.Sc .CSDA | 8129099785 | Mrs.MP.Keerthi | 7 |
-| 13 | `T169` | `t169` | `24CSD054` | SOWMATHI R | III B.Sc .CSDA | 7708473773 | Dr.M.Manoj | 7 |
-| 14 | `T170` | `t170` | `24CSD007` | DEV ASHREE B | III B.Sc .CSDA | 6383712121 | Dr.P.Brindha | 7 |
-| 15 | `T171` | `t171` | `24CSD066` | VISHNU PRIYA C | III B.Sc .CSDA | 9894486705 | Mrs.MP.Keerthi | 7 |
-| 16 | `T172` | `t172` | `24CSD023` | KA VYA V ARSINI S | III B.Sc .CSDA | 9488722250 | Mrs.MP.Keerthi | 7 |
-| 17 | `T173` | `t173` | `24CSD062` | TULASI PRIYA G | III B.Sc .CSDA | 6385809473 | Mrs.MP.Keerthi | 7 |
-| 18 | `T174` | `t174` | `24CSD025` | KISHORE N | III B.Sc .CSDA | 9843120990 | Mrs.MP.Keerthi | 7 |
-| 19 | `T175` | `t175` | `24CSD012` | GUHAN B R | III B.Sc .CSDA | 8940005069 | Dr.G.Satyavathy | 7 |
-| 20 | `T176` | `t176` | `24CSD061` | THITHANYA RP | III B.Sc .CSDA | 9952742393 | Mr.B Ramesh Kumar | 7 |
-| 21 | `T177` | `t177` | `24CSD036` | PUGHALV ANAN C | III B.Sc .CSDA | 7867050320 | Dr.KJayanthi Vagini | 7 |
-| 22 | `T178` | `t178` | `24CSD029` | NA VEEN K E | III B.Sc .CSDA | 8148070925 | Mr.B Ramesh Kumar | 7 |
-| 23 | `T179` | `t179` | `24CSD037` | REKHA SHREE T | III B.Sc .CSDA | 8838570515 | Dr.M.Manoj | 7 |
-| 24 | `T180` | `t180` | `24CSD014` | INDERASH M | III B.Sc .CSDA | 6382860929 | Dr.KJayanthi Vagini | 7 |
-| 25 | `T181` | `t181` | `24CSD057` | SUJITHA G | III B.Sc .CSDA | 8754774954 | Dr.P.Brindha | 7 |
-| 26 | `T182` | `t182` | `24CSD021` | KARAN KUMAR S | III B.Sc .CSDA | 9791843381 | Dr.KJayanthi Vagini | 7 |
-| 27 | `T183` | `t183` | `24CSD005` | CLEMENT RASARIO P | III B.Sc .CSDA | 9952455116 | Dr.KJayanthi Vagini | 7 |
-| 28 | `T184` | `t184` | `24CSD022` | KA VIKA SRI M | III B.Sc .CSDA | 7603826244 | Dr.KJayanthi Vagini | 7 |
-| 29 | `T185` | `t185` | `24CSD055` | SREYA G P | III B.Sc .CSDA | 8056416116 | Dr.KJayanthi Vagini | 7 |
-| 30 | `T186` | `t186` | `24CSD048` | SANJEEVI H | III B.Sc .CSDA | 9940388522 | Dr.KJayanthi Vagini | 7 |
-| 31 | `T187` | `t187` | `24CSD003` | BHARANITHARAN V A | III B.Sc .CSDA | 7540043141 | Dr.KJayanthi Vagini | 7 |
-| 32 | `T188` | `t188` | `24CSD011` | DHARUNYA N | III B.Sc .CSDA | 9384219814 | Dr.M.Manoj | 7 |
-| 33 | `T189` | `t189` | `24CSD038` | RITHANI M | III B.Sc .CSDA | 9597558338 | Mrs.MP.Keerthi | 7 |
-| 34 | `T190` | `t190` | `24CSD044` | SAMICSHA SREE V | III B.Sc .CSDA | 6382168230 | Dr.G.Satyavathy | 7 |
-| 35 | `T191` | `t191` | `24CSD051` | SASMITHA P B | III B.Sc .CSDA | 9791529905 | Dr.G.Satyavathy | 7 |
-| 36 | `T192` | `t192` | `24CSD035` | PRIYA G | III B.Sc .CSDA | 9384271974 | Mr.B Ramesh Kumar | 7 |
-| 37 | `T193` | `t193` | `25CSD060` | SWETHA G | II B.Sc. CSDA | 9788332606 | Dr.G.Satyavathy | 7 |
-| 38 | `T194` | `t194` | `24CSD063` | V ARSSHINI N S | III B.Sc .CSDA | 6382301607 | Mr.B Ramesh Kumar | 7 |
-| 39 | `T195` | `t195` | `24CSD068` | VIVITHA SRI P S | III B.Sc .CSDA | 8870407512 | Dr.G.Satyavathy | 7 |
-| 40 | `T196` | `t196` | `24CSD059` | SWEETHA T | III B.Sc .CSDA | 7397708262 | Dr.G.Satyavathy | 7 |
-| 41 | `T197` | `t197` | `24CSD060` | THIRUSELV AN J | III B.Sc .CSDA | 6374425042 | Dr.G.Satyavathy | 7 |
-| 42 | `T198` | `t198` | `25CSD039` | NITHYA SRI G | II B.Sc. CSDA | - | Dr.M.Manoj | 6 |
-| 43 | `T199` | `t199` | `25CSD033` | KOWSALYA E | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
-| 44 | `T200` | `t200` | `25CSD004` | ARVIND N | II B.Sc. CSDA | - | Dr.M.Manoj | 6 |
-| 45 | `T201` | `t201` | `25CSD025` | JOEL J | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
-| 46 | `T202` | `t202` | `25CSD037` | NETHRA J | II B.Sc. CSDA | - | Dr.M.Manoj | 6 |
-| 47 | `T203` | `t203` | `25CSD046` | PRIYADHARSHINI S | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
-| 48 | `T204` | `t204` | `25CSD007` | DARSHAN R | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
-| 49 | `T205` | `t205` | `25CSD017` | FELIX JOYAL J | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
-| 50 | `T206` | `t206` | `25CSD056` | SRI NITHIN G | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
-| 51 | `T207` | `t207` | `25CSD012` | DHARANI A M | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
-| 52 | `T208` | `t208` | `25CSD015` | DIVYA V ARSHINI E | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
-| 53 | `T209` | `t209` | `25CSD005` | ASHWIN S | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
-| 54 | `T210` | `t210` | `25CSD053` | SARA V ANAKUMAR J | II B.Sc. CSDA | - | Dr.M.Manoj | 6 |
-| 55 | `T211` | `t211` | `25CSD002` | AKSHARA S | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
-| 56 | `T212` | `t212` | `25CSD026` | JOSHIKA SRI S P | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
-| 57 | `T213` | `t213` | `25CSD057` | SRIMATHI S | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
-| 58 | `T214` | `t214` | `25CSD040` | PRAKASHIKA M | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
-| 59 | `T215` | `t215` | `25CSD031` | KEERTHANA SHREE E | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
-| 60 | `T216` | `t216` | `25CSD048` | SAHANA S | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
-| 61 | `T217` | `t217` | `25CSD021` | HRIDHYA SIDHARTH | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
-| 62 | `T218` | `t218` | `25CSD019` | GAYATHRI R | II B.Sc. CSDA | - | Dr.P.Brindha | 6 |
-| 63 | `T219` | `t219` | `25CSD023` | JANAKAN S M | II B.Sc. CSDA | - | Dr.G.Satyavathy | 6 |
-| 64 | `T265` | `t265` | `25CSD051` | SANGAMITHRA M | II B.Sc. CSDA | - | Mrs.MP.Keerthi | 6 |
+| # | Team ID | Username | Register No | Leader Name | Class | Faculty Mentor | Games |
+|---|---|---|---|---|---|---|---|
+| 1 | `T157` | `t157` | `24CSD024` | KIRUTHIK K | III B.Sc .CSDA | Mr.B Ramesh Kumar | 7 |
+| 2 | `T158` | `t158` | `24CSD031` | NITHEESH KUMAR S | III B.Sc .CSDA | Dr.G.Satyavathy | 7 |
+| 3 | `T159` | `t159` | `24CSD016` | JACK MATHEW S | III B.Sc .CSDA | Dr.M.Manoj | 7 |
+| 4 | `T160` | `t160` | `24CSD050` | SARVESH D L | III B.Sc .CSDA | Dr.G.Satyavathy | 7 |
+| 5 | `T161` | `t161` | `24CSD006` | DEEPAN KUMAR S | III B.Sc .CSDA | Dr.P.Brindha | 7 |
+| 6 | `T162` | `t162` | `24CSD009` | DEV ASREE S S | III B.Sc .CSDA | Dr.G.Satyavathy | 7 |
+| 7 | `T163` | `t163` | `24CSD002` | ANITHA M | III B.Sc .CSDA | Dr.KJayanthi Vagini | 7 |
+| 8 | `T164` | `t164` | `24CSD027` | MONIKA C | III B.Sc .CSDA | Dr.KJayanthi Vagini | 7 |
+| 9 | `T165` | `t165` | `24CSD017` | JEEVIKA A R | III B.Sc .CSDA | Dr.P.Brindha | 7 |
+| 10 | `T166` | `t166` | `24CSD008` | DEV ASREE M | III B.Sc .CSDA | Mr.B Ramesh Kumar | 7 |
+| 11 | `T167` | `t167` | `24CSD000` | ACHSHA MIRACLIN HEBZIBAH A | III B.Sc .CSDA | Mr.B Ramesh Kumar | 7 |
+| 12 | `T168` | `t168` | `24CSD028` | MUHAMMAD TAMATTAN | III B.Sc .CSDA | Mr.B Ramesh Kumar | 7 |
+| 13 | `T169` | `t169` | `24CSD054` | SOWMATHI R | III B.Sc .CSDA | Dr.M.Manoj | 7 |
+| 14 | `T170` | `t170` | `24CSD007` | DEV ASHREE B | III B.Sc .CSDA | Dr.P.Brindha | 7 |
+| 15 | `T171` | `t171` | `24CSD066` | VISHNU PRIYA C | III B.Sc .CSDA | Dr.G.Satyavathy | 7 |
+| 16 | `T172` | `t172` | `24CSD023` | KA VYA V ARSINI S | III B.Sc .CSDA | Dr.G.Satyavathy | 7 |
+| 17 | `T173` | `t173` | `24CSD062` | TULASI PRIYA G | III B.Sc .CSDA | Dr.G.Satyavathy | 7 |
+| 18 | `T174` | `t174` | `24CSD025` | KISHORE N | III B.Sc .CSDA | Mrs.MP.Keerthi | 7 |
+| 19 | `T175` | `t175` | `24CSD012` | GUHAN B R | III B.Sc .CSDA | Mrs.MP.Keerthi | 7 |
+| 20 | `T176` | `t176` | `24CSD061` | THITHANYA RP | III B.Sc .CSDA | Mr.B Ramesh Kumar | 7 |
+| 21 | `T177` | `t177` | `24CSD036` | PUGHALV ANAN C | III B.Sc .CSDA | Dr.KJayanthi Vagini | 7 |
+| 22 | `T178` | `t178` | `24CSD029` | NA VEEN K E | III B.Sc .CSDA | Mr.B Ramesh Kumar | 7 |
+| 23 | `T179` | `t179` | `24CSD037` | REKHA SHREE T | III B.Sc .CSDA | Dr.M.Manoj | 7 |
+| 24 | `T180` | `t180` | `24CSD014` | INDERASH M | III B.Sc .CSDA | Dr.M.Manoj | 7 |
+| 25 | `T181` | `t181` | `24CSD057` | SUJITHA G | III B.Sc .CSDA | Dr.P.Brindha | 7 |
+| 26 | `T182` | `t182` | `24CSD021` | KARAN KUMAR S | III B.Sc .CSDA | Dr.KJayanthi Vagini | 7 |
+| 27 | `T183` | `t183` | `24CSD005` | CLEMENT RASARIO P | III B.Sc .CSDA | Dr.KJayanthi Vagini | 7 |
+| 28 | `T184` | `t184` | `24CSD022` | KA VIKA SRI M | III B.Sc .CSDA | Dr.M.Manoj | 7 |
+| 29 | `T185` | `t185` | `24CSD055` | SREYA G P | III B.Sc .CSDA | Dr.G.Satyavathy | 7 |
+| 30 | `T186` | `t186` | `24CSD048` | SANJEEVI H | III B.Sc .CSDA | Dr.KJayanthi Vagini | 7 |
+| 31 | `T187` | `t187` | `24CSD003` | BHARANITHARAN V A | III B.Sc .CSDA | Dr.KJayanthi Vagini | 7 |
+| 32 | `T188` | `t188` | `24CSD011` | DHARUNYA N | III B.Sc .CSDA | Dr.M.Manoj | 7 |
+| 33 | `T189` | `t189` | `24CSD038` | RITHANI M | III B.Sc .CSDA | Mrs.MP.Keerthi | 7 |
+| 34 | `T190` | `t190` | `24CSD044` | SAMICSHA SREE V | III B.Sc .CSDA | Mrs.MP.Keerthi | 7 |
+| 35 | `T191` | `t191` | `24CSD051` | SASMITHA P B | III B.Sc .CSDA | Dr.KJayanthi Vagini | 7 |
+| 36 | `T192` | `t192` | `24CSD035` | PRIYA G | III B.Sc .CSDA | Mr.B Ramesh Kumar | 7 |
+| 37 | `T193` | `t193` | `25CSD060` | SWETHA G | II B.Sc. CSDA | Dr.KJayanthi Vagini | 7 |
+| 38 | `T194` | `t194` | `24CSD063` | V ARSSHINI N S | III B.Sc .CSDA | Mr.B Ramesh Kumar | 7 |
+| 39 | `T195` | `t195` | `24CSD068` | VIVITHA SRI P S | III B.Sc .CSDA | Dr.KJayanthi Vagini | 7 |
+| 40 | `T196` | `t196` | `24CSD059` | SWEETHA T | III B.Sc .CSDA | Mrs.MP.Keerthi | 7 |
+| 41 | `T197` | `t197` | `24CSD060` | THIRUSELV AN J | III B.Sc .CSDA | Mr.B Ramesh Kumar | 7 |
+| 42 | `T198` | `t198` | `25CSD039` | NITHYA SRI G | II B.Sc. CSDA | Dr.M.Manoj | 6 |
+| 43 | `T199` | `t199` | `25CSD033` | KOWSALYA E | II B.Sc. CSDA | Dr.KJayanthi Vagini | 6 |
+| 44 | `T200` | `t200` | `25CSD004` | ARVIND N | II B.Sc. CSDA | Dr.G.Satyavathy | 6 |
+| 45 | `T201` | `t201` | `25CSD025` | JOEL J | II B.Sc. CSDA | Dr.P.Brindha | 6 |
+| 46 | `T202` | `t202` | `25CSD037` | NETHRA J | II B.Sc. CSDA | Dr.M.Manoj | 6 |
+| 47 | `T203` | `t203` | `25CSD046` | PRIYADHARSHINI S | II B.Sc. CSDA | Mrs.MP.Keerthi | 6 |
+| 48 | `T204` | `t204` | `25CSD007` | DARSHAN R | II B.Sc. CSDA | Dr.P.Brindha | 6 |
+| 49 | `T205` | `t205` | `25CSD017` | FELIX JOYAL J | II B.Sc. CSDA | Dr.G.Satyavathy | 6 |
+| 50 | `T206` | `t206` | `25CSD056` | SRI NITHIN G | II B.Sc. CSDA | Mr.B Ramesh Kumar | 6 |
+| 51 | `T207` | `t207` | `25CSD012` | DHARANI A M | II B.Sc. CSDA | Dr.P.Brindha | 6 |
+| 52 | `T208` | `t208` | `25CSD015` | DIVYA V ARSHINI E | II B.Sc. CSDA | Mrs.MP.Keerthi | 6 |
+| 53 | `T209` | `t209` | `25CSD005` | ASHWIN S | II B.Sc. CSDA | Mrs.MP.Keerthi | 6 |
+| 54 | `T210` | `t210` | `25CSD053` | SARA V ANAKUMAR J | II B.Sc. CSDA | Dr.M.Manoj | 6 |
+| 55 | `T211` | `t211` | `25CSD002` | AKSHARA S | II B.Sc. CSDA | Dr.P.Brindha | 6 |
+| 56 | `T212` | `t212` | `25CSD026` | JOSHIKA SRI S P | II B.Sc. CSDA | Mrs.MP.Keerthi | 6 |
+| 57 | `T213` | `t213` | `25CSD057` | SRIMATHI S | II B.Sc. CSDA | Dr.P.Brindha | 6 |
+| 58 | `T214` | `t214` | `25CSD040` | PRAKASHIKA M | II B.Sc. CSDA | Mr.B Ramesh Kumar | 6 |
+| 59 | `T215` | `t215` | `25CSD031` | KEERTHANA SHREE E | II B.Sc. CSDA | Dr.P.Brindha | 6 |
+| 60 | `T216` | `t216` | `25CSD048` | SAHANA S | II B.Sc. CSDA | Mrs.MP.Keerthi | 6 |
+| 61 | `T217` | `t217` | `25CSD021` | HRIDHYA SIDHARTH | II B.Sc. CSDA | Dr.M.Manoj | 6 |
+| 62 | `T218` | `t218` | `25CSD019` | GAYATHRI R | II B.Sc. CSDA | Dr.P.Brindha | 6 |
+| 63 | `T219` | `t219` | `25CSD023` | JANAKAN S M | II B.Sc. CSDA | Dr.M.Manoj | 6 |
+| 64 | `T265` | `t265` | `25CSD051` | SANGAMITHRA M | II B.Sc. CSDA | Mrs.MP.Keerthi | 6 |
 
 ## Allocated Games per Team
 
@@ -83,7 +83,7 @@
 - `G1311`: Harvest Sound Tunnels (Puzzle, Medium)
 - `G1314`: Gondola Bolometer (Platformer, Medium)
 
-### T158 — NITHEESH KUMAR S (`24CSD031`, Mr.B Ramesh Kumar)
+### T158 — NITHEESH KUMAR S (`24CSD031`, Dr.G.Satyavathy)
 - `G0015`: Key Chain (Puzzle, Medium)
 - `G0493`: Eco Village (Nature, Easy)
 - `G0494`: Compost Master (Nature, Medium)
@@ -101,7 +101,7 @@
 - `G1456`: Harpoon Interferometer (Puzzle, Hard)
 - `G1535`: Eclipse Theodolite (Strategy, Easy)
 
-### T160 — SARVESH D L (`24CSD050`, Mr.B Ramesh Kumar)
+### T160 — SARVESH D L (`24CSD050`, Dr.G.Satyavathy)
 - `G0020`: Switch Network (Puzzle, Hard)
 - `G0190`: Satellite Defense (Space, Medium)
 - `G0627`: Artifact Hunting (Adventure, Medium)
@@ -155,7 +155,7 @@
 - `G1363`: Harpoon Thermopile (Simulation, Hard)
 - `G1405`: Glacier Heliostat (Action-Puzzle, Hard)
 
-### T166 — DEV ASREE M (`24CSD008`, Dr.G.Satyavathy)
+### T166 — DEV ASREE M (`24CSD008`, Mr.B Ramesh Kumar)
 - `G0245`: Ghost Train (Horror, Easy)
 - `G0420`: Windmill Puzzle (Physics, Hard)
 - `G0449`: Magic Bridge (Fantasy, Easy)
@@ -173,7 +173,7 @@
 - `G0809`: Chronicle Bolometer (Action, Medium)
 - `G1434`: Compass Carillon (Action-Puzzle, Medium)
 
-### T168 — MUHAMMAD TAMATTAN (`24CSD028`, Mrs.MP.Keerthi)
+### T168 — MUHAMMAD TAMATTAN (`24CSD028`, Mr.B Ramesh Kumar)
 - `G0403`: Newton Ball (Physics, Medium)
 - `G0736`: Granary Stroboscope (Horror, Medium)
 - `G0915`: Cryo Polariscope (Physics, Easy)
@@ -200,7 +200,7 @@
 - `G1545`: Glyph Hypsometer (Arcade, Medium)
 - `G1606`: Magma Thermopile (Logic, Hard)
 
-### T171 — VISHNU PRIYA C (`24CSD066`, Mrs.MP.Keerthi)
+### T171 — VISHNU PRIYA C (`24CSD066`, Dr.G.Satyavathy)
 - `G0111`: Falling Blocks (Arcade, Medium)
 - `G0355`: Melody Maze (Rhythm, Medium)
 - `G0398`: Data Detective (Educational, Medium)
@@ -209,7 +209,7 @@
 - `G0753`: Nautilus Collimator (Vehicle, Hard)
 - `G1294`: Cobalt Capstan (Arcade, Hard)
 
-### T172 — KA VYA V ARSINI S (`24CSD023`, Mrs.MP.Keerthi)
+### T172 — KA VYA V ARSINI S (`24CSD023`, Dr.G.Satyavathy)
 - `G0291`: Construction Site (Simulation, Medium)
 - `G0442`: Fairy Rescue (Fantasy, Medium)
 - `G0904`: Amber Alembic (Physics, Medium)
@@ -218,7 +218,7 @@
 - `G1364`: Herbarium Autoclave (Logic, Easy)
 - `G1721`: Eclipse Astrolabe (Simulation, Easy)
 
-### T173 — TULASI PRIYA G (`24CSD062`, Mrs.MP.Keerthi)
+### T173 — TULASI PRIYA G (`24CSD062`, Dr.G.Satyavathy)
 - `G0066`: Time Freeze Kart (Racing, Medium)
 - `G0159`: Forest Fire (Survival, Medium)
 - `G0172`: Desert Night (Survival, Hard)
@@ -236,7 +236,7 @@
 - `G0924`: Galleon Autoclave (Physics, Medium)
 - `G1445`: Fjord Sextant (Physics Puzzle, Easy)
 
-### T175 — GUHAN B R (`24CSD012`, Dr.G.Satyavathy)
+### T175 — GUHAN B R (`24CSD012`, Mrs.MP.Keerthi)
 - `G0178`: Moon Rescue (Space, Medium)
 - `G0369`: Echo Runner (Rhythm, Easy)
 - `G0425`: Pendulum Rescue (Physics, Easy)
@@ -281,7 +281,7 @@
 - `G1366`: Hydra Pantograph (Action-Puzzle, Hard)
 - `G1504`: Herbarium Abacus (Resource Management, Hard)
 
-### T180 — INDERASH M (`24CSD014`, Dr.KJayanthi Vagini)
+### T180 — INDERASH M (`24CSD014`, Dr.M.Manoj)
 - `G0055`: Portal Racer (Racing, Medium)
 - `G0076`: Tiny Kingdom (Strategy, Hard)
 - `G0131`: Desert Relic (Adventure, Medium)
@@ -317,7 +317,7 @@
 - `G1093`: Luthier Monochord (Logic, Hard)
 - `G1241`: Amber Anemometer (Physics Puzzle, Easy)
 
-### T184 — KA VIKA SRI M (`24CSD022`, Dr.KJayanthi Vagini)
+### T184 — KA VIKA SRI M (`24CSD022`, Dr.M.Manoj)
 - `G0191`: Lunar Factory (Space, Medium)
 - `G0233`: Clock Room (Horror, Easy)
 - `G0421`: Chain Swing (Physics, Easy)
@@ -326,7 +326,7 @@
 - `G1190`: Monsoon Planisphere (Logic, Easy)
 - `G1555`: Kaleido Aperture (Arcade, Hard)
 
-### T185 — SREYA G P (`24CSD055`, Dr.KJayanthi Vagini)
+### T185 — SREYA G P (`24CSD055`, Dr.G.Satyavathy)
 - `G0009`: Magnet Maze (Puzzle, Easy)
 - `G0155`: Ice Camp (Survival, Medium)
 - `G0269`: Cargo Ship (Racing/Vehicle, Easy)
@@ -371,7 +371,7 @@
 - `G1149`: Bonsai Micrometer (Arcade, Medium)
 - `G1272`: Horology Planimeter (Puzzle, Medium)
 
-### T190 — SAMICSHA SREE V (`24CSD044`, Dr.G.Satyavathy)
+### T190 — SAMICSHA SREE V (`24CSD044`, Mrs.MP.Keerthi)
 - `G0091`: Cyber Defense (Strategy, Medium)
 - `G0824`: Filament Tachometer (Action, Medium)
 - `G1045`: Kinetic Anemometer (Logic, Hard)
@@ -380,7 +380,7 @@
 - `G1513`: Magma Collimator (Resource Management, Hard)
 - `G1714`: Balance Bubble Elevations (Adventure, Hard)
 
-### T191 — SASMITHA P B (`24CSD051`, Dr.G.Satyavathy)
+### T191 — SASMITHA P B (`24CSD051`, Dr.KJayanthi Vagini)
 - `G0110`: Robot Punch (Arcade, Medium)
 - `G0202`: Penalty Puzzle (Sports, Medium)
 - `G0735`: Gondola Potentiometer (Horror, Easy)
@@ -398,7 +398,7 @@
 - `G0979`: Earthquake Response (Emergency, Medium)
 - `G1385`: Chameleon Inclinometer (Adventure, Easy)
 
-### T193 — SWETHA G (`25CSD060`, Dr.G.Satyavathy)
+### T193 — SWETHA G (`25CSD060`, Dr.KJayanthi Vagini)
 - `G0088`: Drone Fleet (Strategy, Hard)
 - `G0235`: Portrait Eyes (Horror, Medium)
 - `G0575`: Chameleon Stroboscope (Racing, Easy)
@@ -416,7 +416,7 @@
 - `G1201`: Cobalt Planisphere (Adventure, Hard)
 - `G1424`: Nautilus Pantograph (Action-Puzzle, Easy)
 
-### T195 — VIVITHA SRI P S (`24CSD068`, Dr.G.Satyavathy)
+### T195 — VIVITHA SRI P S (`24CSD068`, Dr.KJayanthi Vagini)
 - `G0386`: Vocabulary Vault (Educational, Medium)
 - `G0423`: Fluid Maze (Physics, Medium)
 - `G0716`: Conduit Astrolabe (Sports, Medium)
@@ -425,7 +425,7 @@
 - `G0923`: Fresco Thermopile (Physics, Hard)
 - `G1132`: Herbarium Planisphere (Logic, Hard)
 
-### T196 — SWEETHA T (`24CSD059`, Dr.G.Satyavathy)
+### T196 — SWEETHA T (`24CSD059`, Mrs.MP.Keerthi)
 - `G0108`: Ball Bounce (Arcade, Hard)
 - `G0251`: Hovercraft Rush (Racing/Vehicle, Medium)
 - `G0424`: Catapult Engineer (Physics, Hard)
@@ -434,7 +434,7 @@
 - `G1240`: Orrery Metronome (Adventure, Hard)
 - `G1613`: Amber Chronograph (Arcade, Easy)
 
-### T197 — THIRUSELV AN J (`24CSD060`, Dr.G.Satyavathy)
+### T197 — THIRUSELV AN J (`24CSD060`, Mr.B Ramesh Kumar)
 - `G0372`: Tempo Tower (Rhythm, Hard)
 - `G0623`: Kaleido Manometer (Strategy, Hard)
 - `G0836`: Halcyon Monochord (Stealth, Medium)
@@ -451,7 +451,7 @@
 - `G0938`: Kaleido Catoptric (Fantasy, Hard)
 - `G1580`: Dynamo Archimedes (Physics Puzzle, Easy)
 
-### T199 — KOWSALYA E (`25CSD033`, Dr.G.Satyavathy)
+### T199 — KOWSALYA E (`25CSD033`, Dr.KJayanthi Vagini)
 - `G0640`: Ruins Mapping (Adventure, Easy)
 - `G0707`: Orrery Commutator (Sports, Medium)
 - `G0751`: Monsoon Archimedes (Vehicle, Medium)
@@ -459,7 +459,7 @@
 - `G1055`: Amber Spectroscope (Logic, Easy)
 - `G1070`: Eclipse Aperture (Strategy, Easy)
 
-### T200 — ARVIND N (`25CSD004`, Dr.M.Manoj)
+### T200 — ARVIND N (`25CSD004`, Dr.G.Satyavathy)
 - `G0079`: Robot Squad (Strategy, Medium)
 - `G0206`: Hockey Rush (Sports, Medium)
 - `G0542`: Shadow Switch (Platformer, Medium)
@@ -507,7 +507,7 @@
 - `G1139`: Loom Pyrometer (Arcade, Easy)
 - `G1333`: Orrery Bimetallic (Platformer, Hard)
 
-### T206 — SRI NITHIN G (`25CSD056`, Dr.G.Satyavathy)
+### T206 — SRI NITHIN G (`25CSD056`, Mr.B Ramesh Kumar)
 - `G0243`: Haunted Library (Horror, Medium)
 - `G0411`: Friction Lab (Physics, Medium)
 - `G0916`: Cuckoo Spectroscope (Physics, Medium)
@@ -571,7 +571,7 @@
 - `G1453`: Gondola Archimedes (Action-Puzzle, Hard)
 - `G1650`: Loom Theodolite (Puzzle, Medium)
 
-### T214 — PRAKASHIKA M (`25CSD040`, Dr.G.Satyavathy)
+### T214 — PRAKASHIKA M (`25CSD040`, Mr.B Ramesh Kumar)
 - `G0252`: Bike Messenger (Racing/Vehicle, Hard)
 - `G0309`: Arena Survivor (Action, Easy)
 - `G0364`: Tempo Switch (Rhythm, Hard)
@@ -595,7 +595,7 @@
 - `G0700`: Luthier Centrifuge (Space, Easy)
 - `G0862`: Ceramic Bobbin (Rhythm, Medium)
 
-### T217 — HRIDHYA SIDHARTH (`25CSD021`, Dr.G.Satyavathy)
+### T217 — HRIDHYA SIDHARTH (`25CSD021`, Dr.M.Manoj)
 - `G0509`: Water Level (Puzzle, Medium)
 - `G0673`: Ember Stroboscope (Survival, Hard)
 - `G0908`: Chameleon Monochord (Physics, Hard)
@@ -611,7 +611,7 @@
 - `G1369`: Kaleido Stroboscope (Puzzle, Hard)
 - `G1430`: Ceramic Periscope (Platformer, Easy)
 
-### T219 — JANAKAN S M (`25CSD023`, Dr.G.Satyavathy)
+### T219 — JANAKAN S M (`25CSD023`, Dr.M.Manoj)
 - `G0483`: Eco Ranger (Nature, Medium)
 - `G0665`: Cuckoo Pantograph (Survival, Easy)
 - `G0766`: Crucible Planimeter (Vehicle, Medium)
