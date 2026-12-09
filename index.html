@@ -915,7 +915,8 @@
               <div class="flex-gap mb-2" id="blockedAccountsSummary" style="flex-wrap:wrap;"></div>
               <div class="flex-gap mb-2" style="flex-wrap:wrap;">
                 <input type="text" id="blockedSearch" class="form-control" style="max-width:280px;" placeholder="Search Team ID, Name, Reg No..." oninput="AdminTeamAccounts.filterBlocked()" />
-                <select id="blockedFilter" class="form-control" style="max-width:240px;" onchange="AdminTeamAccounts.filterBlocked()">
+                <select id="blockedFilter" class="form-control" style="max-width:280px;" onchange="AdminTeamAccounts.filterBlocked()">
+                  <option value="needs_attention">Locked / Blocked / Failed Attempts</option>
                   <option value="blocked_or_locked">Blocked &amp; Locked Only</option>
                   <option value="locked">Temporarily Locked Only</option>
                   <option value="blocked">Admin Blocked Only</option>
@@ -1198,6 +1199,6 @@
   <script src="modules/evaluation.js?v=20261130-2"></script>
   <script src="modules/admin-dashboard.js?v=20261204-1"></script>
   <script src="modules/assistant-chat.js?v=20261204-1"></script>
-  <script src="app.js?v=20261208-1"></script>
+  <script src="app.js?v=20261209-1"></script>
 </body>
 </html>

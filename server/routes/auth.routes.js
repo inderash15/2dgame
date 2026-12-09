@@ -436,9 +436,17 @@ function createAuthRouter({ rlAuth, rlPassReset, rlAdminSensitive }) {
       const teamId = normalizeTeamId(req.params.teamId);
       const update = {};
       if (typeof req.body?.active === 'boolean') update.active = req.body.active;
-      if (req.body?.unlock === true) {
+      if (req.body?.unlock === true || req.body?.resetPassword === true) {
         update.failedLoginAttempts = 0;
         update.lockedUntil = null;
+        if (typeof req.body?.active !== 'boolean') update.active = true;
+      }
+      if (req.body?.resetPassword === true) {
+        update.activated = false;
+        update.passwordHash = '';
+        update.salt = '';
+        update.activationTokenHash = '';
+        update.activationTokenExpiresAt = null;
       }
       const acct = await TeamLeaderAccount.findOneAndUpdate({ teamId }, { $set: update }, { new: true })
         .select('-passwordHash -salt -activationTokenHash');

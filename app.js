@@ -1897,11 +1897,12 @@ const AdminTeamAccounts = {
     const tbody = document.getElementById('blockedAccountsTbody');
     if (!tbody) return;
     const q = (document.getElementById('blockedSearch')?.value || '').trim().toLowerCase();
-    const filter = document.getElementById('blockedFilter')?.value || 'blocked_or_locked';
+    const filter = document.getElementById('blockedFilter')?.value || 'needs_attention';
     const rows = this._accountsCache.filter(a => {
       const locked = this._isLocked(a);
       const blocked = this._isBlocked(a);
       const failed = (a.failedLoginAttempts || 0) > 0;
+      if (filter === 'needs_attention' && !locked && !blocked && !failed) return false;
       if (filter === 'blocked_or_locked' && !locked && !blocked) return false;
       if (filter === 'locked' && !locked) return false;
       if (filter === 'blocked' && !blocked) return false;
@@ -1929,6 +1930,9 @@ const AdminTeamAccounts = {
       if (locked || failed > 0) {
         actions.push(`<button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.unlockAccount('${Utils.escapeHtml(a.teamId)}')">Unlock</button>`);
       }
+      if (a.activated) {
+        actions.push(`<button type="button" class="btn btn-secondary btn-sm" title="Unlock & reset password back to Register No" onclick="AdminTeamAccounts.unlockAndReset('${Utils.escapeHtml(a.teamId)}', '${Utils.escapeHtml(a.registerNumber || '')}')">Unlock &amp; Reset Pass</button>`);
+      }
       if (blocked) {
         actions.push(`<button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.toggleBlock('${Utils.escapeHtml(a.teamId)}', true)">Unblock</button>`);
       } else {
@@ -1949,8 +1953,18 @@ const AdminTeamAccounts = {
   },
   async unlockAccount(teamId) {
     try {
-      await ApiClient.patch(`/api/admin/team-leaders/${encodeURIComponent(teamId)}`, { unlock: true }, { roleHint: 'admin' });
-      Utils.toast(`${teamId} unlocked`, 'success');
+      await ApiClient.patch(`/api/admin/team-leaders/${encodeURIComponent(teamId)}`, { unlock: true, active: true }, { roleHint: 'admin' });
+      Utils.toast(`${teamId} unlocked — they can log in immediately.`, 'success');
+      await this.renderBlockedTab();
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  },
+  async unlockAndReset(teamId, regNo) {
+    if (!confirm(`Unlock ${teamId} and reset password back to Register No (${regNo})?`)) return;
+    try {
+      await ApiClient.patch(`/api/admin/team-leaders/${encodeURIComponent(teamId)}`, { unlock: true, active: true, resetPassword: true }, { roleHint: 'admin' });
+      Utils.toast(`${teamId} unlocked & reset — they can log in immediately with ${regNo}.`, 'success');
       await this.renderBlockedTab();
     } catch (err) {
       Utils.toast(err.message, 'error');
