@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { Team, Mentor, TeamLeaderAccount } = require('../models');
+const { Team, Mentor, HodUser, TeamLeaderAccount } = require('../models');
 
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
@@ -99,6 +99,7 @@ function clearSessionCookie(res) {
 const CSRF_EXEMPT_PATHS = new Set([
   '/api/auth/login',
   '/api/mentor/login',
+  '/api/hod/login',
   '/api/team/auth/login',
   '/api/team/auth/activate',
   '/api/github/webhook'
@@ -150,6 +151,11 @@ async function resolveVerifiedUser(req) {
     if (!mentor || !mentor.active) return null;
     return { ...user, displayName: mentor.displayName, username: mentor.username };
   }
+  if (user.role === 'hod') {
+    const hod = await HodUser.findOne({ username: user.username }).select('active displayName username department').lean();
+    if (!hod || !hod.active) return null;
+    return { ...user, displayName: hod.displayName, username: hod.username, department: hod.department };
+  }
   return user;
 }
 
@@ -180,6 +186,17 @@ function requireMentor(req, res, next) {
   }).catch(next);
 }
 
+function requireHod(req, res, next) {
+  resolveVerifiedUser(req).then(user => {
+    if (!user || user.role !== 'hod' || !user.department) {
+      return res.status(401).json({ error: 'Unauthorized: Department HOD role required' });
+    }
+    req.user = user;
+    req.hodDepartment = user.department;
+    next();
+  }).catch(next);
+}
+
 function requireTeamLeader(req, res, next) {
   resolveVerifiedUser(req).then(user => {
     if (!user || user.role !== 'team_leader' || !user.teamId) {
@@ -191,7 +208,7 @@ function requireTeamLeader(req, res, next) {
   }).catch(next);
 }
 
-async function authorizeTeamAccess(user, targetTeamId, { allowAdmin = true, allowMentor = true, allowLeader = true } = {}) {
+async function authorizeTeamAccess(user, targetTeamId, { allowAdmin = true, allowMentor = true, allowHod = true, allowLeader = true } = {}) {
   const teamId = String(targetTeamId || '').toUpperCase().trim();
   if (!user || !teamId) return { ok: false, status: 401, error: 'Unauthorized' };
 
@@ -210,6 +227,15 @@ async function authorizeTeamAccess(user, targetTeamId, { allowAdmin = true, allo
     if (!team) return { ok: false, status: 404, error: 'Team not found' };
     if (team.facultyMentor !== user.displayName) {
       return { ok: false, status: 403, error: 'Forbidden: Team is not assigned to you' };
+    }
+    return { ok: true, teamId, team };
+  }
+  if (user.role === 'hod') {
+    if (!allowHod) return { ok: false, status: 403, error: 'Forbidden: Access denied for HOD role' };
+    const team = await Team.findOne({ teamId }).select('department').lean();
+    if (!team) return { ok: false, status: 404, error: 'Team not found' };
+    if (String(team.department || '').trim() !== String(user.department || '').trim()) {
+      return { ok: false, status: 403, error: `Forbidden: Team belongs to ${team.department}, outside your department (${user.department})` };
     }
     return { ok: true, teamId, team };
   }
@@ -234,6 +260,7 @@ module.exports = {
   requireAuth,
   requireAdmin,
   requireMentor,
+  requireHod,
   requireTeamLeader,
   authorizeTeamAccess
 };

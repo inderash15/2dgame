@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const mongoose = require('mongoose');
 const { Game, Team, Mentor, Allocation, AdminUser } = require('./models');
 const { runMigration } = require('./scripts/migrate');
+const { syncHodsFromTeams } = require('./routes/hod.routes');
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const hash = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -87,6 +88,7 @@ async function seed() {
   ]);
   console.log('Seeded MongoDB Atlas:', { games: counts[0], teams: counts[1], mentors: counts[2], allocations: counts[3], admins: counts[4] });
   await runMigration({ disconnect: false });
+  await syncHodsFromTeams();
   await mongoose.disconnect();
 }
 

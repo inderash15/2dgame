@@ -14,10 +14,14 @@ function registerSseClient(client) {
 async function emitMonitoringEvent(eventType, payload = {}) {
   const teamId = payload.teamId ? String(payload.teamId).toUpperCase() : null;
   let teamMentor = payload.facultyMentor || null;
+  let teamDept = payload.department || null;
 
-  if (teamId && !teamMentor) {
-    const t = await Team.findOne({ teamId }).select('facultyMentor').lean().catch(() => null);
-    if (t) teamMentor = t.facultyMentor;
+  if (teamId && (!teamMentor || !teamDept)) {
+    const t = await Team.findOne({ teamId }).select('facultyMentor department').lean().catch(() => null);
+    if (t) {
+      teamMentor = teamMentor || t.facultyMentor;
+      teamDept = teamDept || t.department;
+    }
   }
 
   const envelope = JSON.stringify({
@@ -36,6 +40,8 @@ async function emitMonitoringEvent(eventType, payload = {}) {
         allowed = Boolean(teamId && client.teamId === teamId);
       } else if (client.role === 'faculty_mentor') {
         allowed = Boolean(teamId && ((teamMentor && teamMentor === client.displayName) || client.assignedTeamIds?.has(teamId)));
+      } else if (client.role === 'hod') {
+        allowed = Boolean(teamId && ((teamDept && teamDept === client.department) || client.assignedTeamIds?.has(teamId)));
       }
       if (allowed) {
         client.res.write(`event: ${eventType}\ndata: ${envelope}\n\n`);

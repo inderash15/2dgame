@@ -39,6 +39,7 @@ function createAuthRouter({ rlAuth, rlPassReset, rlAdminSensitive }) {
         role: user.role,
         username: user.username,
         displayName: user.displayName || user.leaderName || user.username,
+        department: user.department || null,
         teamId: user.teamId || null,
         leaderName: user.leaderName || null,
         csrfToken: deriveCsrfToken(rawToken)

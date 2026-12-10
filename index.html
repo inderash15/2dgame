@@ -38,6 +38,8 @@
         <button class="nav-btn" data-nav="team-workspace" id="navTeamWorkspaceBtn" style="display:none;" onclick="App.navigate('team-workspace')">My Workspace</button>
         <button class="nav-btn" data-nav="mentor-login" id="navMentorBtn" onclick="App.navigate('mentor-login')">Mentor Portal</button>
         <button class="nav-btn" data-nav="mentor-dashboard" id="navMentorDashBtn" style="display:none;" onclick="App.navigate('mentor-dashboard')">Mentor Portal</button>
+        <button class="nav-btn" data-nav="hod-login" id="navHodBtn" onclick="App.navigate('hod-login')">HOD Portal</button>
+        <button class="nav-btn" data-nav="hod-dashboard" id="navHodDashBtn" style="display:none;" onclick="App.navigate('hod-dashboard')">HOD Portal</button>
         <span class="nav-center-emblem" onclick="App.navigate('home')" title="GAMEHUB"><i data-lucide="gamepad-2" width="16"></i></span>
         <button class="nav-btn" data-nav="library" onclick="App.navigate('library')">Catalog</button>
         <button class="nav-btn" data-nav="admin-login" id="navLoginBtn" onclick="App.navigate('admin-login')">Admin</button>
@@ -79,6 +81,8 @@
       <button class="drawer-btn" data-nav="team-workspace" id="drawerTeamWorkspaceBtn" style="display:none;" onclick="App.navigate('team-workspace')"><i data-lucide="folder-kanban" width="18"></i> My Team Workspace</button>
       <button class="drawer-btn" data-nav="mentor-login" id="drawerMentorBtn" onclick="App.navigate('mentor-login')"><i data-lucide="graduation-cap" width="18"></i> Faculty Mentor Portal</button>
       <button class="drawer-btn" data-nav="mentor-dashboard" id="drawerMentorDashBtn" style="display:none;" onclick="App.navigate('mentor-dashboard')"><i data-lucide="graduation-cap" width="18"></i> Mentor Dashboard</button>
+      <button class="drawer-btn" data-nav="hod-login" id="drawerHodBtn" onclick="App.navigate('hod-login')"><i data-lucide="building-2" width="18"></i> HOD Portal</button>
+      <button class="drawer-btn" data-nav="hod-dashboard" id="drawerHodDashBtn" style="display:none;" onclick="App.navigate('hod-dashboard')"><i data-lucide="building-2" width="18"></i> HOD Dashboard</button>
       <button class="drawer-btn" data-nav="library" onclick="App.navigate('library')"><i data-lucide="library" width="18"></i> Game Catalog (1,750)</button>
       <button class="drawer-btn" data-nav="admin-login" id="drawerLoginBtn" onclick="App.navigate('admin-login')"><i data-lucide="shield" width="18"></i> Admin Portal</button>
       <button class="drawer-btn" data-nav="admin-dashboard" id="drawerDashboardBtn" style="display:none;" onclick="App.navigate('admin-dashboard')"><i data-lucide="layout-dashboard" width="18"></i> Admin Dashboard</button>
@@ -994,6 +998,7 @@
               <div class="flex-between mb-2">
                 <div><h2 style="font-size:1.5rem;">Faculty Mentor Management</h2><p class="text-muted text-sm">Auto-synced from the team roster. Manage accounts, password resets, status, and team reassignments.</p></div>
                 <div class="flex-center">
+                  <button class="btn btn-secondary btn-sm" onclick="AdminHodAccounts.openModal()"><i data-lucide="building-2" width="15"></i> Department HOD Accounts</button>
                   <button class="btn btn-secondary btn-sm" onclick="MentorAdminModule.openReassignModal()">Reassign Team to Mentor</button>
                   <button class="btn btn-primary btn-sm" onclick="MentorAdminModule.openCreateModal()"><i data-lucide="user-plus" width="15"></i> Add Mentor</button>
                 </div>
@@ -1255,6 +1260,138 @@
     </section>
 
     <!-- ====================================================================
+         SECTION 7B: DEPARTMENT HOD LOGIN
+         ==================================================================== -->
+    <section id="section-hod-login" class="page-section">
+      <div class="container" style="padding-top:3rem; max-width:540px;">
+        <div class="glass-card" style="padding:2rem;">
+          <div class="flex-center mb-2">
+            <div class="brand-icon" style="width:40px;height:40px;border-radius:10px;background:var(--btn-primary-bg);color:var(--btn-primary-fg);display:grid;place-items:center;"><i data-lucide="building-2"></i></div>
+            <div>
+              <h2 style="font-size:1.4rem;">Department HOD Portal</h2>
+              <p class="text-muted text-xs">Sign in to access teams, mentors, submissions &amp; progress strictly for your department</p>
+            </div>
+          </div>
+
+          <div id="hodLoginBox">
+            <form onsubmit="HodPortal.handleLogin(event)">
+              <div class="form-group">
+                <label class="form-label">Select Department (Quick Fill)</label>
+                <select id="hodDeptSelect" class="form-control" onchange="HodPortal.selectDeptPreset(this.value)">
+                  <option value="">Choose department (e.g., AIDS, AIML, CSDA, DS &amp; CC)...</option>
+                </select>
+              </div>
+              <div class="form-group"><label class="form-label">HOD Username</label><input type="text" id="hodUsername" class="form-control" autocomplete="username" placeholder="e.g., hod.aids" required /></div>
+              <div class="form-group"><label class="form-label">Password (Initial: hod123)</label><input type="password" id="hodPassword" class="form-control" autocomplete="current-password" required /></div>
+              <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Sign In to HOD Portal</button>
+            </form>
+            <div class="text-xs text-muted mt-2">
+              Need a password reset or new department HOD account? Contact the Administrator in <em>Faculty Mentors → Department HOD Accounts</em>.
+            </div>
+          </div>
+
+          <div id="hodForceChangeBox" style="display:none;">
+            <div class="alert-box alert-warn mb-2">First login detected: You must change your temporary HOD password before accessing your department dashboard.</div>
+            <form onsubmit="HodPortal.handleForcePasswordChange(event)">
+              <input type="text" name="username" autocomplete="username" hidden aria-hidden="true" tabindex="-1" />
+              <div class="form-group"><label class="form-label">New Password (min 6 chars)</label><input type="password" id="hodNewPass" class="form-control" autocomplete="new-password" minlength="6" required /></div>
+              <div class="form-group"><label class="form-label">Confirm New Password</label><input type="password" id="hodConfirmPass" class="form-control" autocomplete="new-password" minlength="6" required /></div>
+              <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Update Password &amp; Open Department Dashboard</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 7C: DEPARTMENT HOD DASHBOARD
+         ==================================================================== -->
+    <section id="section-hod-dashboard" class="page-section">
+      <div class="container" style="padding-top:1.75rem;">
+        <div class="flex-between mb-2">
+          <div>
+            <span class="badge badge-purple mb-1" id="hodDeptBadge">Department HOD Portal</span>
+            <h1 style="font-size:1.85rem;" id="hodWelcomeTitle">Welcome, Head of Department</h1>
+            <p class="text-muted text-sm" id="hodSubTitle">Department-wise oversight across teams, class sections, faculty mentors, GitHub repositories, submissions &amp; evaluations.</p>
+          </div>
+          <div class="flex-center">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="HodPortal.exportDepartmentReport()"><i data-lucide="file-spreadsheet" width="15"></i> Export Dept Report (.xlsx)</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="HodPortal.openChangePasswordModal()"><i data-lucide="key" width="15"></i> Change Password</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="HodPortal.logout()"><i data-lucide="log-out" width="15"></i> Logout</button>
+          </div>
+        </div>
+
+        <nav class="mentor-subnav no-print" aria-label="HOD Dashboard Navigation">
+          <button type="button" class="btn btn-secondary btn-sm active" data-hod-tab="overview" onclick="HodPortal.switchTab('overview')"><i data-lucide="pie-chart" width="14"></i> Department Overview</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-hod-tab="teams" onclick="HodPortal.switchTab('teams')"><i data-lucide="users" width="14"></i> Department Teams</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-hod-tab="mentors" onclick="HodPortal.switchTab('mentors')"><i data-lucide="graduation-cap" width="14"></i> Faculty Mentors</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-hod-tab="github" onclick="HodPortal.switchTab('github')"><i data-lucide="git-commit" width="14"></i> GitHub Activity</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-hod-tab="submissions" onclick="HodPortal.switchTab('submissions')"><i data-lucide="package-check" width="14"></i> Project Submissions</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-hod-tab="evaluations" onclick="HodPortal.switchTab('evaluations')"><i data-lucide="award" width="14"></i> Evaluations</button>
+        </nav>
+
+        <!-- HOD Tab 1: Overview & Analytics -->
+        <div id="hod-tab-overview" class="hod-tab active">
+          <div class="grid-3 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr));">
+            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">DEPT TEAMS</div><div class="stat-value mt-1" id="hodKpiTeams">0</div></div>
+            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">DEPT STUDENTS</div><div class="stat-value mt-1" id="hodKpiStudents">0</div></div>
+            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">FACULTY MENTORS</div><div class="stat-value mt-1" id="hodKpiMentors">0</div></div>
+            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">ALLOCATED GAMES</div><div class="stat-value mt-1" id="hodKpiGames">0</div></div>
+            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">ACTIVE / IN PROGRESS</div><div class="stat-value mt-1" style="color:#2563eb;" id="hodKpiActive">0</div></div>
+            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">COMPLETED / APPROVED</div><div class="stat-value mt-1" style="color:#059669;" id="hodKpiCompleted">0</div></div>
+          </div>
+
+          <div class="charts-grid mb-3">
+            <div class="surface-card chart-box"><h3 class="text-sm mb-1">Department Progress Status</h3><div class="chart-canvas-wrap"><canvas id="hodChartProgress"></canvas></div></div>
+            <div class="surface-card chart-box"><h3 class="text-sm mb-1">Teams by Class / Section</h3><div class="chart-canvas-wrap"><canvas id="hodChartClasses"></canvas></div></div>
+            <div class="surface-card chart-box"><h3 class="text-sm mb-1">Mentor Team Distribution (Dept)</h3><div class="chart-canvas-wrap"><canvas id="hodChartMentors"></canvas></div></div>
+          </div>
+
+          <div class="surface-card mb-2" style="padding:1.2rem;">
+            <h3 class="text-sm mb-2">Class / Section-Wise Summary</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Class / Section</th><th>Teams</th><th>Active Workspaces</th><th>Submitted</th><th>Completed</th><th>Avg Faculty %</th></tr></thead>
+                <tbody id="hodClassSummaryTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- HOD Tab 2: Department Teams -->
+        <div id="hod-tab-teams" class="hod-tab">
+          <div class="surface-card mb-2" style="padding:1rem;">
+            <div class="grid-5">
+              <input type="text" id="hodTeamSearch" class="form-control" placeholder="Search Team ID, Leader, Reg No..." oninput="HodPortal.renderTeams()" />
+              <select id="hodClassFilter" class="form-control" onchange="HodPortal.renderTeams()"><option value="">All Classes</option></select>
+              <select id="hodMentorFilter" class="form-control" onchange="HodPortal.renderTeams()"><option value="">All Mentors</option></select>
+              <select id="hodStatusFilter" class="form-control" onchange="HodPortal.renderTeams()"><option value="">All Statuses</option><option>Not Started</option><option>Planning</option><option>Development In Progress</option><option>Testing</option><option>Completed</option><option>Submitted</option></select>
+              <select id="hodSortSelect" class="form-control" onchange="HodPortal.renderTeams()"><option value="id">Sort: Team ID</option><option value="prog_desc">Faculty %: High → Low</option><option value="op_desc">Operational %: High → Low</option></select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Team ID</th><th>Leader</th><th>Class</th><th>Register No</th><th>Faculty Mentor</th><th>Games</th><th>GitHub</th><th>Faculty %</th><th>Op %</th><th>Submission</th><th>Actions</th></tr></thead>
+              <tbody id="hodTeamsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- HOD Tab 3: Faculty Mentors -->
+        <div id="hod-tab-mentors" class="hod-tab"><div id="hodMentorsContent"></div></div>
+
+        <!-- HOD Tab 4: GitHub Activity -->
+        <div id="hod-tab-github" class="hod-tab"><div id="hodGitHubContent"></div></div>
+
+        <!-- HOD Tab 5: Submissions -->
+        <div id="hod-tab-submissions" class="hod-tab"><div id="hodSubmissionsContent"></div></div>
+
+        <!-- HOD Tab 6: Evaluations -->
+        <div id="hod-tab-evaluations" class="hod-tab"><div id="hodEvaluationsContent"></div></div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
          SECTION 8: TEAM LEADER AUTHENTICATION (LOGIN & ACTIVATION)
          ==================================================================== -->
     <section id="section-team-auth" class="page-section">
@@ -1353,7 +1490,7 @@
 
   <div id="toastContainer" class="toast-container no-print"></div>
 
-  <script src="modules/api-client.js?v=20261130-2"></script>
+  <script src="modules/api-client.js?v=20261210-1"></script>
   <script src="modules/leader-auth.js?v=20261130-2"></script>
   <script src="modules/workspace.js?v=20261130-2"></script>
   <script src="modules/task-manager.js?v=20261130-2"></script>
@@ -1361,7 +1498,8 @@
   <script src="modules/submissions.js?v=20261130-3"></script>
   <script src="modules/monitoring.js?v=20261130-3"></script>
   <script src="modules/evaluation.js?v=20261130-2"></script>
+  <script src="modules/hod-portal.js?v=20261210-1"></script>
   <script src="modules/admin-dashboard.js?v=20261204-1"></script>
-  <script src="app.js?v=20261204-1"></script>
+  <script src="app.js?v=20261210-1"></script>
 </body>
 </html>

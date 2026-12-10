@@ -31,6 +31,7 @@ const { createGitHubRouter } = require('./routes/github.routes');
 const { createSubmissionRouter } = require('./routes/submission.routes');
 const { createMonitoringRouter } = require('./routes/monitoring.routes');
 const { createEvaluationRouter } = require('./routes/evaluation.routes');
+const { createHodRouter, syncHodsFromTeams } = require('./routes/hod.routes');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -600,6 +601,7 @@ app.post('/api/admin/import/teams', requireAdmin, rlImport, asyncHandler(async (
   if (validOps.length > 0) {
     await Team.bulkWrite(validOps);
     await syncMentorsFromTeams();
+    await syncHodsFromTeams();
     for (const tid of seen) {
       await ensureWorkspaceForTeam(tid);
     }
@@ -641,6 +643,7 @@ app.use(createGitHubRouter());
 app.use(createSubmissionRouter());
 app.use(createMonitoringRouter());
 app.use(createEvaluationRouter());
+app.use(createHodRouter({ rlAuth, rlPassReset, rlAdminSensitive, rlDashboard }));
 
 // Centralized Error Handler (never leaks stack traces in production)
 app.use((err, req, res, _next) => {
@@ -670,6 +673,7 @@ async function start() {
     console.log('Connected to MongoDB Atlas (pool 5-25)');
     await ensureDefaultRubric().catch(e => console.warn('Rubric check skipped:', e.message));
     await migrateGitHubRepositories().catch(e => console.warn('GitHub multi-repo migration check skipped:', e.message));
+    await syncHodsFromTeams().catch(e => console.warn('HOD sync check skipped:', e.message));
   } else {
     console.log('MONGODB_URI not set — running static server + API scaffold');
   }

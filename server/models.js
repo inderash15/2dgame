@@ -60,6 +60,19 @@ const MentorSchema = new mongoose.Schema({
   loginCount: { type: Number, default: 0 }
 }, { timestamps: true });
 
+const HodUserSchema = new mongoose.Schema({
+  username: { type: String, required: true, unique: true, index: true, lowercase: true, trim: true },
+  displayName: { type: String, required: true, trim: true },
+  department: { type: String, required: true, index: true, trim: true },
+  email: { type: String, lowercase: true, trim: true, default: '' },
+  passwordHash: { type: String, required: true },
+  salt: { type: String, required: true },
+  mustChangePassword: { type: Boolean, default: true },
+  active: { type: Boolean, default: true, index: true },
+  lastLoginAt: Date,
+  loginCount: { type: Number, default: 0 }
+}, { timestamps: true });
+
 const ProgressUpdateSchema = new mongoose.Schema({
   teamId: { type: String, required: true, index: true, uppercase: true },
   mentorId: { type: String, required: true, index: true },
@@ -166,7 +179,7 @@ const WorkspaceFeedbackSchema = new mongoose.Schema({
   feedbackId: { type: String, required: true },
   author: { type: String, required: true },
   authorName: { type: String, required: true },
-  authorRole: { type: String, enum: ['faculty_mentor', 'admin', 'superadmin'], required: true },
+  authorRole: { type: String, enum: ['faculty_mentor', 'hod', 'admin', 'superadmin'], required: true },
   category: { type: String, enum: ['General', 'Milestone', 'Task', 'Architecture', 'Revision'], default: 'General' },
   message: { type: String, required: true, maxlength: 3000 },
   createdAt: { type: Date, default: Date.now }
@@ -520,6 +533,7 @@ module.exports = {
   Game: mongoose.model('Game', GameSchema),
   Team: mongoose.model('Team', TeamSchema),
   Mentor: mongoose.model('Mentor', MentorSchema),
+  HodUser: mongoose.model('HodUser', HodUserSchema),
   ProgressUpdate: mongoose.model('ProgressUpdate', ProgressUpdateSchema),
   Allocation: mongoose.model('Allocation', AllocationSchema),
   AdminUser: mongoose.model('AdminUser', AdminUserSchema),

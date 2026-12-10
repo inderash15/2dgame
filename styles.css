@@ -417,8 +417,8 @@ html.dark .sidebar-btn.active { color: #191A1D; background: var(--gold-primary);
   border-left: 3px solid var(--gold-primary);
 }
 .breadcrumb { display: flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; color: var(--text-secondary); }
-.admin-tab, .ws-tab, .mentor-tab { display: none; }
-.admin-tab.active, .ws-tab.active, .mentor-tab.active { display: block; animation: fadeIn 0.2s ease; }
+.admin-tab, .ws-tab, .mentor-tab, .hod-tab { display: none; }
+.admin-tab.active, .ws-tab.active, .mentor-tab.active, .hod-tab.active { display: block; animation: fadeIn 0.2s ease; }
 .mentor-subnav { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; padding: 0.45rem; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
 .mentor-subnav .btn { border-radius: 999px; }
 .mentor-subnav .btn.active { background: var(--btn-primary-bg); color: var(--btn-primary-fg); }

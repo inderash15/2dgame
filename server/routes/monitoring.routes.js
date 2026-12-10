@@ -274,6 +274,9 @@ function createMonitoringRouter() {
       if (req.user.role === 'faculty_mentor') {
         const myTeams = await Team.find({ facultyMentor: req.user.displayName }).select('teamId').lean();
         assignedTeamIds = new Set(myTeams.map(t => t.teamId));
+      } else if (req.user.role === 'hod' && req.user.department) {
+        const deptTeams = await Team.find({ department: req.user.department }).select('teamId').lean();
+        assignedTeamIds = new Set(deptTeams.map(t => t.teamId));
       }
 
       const client = {
@@ -282,6 +285,7 @@ function createMonitoringRouter() {
         role: req.user.role,
         username: req.user.username,
         displayName: req.user.displayName || '',
+        department: req.user.department || '',
         teamId: req.user.teamId || '',
         assignedTeamIds
       };

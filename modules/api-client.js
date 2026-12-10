@@ -3,6 +3,7 @@
 window.ApiClient = (() => {
   const CSRF_KEY = 'gh_csrf_token_v1';
   const TEAM_SESSION_KEY = 'gh_team_sess_v1';
+  const HOD_SESSION_KEY = 'gh_hod_sess_v1';
 
   const DEFAULT_VERCEL_API = 'https://twodgame-epcz.onrender.com';
 
@@ -28,12 +29,17 @@ window.ApiClient = (() => {
     try {
       if (roleHint === 'admin') return JSON.parse(sessionStorage.getItem(window.LS_KEYS?.ADMIN_SESSION || 'gh_demo_sess_v3') || 'null')?.token || '';
       if (roleHint === 'mentor') return JSON.parse(sessionStorage.getItem(window.LS_KEYS?.MENTOR_SESSION || 'gh_mentor_sess_v3') || 'null')?.token || '';
+      if (roleHint === 'hod') return JSON.parse(sessionStorage.getItem(window.LS_KEYS?.HOD_SESSION || HOD_SESSION_KEY) || 'null')?.token || '';
       if (roleHint === 'team_leader') return JSON.parse(sessionStorage.getItem(TEAM_SESSION_KEY) || 'null')?.token || '';
 
       // Auto-detect active session token in priority of current section
       const activeSection = document.querySelector('.page-section.active')?.id || '';
       if (activeSection.includes('admin')) {
         const t = JSON.parse(sessionStorage.getItem(window.LS_KEYS?.ADMIN_SESSION || 'gh_demo_sess_v3') || 'null')?.token;
+        if (t) return t;
+      }
+      if (activeSection.includes('hod')) {
+        const t = JSON.parse(sessionStorage.getItem(window.LS_KEYS?.HOD_SESSION || HOD_SESSION_KEY) || 'null')?.token;
         if (t) return t;
       }
       if (activeSection.includes('mentor')) {
@@ -44,7 +50,7 @@ window.ApiClient = (() => {
         const t = JSON.parse(sessionStorage.getItem(TEAM_SESSION_KEY) || 'null')?.token;
         if (t) return t;
       }
-      for (const k of [TEAM_SESSION_KEY, window.LS_KEYS?.MENTOR_SESSION || 'gh_mentor_sess_v3', window.LS_KEYS?.ADMIN_SESSION || 'gh_demo_sess_v3']) {
+      for (const k of [TEAM_SESSION_KEY, window.LS_KEYS?.HOD_SESSION || HOD_SESSION_KEY, window.LS_KEYS?.MENTOR_SESSION || 'gh_mentor_sess_v3', window.LS_KEYS?.ADMIN_SESSION || 'gh_demo_sess_v3']) {
         const t = JSON.parse(sessionStorage.getItem(k) || 'null')?.token;
         if (t) return t;
       }
