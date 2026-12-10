@@ -1026,12 +1026,14 @@ const AdminUI = {
     if (tab === 'submissions' && window.SubmissionsModule) SubmissionsModule.loadAdminSubmissions();
     if (tab === 'evaluations' && window.EvaluationModule) EvaluationModule.loadAdminEvaluations();
     if (tab === 'announcements') AnnouncementModule.render();
+    if (tab === 'blocked-accounts') AdminTeamAccounts.renderBlockedTab();
     if (tab === 'reports-export') ReportsModule.render();
     if (tab === 'audit') AuditModule.render();
     if (tab === 'settings') SettingsModule.render();
     lucide.createIcons();
   },
   renderOverview() {
+    if (window.AdminTeamAccounts) AdminTeamAccounts.refreshLockedBadge();
     if (window.AdminDashboardModule) {
       AdminDashboardModule.onOverviewRendered();
       return;
@@ -1074,8 +1076,10 @@ const AdminUI = {
 
     if (!window.Chart) return;
     const mk = (id, type, labels, data, colors) => {
+      const canvas = document.getElementById(id);
+      if (!canvas) return;
       if (this.charts[id]) this.charts[id].destroy();
-      this.charts[id] = new Chart(document.getElementById(id), {
+      this.charts[id] = new Chart(canvas, {
         type, data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, borderRadius: 5 }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: type === 'doughnut', labels: { color: '#94a3b8' } } }, scales: type === 'bar' ? { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } : {} }
       });
@@ -1194,9 +1198,23 @@ const GameManager = {
 };
 
 const TeamManager = {
-  pageSize: 30, debouncedRender: null,
+  pageSize: 30, debouncedRender: null, githubMap: null, githubLoading: false,
   init() { this.debouncedRender = Utils.debounce(() => this.render(1), 180); },
+  async ensureGitHubStatus() {
+    if (this.githubMap || this.githubLoading || !window.ApiClient || Utils.getApiBase() === null) return;
+    this.githubLoading = true;
+    try {
+      const data = await ApiClient.get('/api/admin/github/overview?limit=1', { roleHint: 'admin' });
+      const map = new Map();
+      (data.teamAdoption || []).forEach(a => map.set(a.teamId, a));
+      this.githubMap = map;
+      this.render(1);
+    } catch { /* ignore if offline */ } finally {
+      this.githubLoading = false;
+    }
+  },
   render(page = 1) {
+    if (!this.githubMap) this.ensureGitHubStatus();
     const depts = [...new Set(AppState.teams.map(t => t.department))].sort();
     const mentors = [...new Set(AppState.teams.map(t => t.facultyMentor))].sort();
     const dSel = document.getElementById('adminTeamDeptFilter'); const curD = dSel.value;
@@ -1206,30 +1224,46 @@ const TeamManager = {
 
     const q = (document.getElementById('adminTeamSearch').value || '').toLowerCase();
     const qf = document.getElementById('adminTeamQuotaFilter').value;
+    const ghf = document.getElementById('adminTeamGitHubFilter')?.value || '';
     const counts = {}; AppState.allocations.forEach(a => { counts[a.teamNumber] = (counts[a.teamNumber] || 0) + 1; });
 
     const list = AppState.teams.filter(t => {
       const quota = AllocationEngine.getTeamQuota(t.teamNumber);
+      const gh = this.githubMap?.get(t.teamNumber);
+      const isConn = Boolean(gh && gh.connectedRepositories > 0);
       if (q && !t.teamNumber.toLowerCase().includes(q) && !t.leaderName.toLowerCase().includes(q) && !t.registerNumber.toLowerCase().includes(q)) return false;
       if (curD && t.department !== curD) return false;
       if (curM && t.facultyMentor !== curM) return false;
       if (qf && String(quota) !== qf) return false;
+      if (ghf === 'connected' && !isConn) return false;
+      if (ghf === 'unconnected' && isConn) return false;
       return true;
     });
-    document.getElementById('adminTeamCountBadge').textContent = `${list.length} Teams`;
+    const connCount = this.githubMap ? list.filter(t => (this.githubMap.get(t.teamNumber)?.connectedRepositories || 0) > 0).length : null;
+    document.getElementById('adminTeamCountBadge').textContent = connCount !== null
+      ? `${list.length} Teams · ${connCount} GitHub Connected · ${list.length - connCount} Not Connected`
+      : `${list.length} Teams`;
     const total = Math.max(1, Math.ceil(list.length / this.pageSize)); page = Math.min(Math.max(1, page), total);
-    document.getElementById('adminTeamsTbody').innerHTML = list.slice((page - 1) * this.pageSize, page * this.pageSize).map(t => `
+    document.getElementById('adminTeamsTbody').innerHTML = list.slice((page - 1) * this.pageSize, page * this.pageSize).map(t => {
+      const gh = this.githubMap?.get(t.teamNumber);
+      const ghHtml = !this.githubMap
+        ? '<span class="badge badge-slate">Loading...</span>'
+        : (gh && gh.connectedRepositories > 0)
+          ? `<span class="badge badge-green">Connected (${gh.connectedRepositories} repo${gh.connectedRepositories > 1 ? 's' : ''} · ${gh.totalCommits || 0} commits)</span>`
+          : '<span class="badge badge-slate">Not Connected</span>';
+      return `
       <tr>
         <td class="mono"><strong>${Utils.escapeHtml(t.teamNumber)}</strong></td>
         <td>${Utils.escapeHtml(t.department)}</td>
         <td>${Utils.escapeHtml(t.leaderName)}</td>
         <td class="mono text-xs">${Utils.escapeHtml(t.registerNumber)}</td>
-        <td class="mono text-xs">${Utils.escapeHtml(t.leaderContact)}</td>
+        <td class="text-xs">${ghHtml}</td>
         <td>${Utils.escapeHtml(t.facultyMentor)}</td>
         <td class="mono text-xs">${Utils.escapeHtml(t.mentorMobile)}</td>
         <td><span class="badge badge-blue">${counts[t.teamNumber] || 0}/${AllocationEngine.getTeamQuota(t.teamNumber)}</span></td>
         <td><button class="btn btn-secondary btn-sm" onclick="TeamManager.openEdit('${Utils.escapeHtml(t.teamNumber)}')">Edit</button></td>
-      </tr>`).join('') || `<tr><td colspan="9" class="text-muted">No teams loaded.</td></tr>`;
+      </tr>`;
+    }).join('') || `<tr><td colspan="9" class="text-muted">No teams loaded.</td></tr>`;
     document.getElementById('adminTeamsPagination').innerHTML = `<button class="btn btn-secondary btn-sm" ${page<=1?'disabled':''} onclick="TeamManager.render(${page-1})">Prev</button><span class="text-sm text-muted">Page ${page}/${total}</span><button class="btn btn-secondary btn-sm" ${page>=total?'disabled':''} onclick="TeamManager.render(${page+1})">Next</button>`;
   },
   openEdit(tNo) {
@@ -1810,6 +1844,159 @@ const AdminTeamAccounts = {
     } catch (err) {
       Utils.toast(err.message, 'error');
     }
+  },
+  _accountsCache: [],
+  _isLocked(a) {
+    return Boolean(a.lockedUntil && new Date(a.lockedUntil) > new Date());
+  },
+  _isBlocked(a) {
+    return a.active === false;
+  },
+  async refreshLockedBadge() {
+    const badge = document.getElementById('adminSidebarLockedBadge');
+    if (!badge || !AppState.backendOnline) return;
+    try {
+      const data = await ApiClient.get('/api/admin/team-leaders', { roleHint: 'admin' });
+      const items = data.items || [];
+      this._accountsCache = items;
+      const count = items.filter(a => this._isLocked(a) || this._isBlocked(a)).length;
+      badge.textContent = String(count);
+    } catch { /* ignore when not signed in */ }
+  },
+  async renderBlockedTab() {
+    const tbody = document.getElementById('blockedAccountsTbody');
+    const summary = document.getElementById('blockedAccountsSummary');
+    if (!tbody) return;
+    if (!AppState.backendOnline) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-muted">Backend API must be online to manage team account locks/blocks.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = '<tr><td colspan="7" class="text-muted">Loading team accounts...</td></tr>';
+    try {
+      const data = await ApiClient.get('/api/admin/team-leaders', { roleHint: 'admin' });
+      this._accountsCache = data.items || [];
+      const lockedCount = this._accountsCache.filter(a => this._isLocked(a)).length;
+      const blockedCount = this._accountsCache.filter(a => this._isBlocked(a)).length;
+      const failedCount = this._accountsCache.filter(a => (a.failedLoginAttempts || 0) > 0).length;
+      const badge = document.getElementById('adminSidebarLockedBadge');
+      if (badge) badge.textContent = String(this._accountsCache.filter(a => this._isLocked(a) || this._isBlocked(a)).length);
+      if (summary) {
+        summary.innerHTML = `
+          <span class="badge ${lockedCount ? 'badge-red' : 'badge-green'}">Temporarily Locked: ${lockedCount}</span>
+          <span class="badge ${blockedCount ? 'badge-red' : 'badge-green'}">Admin Blocked: ${blockedCount}</span>
+          <span class="badge badge-amber">Failed Attempts (&gt;0): ${failedCount}</span>
+          <span class="badge badge-blue">Total Accounts: ${this._accountsCache.length}</span>
+        `;
+      }
+      this.filterBlocked();
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-muted">${Utils.escapeHtml(err.message)}</td></tr>`;
+    }
+  },
+  filterBlocked() {
+    const tbody = document.getElementById('blockedAccountsTbody');
+    if (!tbody) return;
+    const q = (document.getElementById('blockedSearch')?.value || '').trim().toLowerCase();
+    const filter = document.getElementById('blockedFilter')?.value || 'needs_attention';
+    const rows = this._accountsCache.filter(a => {
+      const locked = this._isLocked(a);
+      const blocked = this._isBlocked(a);
+      const failed = (a.failedLoginAttempts || 0) > 0;
+      if (filter === 'needs_attention' && !locked && !blocked && !failed) return false;
+      if (filter === 'blocked_or_locked' && !locked && !blocked) return false;
+      if (filter === 'locked' && !locked) return false;
+      if (filter === 'blocked' && !blocked) return false;
+      if (filter === 'failed' && !failed) return false;
+      if (q && !a.teamId.toLowerCase().includes(q) && !(a.leaderName || '').toLowerCase().includes(q) && !(a.registerNumber || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-muted">No accounts match the selected filter.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(a => {
+      const locked = this._isLocked(a);
+      const blocked = this._isBlocked(a);
+      const failed = a.failedLoginAttempts || 0;
+      let statusBadge = '<span class="badge badge-green">Active</span>';
+      if (blocked) {
+        statusBadge = '<span class="badge badge-red">Blocked (Deactivated)</span>';
+      } else if (locked) {
+        statusBadge = `<span class="badge badge-red">Locked until ${new Date(a.lockedUntil).toLocaleTimeString()}</span>`;
+      } else if (failed > 0) {
+        statusBadge = `<span class="badge badge-amber">${failed} Failed Attempts</span>`;
+      }
+      const actions = [];
+      if (locked || failed > 0) {
+        actions.push(`<button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.unlockAccount('${Utils.escapeHtml(a.teamId)}')">Unlock</button>`);
+      }
+      if (a.activated) {
+        actions.push(`<button type="button" class="btn btn-secondary btn-sm" title="Unlock & reset password back to Register No" onclick="AdminTeamAccounts.unlockAndReset('${Utils.escapeHtml(a.teamId)}', '${Utils.escapeHtml(a.registerNumber || '')}')">Unlock &amp; Reset Pass</button>`);
+      }
+      if (blocked) {
+        actions.push(`<button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.toggleBlock('${Utils.escapeHtml(a.teamId)}', true)">Unblock</button>`);
+      } else {
+        actions.push(`<button type="button" class="btn btn-danger btn-sm" onclick="AdminTeamAccounts.toggleBlock('${Utils.escapeHtml(a.teamId)}', false)">Block</button>`);
+      }
+      return `
+        <tr>
+          <td class="mono"><strong>${Utils.escapeHtml(a.teamId)}</strong></td>
+          <td>${Utils.escapeHtml(a.leaderName || '-')}</td>
+          <td class="mono text-xs">${Utils.escapeHtml(a.registerNumber || '-')}</td>
+          <td><span class="badge ${a.activated ? 'badge-green' : 'badge-amber'}">${a.activated ? 'Activated' : 'Pending'}</span></td>
+          <td class="mono">${failed}</td>
+          <td>${statusBadge}</td>
+          <td><div class="flex-gap">${actions.join('')}</div></td>
+        </tr>
+      `;
+    }).join('');
+  },
+  async unlockAccount(teamId) {
+    try {
+      await ApiClient.patch(`/api/admin/team-leaders/${encodeURIComponent(teamId)}`, { unlock: true, active: true }, { roleHint: 'admin' });
+      Utils.toast(`${teamId} unlocked — they can log in immediately.`, 'success');
+      await this.renderBlockedTab();
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  },
+  async unlockAndReset(teamId, regNo) {
+    if (!confirm(`Unlock ${teamId} and reset password back to Register No (${regNo})?`)) return;
+    try {
+      await ApiClient.patch(`/api/admin/team-leaders/${encodeURIComponent(teamId)}`, { unlock: true, active: true, resetPassword: true }, { roleHint: 'admin' });
+      Utils.toast(`${teamId} unlocked & reset — they can log in immediately with ${regNo}.`, 'success');
+      await this.renderBlockedTab();
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  },
+  async toggleBlock(teamId, active) {
+    const label = active ? 'unblock' : 'block';
+    if (!confirm(`Are you sure you want to ${label} ${teamId}?`)) return;
+    try {
+      await ApiClient.patch(`/api/admin/team-leaders/${encodeURIComponent(teamId)}`, { active, ...(active ? { unlock: true } : {}) }, { roleHint: 'admin' });
+      Utils.toast(`${teamId} ${active ? 'unblocked' : 'blocked'}`, 'success');
+      await this.renderBlockedTab();
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
+  },
+  async unlockAllLocked() {
+    const targets = this._accountsCache.filter(a => this._isLocked(a) || (a.failedLoginAttempts || 0) > 0);
+    if (targets.length === 0) {
+      Utils.toast('No locked accounts to unlock.', 'info');
+      return;
+    }
+    if (!confirm(`Unlock ${targets.length} locked/failed-attempt account(s)?`)) return;
+    try {
+      await Promise.all(targets.map(a =>
+        ApiClient.patch(`/api/admin/team-leaders/${encodeURIComponent(a.teamId)}`, { unlock: true }, { roleHint: 'admin' })
+      ));
+      Utils.toast(`Unlocked ${targets.length} account(s).`, 'success');
+      await this.renderBlockedTab();
+    } catch (err) {
+      Utils.toast(err.message, 'error');
+    }
   }
 };
 
@@ -2052,8 +2239,14 @@ const MentorPortal = {
       if (!res.ok) return;
       const data = await res.json();
       if (!data.ok) return;
-      if (Array.isArray(data.teams) && data.teams.length) {
+      if (Array.isArray(data.teams)) {
+        const serverTeamIds = new Set(data.teams.map(t => Utils.normalizeTeamNumber(t.teamId)));
         const byId = new Map(AppState.teams.map(t => [t.teamId, t]));
+        for (const [id, existing] of byId.entries()) {
+          if (existing.facultyMentor === s.displayName && !serverTeamIds.has(id)) {
+            byId.set(id, { ...existing, facultyMentor: '' });
+          }
+        }
         data.teams.forEach(t => {
           const id = Utils.normalizeTeamNumber(t.teamId);
           byId.set(id, { ...(byId.get(id) || {}), ...t, teamId: id });
@@ -2238,27 +2431,32 @@ const MentorPortal = {
 
 const App = {
   async autoHydrateRoster() {
-    // 1. Try loading published-data.json (contains real 1,750 games, 263 sanitized teams, and published allocation)
+    // 1. Try loading published-data.json (always check publishedAt so returning browsers get updated DBs)
     try {
-      const pubRes = await fetch('./published-data.json');
+      const pubRes = await fetch('./published-data.json', { cache: 'no-store' });
       if (pubRes.ok) {
         const pub = await pubRes.json();
         if (Array.isArray(pub.games) && pub.games.length > 0 && Array.isArray(pub.teams) && pub.teams.length > 0 && Array.isArray(pub.publishedAllocations) && pub.publishedAllocations.length > 0) {
-          const teamsChanged = pub.teams.length > AppState.teams.length;
-          if (AppState.games.length === 0 || pub.games.length > AppState.games.length) AppState.games = pub.games;
-          if (AppState.teams.length === 0 || teamsChanged) {
+          const pubStamp = pub.publishedAt || '';
+          const needsRefresh =
+            AppState.games.length === 0 ||
+            AppState.teams.length === 0 ||
+            !AppState.settings.published ||
+            pub.teams.length !== AppState.teams.length ||
+            (pubStamp && pubStamp !== AppState.settings.publishedAt);
+          if (needsRefresh) {
+            AppState.games = pub.games;
             AppState.teams = pub.teams;
             DataRepository.syncMentorsFromTeams();
-          }
-          if (AppState.publishedAllocations.length === 0 || teamsChanged) {
             AppState.publishedAllocations = pub.publishedAllocations;
             AppState.allocations = pub.publishedAllocations;
             AppState.teamMeta = pub.teamMeta || {};
             AppState.sixGameTeams = pub.sixGameTeams || [];
             AppState.settings.published = true;
+            if (pubStamp) AppState.settings.publishedAt = pubStamp;
+            await DataRepository.saveState(['games','teams','mentors','allocations','publishedAllocations','teamMeta','sixGameTeams','settings']);
+            this.refreshAllUI();
           }
-          await DataRepository.saveState(['games','teams','mentors','allocations','publishedAllocations','teamMeta','sixGameTeams','settings']);
-          this.refreshAllUI();
           return true;
         }
       }
@@ -2294,7 +2492,7 @@ const App = {
         if (hRes.ok) AppState.backendOnline = true;
       } catch { AppState.backendOnline = false; }
     }
-    if ((AppState.games.length === 0 || AppState.teams.length === 0 || !AppState.settings.published) && window.location.protocol.startsWith('http')) {
+    if (window.location.protocol.startsWith('http')) {
       await this.autoHydrateRoster();
     }
     LibraryModule.init(); GameManager.init(); TeamManager.init(); PreviewModule.init();
@@ -2368,6 +2566,7 @@ const App = {
     if (sec === 'hod-dashboard' && window.HodPortal) HodPortal.renderDashboard();
     if (sec === 'team-workspace' && window.WorkspaceModule) WorkspaceModule.loadWorkspace();
     if (sec === 'library') { LibraryModule.refreshFilters(); LibraryModule.render(1); }
+    if (window.AssistantChat) AssistantChat.syncVisibility();
     lucide.createIcons();
   },
   refreshAllUI() {

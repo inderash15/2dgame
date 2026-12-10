@@ -440,18 +440,14 @@ window.GitHubModule = (() => {
       return `
         <tr>
           <td class="mono"><strong>${rank}</strong></td>
-          <td class="text-xs"><span class="badge badge-purple mono">${Utils.escapeHtml(r.gameId)}</span> ${Utils.escapeHtml(r.gameTitle || '')}</td>
-          <td class="text-xs"><strong class="mono">${Utils.escapeHtml(r.teamId)}</strong> · ${Utils.escapeHtml(r.leaderName || '')}<div class="text-muted">${Utils.escapeHtml(r.department || '')} · ${Utils.escapeHtml(r.facultyMentor || '')}</div></td>
-          <td class="text-xs"><a href="${Utils.escapeHtml(r.htmlUrl || `https://github.com/${r.fullName}`)}" target="_blank" rel="noopener noreferrer">${Utils.escapeHtml(r.fullName)}</a></td>
+          <td class="text-xs"><strong class="mono">${Utils.escapeHtml(r.teamId)}</strong> · ${Utils.escapeHtml(r.leaderName || '')}</td>
           <td class="mono"><span class="badge ${r.commitCount > 0 ? 'badge-green' : 'badge-slate'}"><strong>${r.commitCount}</strong></span></td>
-          <td class="mono text-xs">${r.uniqueContributors || 0}</td>
-          <td class="text-xs">${r.mergedPRs || 0}m / ${r.openPRs || 0}o</td>
-          <td class="mono text-xs">${r.issuesClosed || 0}</td>
-          <td class="text-xs text-muted">${r.lastActivityAt ? new Date(r.lastActivityAt).toLocaleDateString() : '—'}</td>
           <td>${statusBadge}</td>
           <td><button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.adminSyncRepo('${Utils.escapeHtml(r.repositoryId)}')">Sync</button></td>
+          <td class="text-xs">${Utils.escapeHtml(r.department || '—')}</td>
+          <td class="text-xs">${Utils.escapeHtml(r.facultyMentor || '—')}</td>
         </tr>`;
-    }).join('') || '<tr><td colspan="11" class="text-muted">No matching game repositories found.</td></tr>';
+    }).join('') || '<tr><td colspan="7" class="text-muted">No matching game repositories found.</td></tr>';
 
     if (pager) {
       pager.innerHTML = `
@@ -499,29 +495,41 @@ window.GitHubModule = (() => {
     Object.values(adminCharts).forEach(ch => { try { ch?.destroy(); } catch { /* ignore */ } });
     adminCharts = {};
 
-    const daily = analytics?.dailyTrends || [];
-    const dailyCanvas = document.getElementById('adminGhDailyChart');
-    if (dailyCanvas && daily.length > 0) {
-      adminCharts.daily = new Chart(dailyCanvas, {
+    const depts = analytics?.departmentDistribution || [];
+    const connCanvas = document.getElementById('adminGhDeptConnChart');
+    if (connCanvas && depts.length > 0) {
+      adminCharts.deptConn = new Chart(connCanvas, {
         type: 'bar',
         data: {
-          labels: daily.map(d => d.date.slice(5)),
-          datasets: [{ label: 'Commits', data: daily.map(d => d.commits), backgroundColor: '#C9A45A', borderRadius: 4 }]
+          labels: depts.map(d => d.department),
+          datasets: [
+            { label: 'Total Teams Needed', data: depts.map(d => d.totalTeams || 0), backgroundColor: 'rgba(148, 163, 184, 0.45)', borderRadius: 5 },
+            { label: 'Connected Teams', data: depts.map(d => d.connectedTeams || 0), backgroundColor: '#10b981', borderRadius: 5 }
+          ]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: true, position: 'top' } },
+          scales: { y: { beginAtZero: true } }
+        }
       });
     }
 
-    const depts = analytics?.departmentDistribution || [];
     const deptCanvas = document.getElementById('adminGhDeptChart');
     if (deptCanvas && depts.length > 0) {
       adminCharts.dept = new Chart(deptCanvas, {
         type: 'bar',
         data: {
           labels: depts.map(d => d.department),
-          datasets: [{ label: 'Commits', data: depts.map(d => d.commits), backgroundColor: '#2563eb', borderRadius: 4 }]
+          datasets: [{ label: 'Total Commits', data: depts.map(d => d.commits || 0), backgroundColor: '#2563eb', borderRadius: 5 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
       });
     }
   }
@@ -643,38 +651,54 @@ window.GitHubModule = (() => {
       const uniqueMentors = [...new Set(teamAdoption.map(t => t.facultyMentor).filter(Boolean))].sort();
 
       el.innerHTML = `
-        <div class="grid-5 mb-2">
+        <div class="grid-3 mb-2">
           <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">CONNECTED REPOS</div><div class="stat-value mt-1" style="color:var(--accent-emerald);">${stats.totalConnectedRepositories || 0}</div><div class="text-xs text-muted">of ${stats.totalAllocatedGames || 0} games</div></div>
           <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TOTAL COMMITS</div><div class="stat-value mt-1" style="color:var(--gold-deep);">${stats.totalCommits || 0}</div><div class="text-xs text-muted">${stats.uniqueCommitsPlatform || 0} SHA-indexed</div></div>
           <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TEAMS WITH GITHUB</div><div class="stat-value mt-1">${stats.teamsWithGitHub || 0} / ${stats.totalTeams || 0}</div><div class="text-xs text-muted">${stats.teamAdoptionPct || 0}% adoption</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">CONTRIBUTORS &amp; PRs</div><div class="stat-value mt-1">${stats.totalContributors || 0}</div><div class="text-xs text-muted">${stats.totalMergedPRs || 0} merged / ${stats.totalOpenPRs || 0} open PRs</div></div>
-          <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">ISSUES &amp; EVENTS</div><div class="stat-value mt-1">${stats.totalEvents || 0}</div><div class="text-xs text-muted">${stats.totalIssuesClosed || 0} closed / ${stats.totalIssuesOpen || 0} open issues</div></div>
         </div>
 
-        <div class="surface-card mb-2" style="padding:1rem;">
+        <div class="surface-card mb-2" style="padding:0.8rem 1rem;">
           <div class="flex-between" style="flex-wrap:wrap; gap:0.5rem;">
             <div class="flex-center" style="gap:0.45rem; flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.adminSyncAll('incremental', false)">Sync All (Incremental)</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.adminSyncAll('full', false)">Full Resync All</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.adminSyncAll('incremental', false)">Sync All</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.adminSyncAll('incremental', true)">Retry Failed</button>
             </div>
             <div class="flex-center" style="gap:0.45rem; flex-wrap:wrap;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.exportAdminCsv('leaderboard')">Export Leaderboard CSV</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.exportAdminCsv('students')">Export Students CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.exportAdminCsv('departments')">Export Departments CSV</button>
             </div>
           </div>
-          <div class="text-xs text-muted mt-1">Counting Policy: SHA-deduplicated per repository (<code>repositoryId + sha</code>); bots excluded from student totals; unmapped contributors flagged separately.</div>
         </div>
 
         <div class="grid-2 mb-2">
           <div class="surface-card" style="padding:1.1rem;">
-            <h3 class="text-sm mb-2">Daily Commit Activity (Last 30 Days)</h3>
-            ${(analytics.dailyTrends || []).length ? '<div style="height:190px;"><canvas id="adminGhDailyChart"></canvas></div>' : '<div class="text-xs text-muted">No daily commit history indexed yet. Click "Sync All" to index commits.</div>'}
+            <div class="flex-between mb-1">
+              <div>
+                <h3 class="text-sm">Department Connection Progress</h3>
+                <p class="text-xs text-muted">Total teams needed vs currently connected teams per department</p>
+              </div>
+            </div>
+            ${(analytics.departmentDistribution || []).length ? `
+              <div style="height:190px;"><canvas id="adminGhDeptConnChart"></canvas></div>
+              <div class="flex-center mt-2" style="gap:0.4rem; flex-wrap:wrap; justify-content:flex-start;">
+                ${(analytics.departmentDistribution || []).map(d => {
+                  const pct = d.totalTeams ? Math.round((d.connectedTeams / d.totalTeams) * 100) : 0;
+                  return `<span class="badge ${pct >= 50 ? 'badge-green' : pct > 0 ? 'badge-blue' : 'badge-slate'} mono">${Utils.escapeHtml(d.department)}: ${d.connectedTeams}/${d.totalTeams} teams (${pct}%)</span>`;
+                }).join('')}
+              </div>` : '<div class="text-xs text-muted">No department data available yet.</div>'}
           </div>
           <div class="surface-card" style="padding:1.1rem;">
-            <h3 class="text-sm mb-2">Department Commit Distribution</h3>
-            ${(analytics.departmentDistribution || []).length ? '<div style="height:190px;"><canvas id="adminGhDeptChart"></canvas></div>' : '<div class="text-xs text-muted">No department commit data available yet.</div>'}
+            <div class="flex-between mb-1">
+              <div>
+                <h3 class="text-sm">Department-Wise Total Commit Contribution</h3>
+                <p class="text-xs text-muted">Total verified GitHub commits contributed by each department</p>
+              </div>
+            </div>
+            ${(analytics.departmentDistribution || []).length ? `
+              <div style="height:190px;"><canvas id="adminGhDeptChart"></canvas></div>
+              <div class="flex-center mt-2" style="gap:0.4rem; flex-wrap:wrap; justify-content:flex-start;">
+                ${(analytics.departmentDistribution || []).map(d => `<span class="badge ${d.commits > 0 ? 'badge-amber' : 'badge-slate'} mono">${Utils.escapeHtml(d.department)}: ${d.commits} commits (${d.repos} repos)</span>`).join('')}
+              </div>` : '<div class="text-xs text-muted">No department commit data available yet.</div>'}
           </div>
         </div>
 
@@ -720,118 +744,14 @@ window.GitHubModule = (() => {
           </div>
           <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
             <table>
-              <thead><tr><th>Rank</th><th>Game</th><th>Team &amp; Leader</th><th>Repository</th><th>Commits</th><th>Contribs</th><th>PRs</th><th>Issues</th><th>Last Activity</th><th>Status</th><th>Sync</th></tr></thead>
+              <thead><tr><th>Rank</th><th>Team &amp; Leader</th><th>Commits</th><th>Status</th><th>Sync</th><th>Department</th><th>Mentor</th></tr></thead>
               <tbody id="adminGameLeaderboardBody"></tbody>
             </table>
           </div>
           <div id="adminLbPager" class="flex-between mt-2"></div>
         </div>
-
-        <div class="surface-card mb-2" style="padding:1.2rem;">
-          <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
-            <div>
-              <h3 class="text-sm">Individual Student Contribution Tracker (${(data.studentContributions || []).length})</h3>
-              <p class="text-xs text-muted">Maps GitHub usernames to verified student IDs while flagging unmapped contributors transparently.</p>
-            </div>
-            <div class="flex-center" style="gap:0.45rem; flex-wrap:wrap;">
-              <select id="adminStudentStatusFilter" class="form-control" style="max-width:175px;" onchange="GitHubModule.renderAdminStudentRows()">
-                <option value="all">All Contributors</option>
-                <option value="consistent">Consistent</option>
-                <option value="zero_contributions">Zero Commits</option>
-                <option value="stopped">Stopped (&gt;14d)</option>
-                <option value="unmapped_identity">Unmapped GitHub</option>
-                <option value="tracking_unavailable">No Linked Repo</option>
-              </select>
-              <input id="adminStudentSearch" class="form-control" style="max-width:200px;" placeholder="Search student or @github..." oninput="GitHubModule.renderAdminStudentRows()" />
-            </div>
-          </div>
-          <form onsubmit="GitHubModule.adminMapIdentity(event)" class="flex-center mb-2" style="gap:0.45rem; flex-wrap:wrap;">
-            <input id="mapTeamId" class="form-control" style="max-width:105px;" placeholder="Team (T214)" required />
-            <input id="mapStudentId" class="form-control" style="max-width:130px;" placeholder="Reg No (24CSD014)" required />
-            <input id="mapStudentName" class="form-control" style="max-width:170px;" placeholder="Student Name" required />
-            <input id="mapGhUser" class="form-control" style="max-width:170px;" placeholder="GitHub Username" required />
-            <button type="submit" class="btn btn-secondary btn-sm">Map GitHub Identity</button>
-          </form>
-          <div class="table-wrap" style="max-height:300px; overflow-y:auto;">
-            <table>
-              <thead><tr><th>Student ID</th><th>Name</th><th>GitHub</th><th>Team</th><th>Games</th><th>Commits</th><th>Last Activity</th><th>Status</th><th>Action</th></tr></thead>
-              <tbody id="adminStudentsBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="surface-card mb-2" style="padding:1.2rem;">
-          <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
-            <h3 class="text-sm">All Student Teams Commit Tracker (${stats.totalTeams || 0} Teams)</h3>
-            <div class="flex-center" style="gap:0.5rem; flex-wrap:wrap;">
-              <select id="adminTeamCommitFilter" class="form-control" style="max-width:175px;" onchange="GitHubModule.renderAdminTeamCommitRows()">
-                <option value="all">All Teams</option>
-                <option value="commits">With Commits (&gt;0)</option>
-                <option value="connected">Connected Repos</option>
-                <option value="unconnected">Not Connected</option>
-              </select>
-              <input id="adminTeamCommitSearch" class="form-control" style="max-width:220px;" placeholder="Search Team, Leader, Mentor..." oninput="GitHubModule.renderAdminTeamCommitRows()" />
-            </div>
-          </div>
-          <div class="table-wrap" style="max-height:320px; overflow-y:auto;">
-            <table>
-              <thead><tr><th>Team</th><th>Leader</th><th>Dept</th><th>Mentor</th><th>Connected / Allocated</th><th>Total Commits</th></tr></thead>
-              <tbody id="adminTeamCommitsBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="surface-card mb-2" style="padding:1.2rem;">
-          <h3 class="text-sm mb-2">Admin Shared-Repository Authorization</h3>
-          <form onsubmit="GitHubModule.adminAuthorizeShared(event)" class="flex-center">
-            <input id="ghAuthTeamId" class="form-control" style="max-width:110px;" placeholder="Team (T050)" required />
-            <input id="ghAuthGameId" class="form-control" style="max-width:120px;" placeholder="Game (G0001)" required />
-            <input id="ghAuthRepo" class="form-control" style="max-width:220px;" placeholder="owner/repo" required />
-            <input id="ghAuthRepoId" type="number" class="form-control" style="max-width:135px;" placeholder="Repo ID" />
-            <input id="ghAuthInstId" type="number" class="form-control" style="max-width:140px;" placeholder="Installation ID" />
-            <button type="submit" class="btn btn-secondary btn-sm">Authorize Shared Repo</button>
-          </form>
-        </div>
-
-        <div class="surface-card mb-2" style="padding:1.2rem;">
-          <h3 class="text-sm mb-2">Manage Connected Repositories (${repositories.length})</h3>
-          <div class="table-wrap" style="max-height:260px; overflow-y:auto;">
-            <table>
-              <thead><tr><th>Team</th><th>Game</th><th>Repository</th><th>Commits</th><th>PRs</th><th>Sync Status</th><th>Actions</th></tr></thead>
-              <tbody>
-                ${repositories.map(r => `
-                  <tr>
-                    <td class="mono"><strong>${Utils.escapeHtml(r.teamId)}</strong></td>
-                    <td class="text-xs"><span class="badge badge-purple mono">${Utils.escapeHtml(r.gameId)}</span> ${Utils.escapeHtml(r.gameTitle || '')}</td>
-                    <td><a href="${Utils.escapeHtml(r.htmlUrl)}" target="_blank" rel="noopener noreferrer">${Utils.escapeHtml(r.fullName)}</a> ${r.multiTeamAuthorized ? '<span class="badge badge-amber">Shared Auth</span>' : ''}</td>
-                    <td class="mono">${r.commitCount || 0}</td>
-                    <td class="text-xs">${r.pullRequestsSummary?.open || 0}o / ${r.pullRequestsSummary?.merged || 0}m</td>
-                    <td><span class="badge ${r.syncStatus === 'Error' ? 'badge-rose' : 'badge-blue'}">${Utils.escapeHtml(r.syncStatus)}</span></td>
-                    <td class="flex-center" style="gap:0.3rem;"><button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.adminSyncRepo('${Utils.escapeHtml(r.repositoryId)}')">Sync</button><button type="button" class="btn btn-danger btn-sm" onclick="GitHubModule.adminDisconnect('${Utils.escapeHtml(r.teamId)}', '${Utils.escapeHtml(r._id || r.repositoryId)}')">Disconnect</button></td>
-                  </tr>`).join('') || '<tr><td colspan="7" class="text-muted">No connected repositories yet.</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="surface-card" style="padding:1.2rem;">
-            <h3 class="text-sm mb-2">Synchronization History &amp; Errors (${syncLogs.length})</h3>
-            <div style="max-height:260px; overflow-y:auto; display:grid; gap:0.4rem;">
-              ${syncLogs.map(l => `<div class="text-xs" style="padding:0.45rem; border:1px solid var(--border-subtle); border-radius:6px;"><span class="badge ${l.status === 'Success' ? 'badge-green' : l.status === 'Failed' ? 'badge-rose' : 'badge-amber'}">${Utils.escapeHtml(l.status)}</span> <span class="badge badge-slate mono">${Utils.escapeHtml(l.mode)}</span> <strong>${Utils.escapeHtml(l.repoFullName || l.scope)}</strong> · +${l.newCommitsInserted || 0} new / ${l.deduplicatedCommits || 0} dedup (${l.durationMs || 0}ms)${l.errorMessage ? `<div style="color:var(--accent-rose);">${Utils.escapeHtml(l.errorMessage)}</div>` : ''}</div>`).join('') || '<div class="text-xs text-muted">No sync runs logged yet.</div>'}
-            </div>
-          </div>
-          <div class="surface-card" style="padding:1.2rem;">
-            <h3 class="text-sm mb-2">Institution GitHub Activity Log (${activities.length})</h3>
-            <div style="max-height:260px; overflow-y:auto; display:grid; gap:0.4rem;">
-              ${activities.map(a => `<div class="text-xs" style="padding:0.4rem; border:1px solid var(--border-subtle); border-radius:6px;"><span class="badge badge-purple mono">${Utils.escapeHtml(a.teamId)}</span> ${a.gameId ? `<span class="badge badge-slate mono">${Utils.escapeHtml(a.gameId)}</span>` : ''} <span class="badge badge-blue">${Utils.escapeHtml(a.eventType)}</span> <strong>${Utils.escapeHtml(a.summary)}</strong> <span class="text-muted">· ${Utils.escapeHtml(a.actorLogin)} (${new Date(a.occurredAt).toLocaleString()})</span></div>`).join('') || '<div class="text-xs text-muted">No activity recorded yet.</div>'}
-            </div>
-          </div>
-        </div>
       `;
       renderAdminLeaderboardRows();
-      renderAdminStudentRows();
-      renderAdminTeamCommitRows();
       renderAdminCharts(analytics);
     } catch (err) {
       el.innerHTML = `<div class="alert-box alert-danger">${Utils.escapeHtml(err.message)}</div>`;

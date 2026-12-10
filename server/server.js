@@ -8,7 +8,7 @@ const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const mongoose = require('mongoose');
 const {
-  Game, Team, Mentor, ProgressUpdate, Allocation, AdminUser, Announcement, AuditLog
+  Game, Team, TeamLeaderAccount, Mentor, ProgressUpdate, Allocation, AdminUser, Announcement, AuditLog
 } = require('./models');
 const {
   hashPassword,
@@ -32,6 +32,7 @@ const { createSubmissionRouter } = require('./routes/submission.routes');
 const { createMonitoringRouter } = require('./routes/monitoring.routes');
 const { createEvaluationRouter } = require('./routes/evaluation.routes');
 const { createHodRouter, syncHodsFromTeams } = require('./routes/hod.routes');
+const { createAssistantRouter } = require('./routes/assistant.routes');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -443,19 +444,29 @@ app.post('/api/mentor/change-password', requireMentor, rlPassReset, asyncHandler
 }));
 
 app.get('/api/mentor/teams', requireMentor, rlDashboard, asyncHandler(async (req, res) => {
-  const mentor = await Mentor.findOne({ username: req.user.username }).lean();
+  const cacheKey = `mentorTeams:${req.user.username}`;
+  const cached = MemCache.get(cacheKey);
+  if (cached) return res.json(cached);
+
+  const cachedAlloc = MemCache.get('pubAlloc');
+  const [mentor, fetchedAlloc] = await Promise.all([
+    Mentor.findOne({ username: req.user.username }).select('username displayName mustChangePassword').lean(),
+    cachedAlloc ? Promise.resolve(cachedAlloc) : Allocation.findOne({ status: { $in: ['Published', 'Locked'] } }).select('assignments').sort({ createdAt: -1 }).lean()
+  ]);
   if (!mentor) return res.status(404).json({ error: 'Mentor not found' });
+  if (fetchedAlloc && !cachedAlloc) MemCache.set('pubAlloc', fetchedAlloc, 60000);
 
   const teams = await Team.find({ facultyMentor: mentor.displayName }).select('-leaderContact -mentorMobile -accessCodeHash').sort({ teamId: 1 }).lean();
-  const teamIds = teams.map(t => t.teamId);
-  const latestAlloc = await Allocation.findOne({ status: { $in: ['Published', 'Locked'] } }).sort({ createdAt: -1 }).lean();
-  const assignments = latestAlloc ? latestAlloc.assignments.filter(a => teamIds.includes(normalizeTeamId(a.teamId))) : [];
+  const teamIdSet = new Set(teams.map(t => t.teamId));
+  const assignments = fetchedAlloc ? fetchedAlloc.assignments.filter(a => teamIdSet.has(normalizeTeamId(a.teamId))) : [];
   const gameIds = [...new Set(assignments.map(a => a.gameId))];
   const [games, progressHistory] = await Promise.all([
-    Game.find({ gameId: { $in: gameIds } }).lean(),
-    ProgressUpdate.find({ teamId: { $in: teamIds } }).sort({ createdAt: -1 }).limit(100).lean()
+    gameIds.length ? Game.find({ gameId: { $in: gameIds } }).lean() : Promise.resolve([]),
+    teams.length ? ProgressUpdate.find({ teamId: { $in: [...teamIdSet] } }).sort({ createdAt: -1 }).limit(100).lean() : Promise.resolve([])
   ]);
-  res.json({ ok: true, mentor: { username: mentor.username, displayName: mentor.displayName, mustChangePassword: mentor.mustChangePassword }, teams, assignments, games, progressHistory });
+  const payload = { ok: true, mentor: { username: mentor.username, displayName: mentor.displayName, mustChangePassword: mentor.mustChangePassword }, teams, assignments, games, progressHistory };
+  MemCache.set(cacheKey, payload, 30000);
+  res.json(payload);
 }));
 
 app.post('/api/mentor/progress', requireMentor, rlProgress, asyncHandler(async (req, res) => {
@@ -490,6 +501,7 @@ app.post('/api/mentor/progress', requireMentor, rlProgress, asyncHandler(async (
   team.lastProgressUpdate = new Date();
   await team.save();
   MemCache.invalidate(`portal:${teamId}`);
+  MemCache.invalidate(`mentorTeams:`);
 
   await emitMonitoringEvent('faculty_progress_updated', {
     teamId,
@@ -568,7 +580,8 @@ app.patch('/api/admin/teams/:teamId', requireAdmin, rlAdminSensitive, asyncHandl
     }
   };
   await TeamLeaderAccount.updateOne({ teamId }, acctUpdate);
-  MemCache.del(`portal:${teamId}`);
+  MemCache.invalidate(`portal:${teamId}`);
+  MemCache.invalidate(`mentorTeams:`);
 
   await AuditLog.create({
     action: 'ADMIN_TEAM_EDIT',
@@ -644,6 +657,7 @@ app.use(createSubmissionRouter());
 app.use(createMonitoringRouter());
 app.use(createEvaluationRouter());
 app.use(createHodRouter({ rlAuth, rlPassReset, rlAdminSensitive, rlDashboard }));
+app.use(createAssistantRouter());
 
 // Centralized Error Handler (never leaks stack traces in production)
 app.use((err, req, res, _next) => {

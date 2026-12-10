@@ -561,7 +561,6 @@ html.dark .alert-warn { background: var(--gold-tint); color: var(--amber-primary
 }
 
 /* ==========================================================================
-<<<<<<< HEAD
    9. FINEXY ADMIN DASHBOARD DESIGN SYSTEM (SCOPED STRICTLY TO ADMIN PANEL)
    ========================================================================== */
 #section-admin-dashboard {
@@ -611,17 +610,18 @@ html.dark #section-admin-dashboard {
 }
 
 #section-admin-dashboard > .container {
-  max-width: 1520px;
+  max-width: 100%;
+  padding: 0 1rem;
 }
 
 #section-admin-dashboard .admin-shell {
-  grid-template-columns: 262px minmax(0, 1fr);
-  gap: 1.35rem;
-  padding-top: 1.4rem;
+  grid-template-columns: 218px minmax(0, 1fr);
+  gap: 1rem;
+  padding-top: 0.9rem;
 }
 
 #section-admin-dashboard .admin-shell.collapsed {
-  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-columns: 70px minmax(0, 1fr);
 }
 
 /* --- Scoped Cards, Inputs, Buttons & Tables --- */
@@ -1334,7 +1334,7 @@ html.dark .fx-team-avatar {
   .fx-admin-header { padding: 0.85rem 1rem; }
   .fx-profile-meta { display: none; }
 }
-=======
+/* ==========================================================================
    EVENT COORDINATORS — INTERACTIVE EVENT PASS CARDS
    ========================================================================== */
 .coordinators-band {
@@ -1597,4 +1597,96 @@ html.dark .coord-saas-btn:hover { background: var(--amber-primary); }
 }
 .coord-copy-btn:hover { border-color: var(--gold-primary); color: var(--text-primary); background: var(--gold-tint); }
 .coord-copy-btn.copied { border-color: #10b981; color: #059669; background: rgba(16, 185, 129, 0.12); }
->>>>>>> 3a9495d21155f98132df7faaa34c641d289b543e
+
+/* ==========================================================================
+   ADMIN & MENTOR DB ASSISTANT CHAT WIDGET
+   ========================================================================== */
+.assistant-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 950;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  border: 1px solid var(--border-glow);
+  border-radius: 999px;
+  padding: 0.65rem 1.05rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.28);
+  transition: var(--transition);
+}
+.assistant-fab:hover { background: var(--btn-primary-hover); transform: translateY(-2px); }
+.assistant-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 72px;
+  width: min(420px, calc(100vw - 24px));
+  height: min(540px, calc(100vh - 110px));
+  z-index: 960;
+  display: flex;
+  flex-direction: column;
+  padding: 0.9rem;
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.35);
+}
+.assistant-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.assistant-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.55rem 0;
+}
+.assistant-chip {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.24rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.assistant-chip:hover { border-color: var(--gold-primary); color: var(--text-primary); }
+.assistant-messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.4rem 0.2rem;
+}
+.assistant-msg {
+  font-size: 0.79rem;
+  line-height: 1.45;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  max-width: 92%;
+}
+.assistant-msg.bot {
+  align-self: flex-start;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+.assistant-msg.user {
+  align-self: flex-end;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  font-weight: 600;
+}
+.assistant-input-row {
+  display: flex;
+  gap: 0.45rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border-subtle);
+}
