@@ -513,9 +513,14 @@ window.HodPortal = (() => {
         <td class="mono"><strong>${t.operationalCompletionPct || 0}%</strong></td>
         <td><span class="badge badge-blue">${Utils.escapeHtml(t.submissionStatus || 'None')}</span></td>
         <td>
-          ${hasBackend && window.WorkspaceModule?.openInspectModal
-            ? `<button type="button" class="btn btn-primary btn-sm" onclick="WorkspaceModule.openInspectModal('${Utils.escapeHtml(t.teamId)}', true)">Inspect</button>`
-            : `<button type="button" class="btn btn-secondary btn-sm" onclick="HodPortal.openTeamGamesModal('${Utils.escapeHtml(t.teamId)}')">View</button>`}
+          <div class="flex-center" style="gap:0.35rem;flex-wrap:wrap;">
+            ${window.TeamIntelligenceModule?.open
+              ? `<button type="button" class="btn btn-primary btn-sm" onclick="TeamIntelligenceModule.open('${Utils.escapeHtml(t.teamId)}', { roleHint: 'hod' })">Intelligence</button>`
+              : ''}
+            ${hasBackend && window.WorkspaceModule?.openInspectModal
+              ? `<button type="button" class="btn btn-secondary btn-sm" onclick="WorkspaceModule.openInspectModal('${Utils.escapeHtml(t.teamId)}', true)">Inspect</button>`
+              : `<button type="button" class="btn btn-secondary btn-sm" onclick="HodPortal.openTeamGamesModal('${Utils.escapeHtml(t.teamId)}')">View</button>`}
+          </div>
         </td>
       </tr>
     `).join('') || '<tr><td colspan="11" class="text-muted">No teams in this department match your filters.</td></tr>';
