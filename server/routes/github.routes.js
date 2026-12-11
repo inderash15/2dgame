@@ -26,6 +26,27 @@ const { recordAudit } = require('../services/audit.service');
 const { requireFeature } = require('../config/features');
 const { ensureWorkspaceForTeam, getAllocatedGamesForTeam } = require('./workspace.routes');
 
+function buildOccurredAtFilter(query = {}) {
+  const period = cleanString(query.period, 20).toLowerCase();
+  const fromRaw = cleanString(query.from, 40);
+  const toRaw = cleanString(query.to, 40);
+  const range = {};
+
+  if (period === '7d' || period === '30d' || period === '90d') {
+    const days = parseInt(period, 10);
+    range.$gte = new Date(Date.now() - days * 86400 * 1000);
+  }
+  if (fromRaw) {
+    const fromDate = new Date(fromRaw);
+    if (!Number.isNaN(fromDate.getTime())) range.$gte = fromDate;
+  }
+  if (toRaw) {
+    const toDate = new Date(toRaw);
+    if (!Number.isNaN(toDate.getTime())) range.$lte = toDate;
+  }
+  return Object.keys(range).length > 0 ? range : null;
+}
+
 function findTeamRepoQuery(teamId, paramId) {
   const clean = cleanString(paramId, 128);
   const or = [];
@@ -765,10 +786,14 @@ function createGitHubRouter() {
       const repo = await GitHubRepository.findOne(q).lean();
       if (!repo) return res.status(404).json({ error: 'Linked repository not found for your team' });
 
-      const activities = await GitHubActivity.find({
+      const actFilter = {
         teamId: req.teamId,
         $or: [{ repoRef: repo._id }, { repositoryId: repo.repositoryId, gameId: repo.gameId }]
-      }).sort({ occurredAt: -1 }).limit(50).lean();
+      };
+      const occurredAt = buildOccurredAtFilter(req.query);
+      if (occurredAt) actFilter.occurredAt = occurredAt;
+
+      const activities = await GitHubActivity.find(actFilter).sort({ occurredAt: -1 }).limit(50).lean();
 
       res.json({ ok: true, repository: repo, activities });
     } catch (err) {
@@ -859,6 +884,8 @@ function createGitHubRouter() {
     try {
       const filter = { teamId: req.teamId };
       if (req.query.gameId) filter.gameId = cleanString(req.query.gameId, 30).toUpperCase();
+      const occurredAt = buildOccurredAtFilter(req.query);
+      if (occurredAt) filter.occurredAt = occurredAt;
       const activities = await GitHubActivity.find(filter)
         .sort({ occurredAt: -1 })
         .limit(100)
@@ -1128,9 +1155,12 @@ function createGitHubRouter() {
     try {
       const myTeams = await Team.find({ facultyMentor: req.user.displayName }).select('teamId leaderName department').lean();
       const teamIds = myTeams.map(t => t.teamId);
+      const actFilter = { teamId: { $in: teamIds } };
+      const occurredAt = buildOccurredAtFilter(req.query);
+      if (occurredAt) actFilter.occurredAt = occurredAt;
       const [repos, activities, latestAlloc] = await Promise.all([
         GitHubRepository.find({ teamId: { $in: teamIds }, isActive: true }).sort({ teamId: 1, gameId: 1 }).lean(),
-        GitHubActivity.find({ teamId: { $in: teamIds } }).sort({ occurredAt: -1 }).limit(150).lean(),
+        GitHubActivity.find(actFilter).sort({ occurredAt: -1 }).limit(150).lean(),
         Allocation.findOne({ status: { $in: ['Published', 'Locked'] } }).sort({ createdAt: -1 }).lean()
       ]);
 

@@ -213,7 +213,16 @@ async function authorizeTeamAccess(user, targetTeamId, { allowAdmin = true, allo
   if (!user || !teamId) return { ok: false, status: 401, error: 'Unauthorized' };
 
   if (['admin', 'superadmin'].includes(user.role)) {
-    return allowAdmin ? { ok: true, teamId } : { ok: false, status: 403, error: 'Forbidden' };
+    if (!allowAdmin) return { ok: false, status: 403, error: 'Forbidden' };
+    if (user.role === 'admin' && user.department) {
+      const team = await Team.findOne({ teamId }).select('department').lean();
+      if (!team) return { ok: false, status: 404, error: 'Team not found' };
+      if (team.department && team.department !== user.department) {
+        return { ok: false, status: 403, error: 'Forbidden: Team is outside your department' };
+      }
+      return { ok: true, teamId, team };
+    }
+    return { ok: true, teamId };
   }
   if (user.role === 'team_leader') {
     if (!allowLeader || user.teamId !== teamId) {
@@ -223,9 +232,11 @@ async function authorizeTeamAccess(user, targetTeamId, { allowAdmin = true, allo
   }
   if (user.role === 'faculty_mentor') {
     if (!allowMentor) return { ok: false, status: 403, error: 'Forbidden: Team leader or admin access required' };
-    const team = await Team.findOne({ teamId }).select('facultyMentor').lean();
+    const team = await Team.findOne({ teamId }).select('facultyMentor mentorUsername').lean();
     if (!team) return { ok: false, status: 404, error: 'Team not found' };
-    if (team.facultyMentor !== user.displayName) {
+    const matchesMentor = (team.mentorUsername && user.username && team.mentorUsername === user.username)
+      || (team.facultyMentor && user.displayName && team.facultyMentor === user.displayName);
+    if (!matchesMentor) {
       return { ok: false, status: 403, error: 'Forbidden: Team is not assigned to you' };
     }
     return { ok: true, teamId, team };
@@ -240,6 +251,28 @@ async function authorizeTeamAccess(user, targetTeamId, { allowAdmin = true, allo
     return { ok: true, teamId, team };
   }
   return { ok: false, status: 403, error: 'Forbidden' };
+}
+
+function buildMentorTeamFilter(user) {
+  const or = [];
+  if (user?.username) or.push({ mentorUsername: user.username });
+  if (user?.displayName) or.push({ facultyMentor: user.displayName });
+  return or.length > 0 ? { $or: or } : { _id: null };
+}
+
+function getScopedTeamFilter(user) {
+  if (!user) return { _id: null };
+  if (user.role === 'superadmin') return {};
+  if (user.role === 'admin') {
+    return user.department ? { department: user.department } : {};
+  }
+  if (user.role === 'faculty_mentor') {
+    return buildMentorTeamFilter(user);
+  }
+  if (user.role === 'team_leader' && user.teamId) {
+    return { teamId: user.teamId };
+  }
+  return { _id: null };
 }
 
 module.exports = {
@@ -262,5 +295,7 @@ module.exports = {
   requireMentor,
   requireHod,
   requireTeamLeader,
-  authorizeTeamAccess
+  authorizeTeamAccess,
+  buildMentorTeamFilter,
+  getScopedTeamFilter
 };

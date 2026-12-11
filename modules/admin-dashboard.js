@@ -12,8 +12,10 @@ window.AdminDashboardModule = (() => {
     evaluations: null,
     github: null,
     auditLogs: [],
-    announcements: null
+    announcements: null,
+    risks: []
   };
+  let searchDebounceTimer = null;
 
   let activitiesCache = [];
   let currentActPage = 1;
@@ -171,9 +173,46 @@ window.AdminDashboardModule = (() => {
     if (!box) return;
     const q = String(rawQuery || '').trim().toLowerCase();
     if (!q) {
+      if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
       box.classList.remove('open');
       box.innerHTML = '';
       return;
+    }
+
+    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+    if (q.length >= 2 && Utils.getApiBase() !== null && window.ApiClient) {
+      searchDebounceTimer = setTimeout(async () => {
+        try {
+          const res = await ApiClient.get(`/api/analytics/search?q=${encodeURIComponent(q)}`, { roleHint: 'admin' });
+          const serverItems = Array.isArray(res?.results) ? res.results : (Array.isArray(res?.teams) ? res.teams.map(t => ({
+            type: 'team',
+            badge: t.teamId,
+            title: t.gameTitle || t.leaderName || t.teamId,
+            sub: `${t.department || ''} · ${t.facultyMentor || ''}`,
+            teamId: t.teamId
+          })) : []);
+          if (serverItems.length && document.getElementById('adminGlobalSearch')?.value.trim().toLowerCase() === q) {
+            box.innerHTML = serverItems.slice(0, 10).map(r => {
+              const tid = r.teamId || r.badge || '';
+              const action = r.type === 'team' || tid.startsWith('T')
+                ? `AdminDashboardModule.openTeamFromSearch('${Utils.escapeHtml(tid)}')`
+                : `AdminDashboardModule.closeDropdowns()`;
+              return `
+                <button type="button" class="fx-search-item" onclick="${action}">
+                  <div style="min-width:0;">
+                    <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${Utils.escapeHtml(r.title || tid)}</div>
+                    <div class="text-xs text-muted">${Utils.escapeHtml(r.sub || r.type || '')}</div>
+                  </div>
+                  <span class="badge badge-amber mono">${Utils.escapeHtml(r.badge || r.type || 'Match')}</span>
+                </button>
+              `;
+            }).join('');
+            box.classList.add('open');
+          }
+        } catch {
+          // Keep local search results on network/API fallback
+        }
+      }, 250);
     }
 
     const st = getAppState();
@@ -252,7 +291,9 @@ window.AdminDashboardModule = (() => {
 
   function openTeamFromSearch(teamId) {
     closeDropdowns();
-    if (Utils.getApiBase() !== null && window.WorkspaceModule?.openInspectModal) {
+    if (window.TeamIntelligenceModule?.open) {
+      TeamIntelligenceModule.open(teamId, { roleHint: 'admin' });
+    } else if (Utils.getApiBase() !== null && window.WorkspaceModule?.openInspectModal) {
       WorkspaceModule.openInspectModal(teamId, true);
     } else {
       AdminUI.switchTab('teams');
@@ -288,7 +329,8 @@ window.AdminDashboardModule = (() => {
         ApiClient.get('/api/admin/evaluations', { roleHint: 'admin' }),
         ApiClient.get('/api/admin/github/overview', { roleHint: 'admin' }),
         ApiClient.get('/api/admin/audit-logs?limit=30', { roleHint: 'admin' }),
-        ApiClient.get('/api/announcements')
+        ApiClient.get('/api/announcements'),
+        ApiClient.get('/api/analytics/risks', { roleHint: 'admin' })
       ]);
 
       const pick = (idx) => (results[idx]?.status === 'fulfilled' ? results[idx].value : null);
@@ -305,6 +347,9 @@ window.AdminDashboardModule = (() => {
         if (st && Array.isArray(liveState.announcements)) {
           st.announcements = liveState.announcements;
         }
+      }
+      if (pick(8)) {
+        liveState.risks = Array.isArray(pick(8).risks) ? pick(8).risks : (Array.isArray(pick(8).items) ? pick(8).items : []);
       }
 
       liveState.lastFetchedAt = Date.now();
@@ -789,6 +834,59 @@ window.AdminDashboardModule = (() => {
     }
   }
 
+  function renderRiskAlerts() {
+    const listEl = document.getElementById('adminRiskAlertsList');
+    const countEl = document.getElementById('adminRiskAlertsCount');
+    const risks = Array.isArray(liveState.risks) ? liveState.risks : [];
+    if (countEl) countEl.textContent = String(risks.length);
+    if (!listEl) return;
+
+    if (!risks.length) {
+      listEl.innerHTML = '<div class="text-xs text-muted" style="padding:0.75rem;">No automated risk alerts detected.</div>';
+      return;
+    }
+
+    listEl.innerHTML = risks.slice(0, 12).map(r => {
+      const sev = String(r.severity || r.riskLevel || 'Medium').toLowerCase();
+      const badgeCls = sev === 'high' || sev === 'critical' ? 'badge-rose' : sev === 'low' ? 'badge-green' : 'badge-amber';
+      const tid = Utils.escapeHtml(r.teamId || '');
+      return `
+        <div class="fx-risk-item">
+          <div style="min-width:0;">
+            <div class="flex-center" style="gap:0.4rem;flex-wrap:wrap;">
+              <span class="badge ${badgeCls}">${Utils.escapeHtml(r.severity || r.riskLevel || 'Medium')}</span>
+              <strong class="mono text-xs">${tid}</strong>
+              <span class="text-xs text-muted">${Utils.escapeHtml(r.department || '')}</span>
+            </div>
+            <div class="text-xs text-muted mt-1">${Utils.escapeHtml(r.reason || r.summary || r.message || 'Attention required')}</div>
+          </div>
+          ${tid ? `<button type="button" class="btn btn-secondary btn-sm" onclick="TeamIntelligenceModule.open('${tid}', { roleHint: 'admin' })">Intelligence</button>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openFilteredTeams(filterPreset = {}) {
+    if (window.AdminUI?.switchTab) AdminUI.switchTab('teams');
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val !== undefined) el.value = val;
+    };
+    setVal('adminTeamDeptFilter', filterPreset.department || '');
+    setVal('adminTeamYearFilter', filterPreset.year || '');
+    setVal('adminTeamSectionFilter', filterPreset.section || '');
+    setVal('adminTeamMentorFilter', filterPreset.mentor || '');
+    setVal('adminTeamStatusFilter', filterPreset.status || '');
+    setVal('adminTeamGithubFilter', filterPreset.github || '');
+    setVal('adminTeamSubmissionFilter', filterPreset.submission || '');
+    setVal('adminTeamEvalFilter', filterPreset.evaluation || '');
+    if (window.TeamManager?.render) TeamManager.render(1);
+  }
+
+  function getCachedData() {
+    return liveState;
+  }
+
   function renderAll() {
     syncProfileHeader();
     const valEngine = getValidation();
@@ -796,6 +894,7 @@ window.AdminDashboardModule = (() => {
     const stats = computeLocalStats(val);
     renderKpis(stats);
     renderCharts(stats);
+    renderRiskAlerts();
     buildActivitiesFeed();
     renderActivities(currentActPage);
     if (window.lucide) lucide.createIcons();
@@ -818,6 +917,8 @@ window.AdminDashboardModule = (() => {
     closeMobileSidebar,
     handleGlobalSearch,
     openTeamFromSearch,
-    openMentorFromSearch
+    openMentorFromSearch,
+    openFilteredTeams,
+    getCachedData
   };
 })();

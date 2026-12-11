@@ -485,9 +485,24 @@
 
             <!-- A. DASHBOARD OVERVIEW -->
             <div id="admin-tab-overview" class="admin-tab active">
+              <!-- Automated Risk Alerts Panel -->
+              <div class="surface-card fx-risk-panel mb-2" id="adminRiskAlertsPanel">
+                <div class="flex-between mb-1">
+                  <div class="flex-center" style="gap:0.5rem;">
+                    <i data-lucide="alert-triangle" width="16" style="color:var(--accent-amber);"></i>
+                    <h3 class="text-sm" style="margin:0;">Automated Risk Alerts</h3>
+                    <span class="badge badge-amber mono" id="adminRiskAlertsCount">0</span>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="AdminDashboardModule.refreshLive(true)">Refresh</button>
+                </div>
+                <div id="adminRiskAlertsList" class="fx-risk-list">
+                  <div class="text-xs text-muted">Loading risk alerts...</div>
+                </div>
+              </div>
+
               <!-- Primary 6 SaaS KPI Cards -->
               <div class="fx-kpi-grid">
-                <div class="fx-kpi-card fx-kpi-hero">
+                <div class="fx-kpi-card fx-kpi-hero" style="cursor:pointer;" onclick="AdminDashboardModule.openFilteredTeams({})">
                   <div class="fx-kpi-top">
                     <span class="fx-kpi-label">Total Games</span>
                     <div class="fx-kpi-icon"><i data-lucide="gamepad-2" width="16"></i></div>
@@ -1335,6 +1350,7 @@
   <script src="modules/monitoring.js?v=20261130-3"></script>
   <script src="modules/evaluation.js?v=20261130-2"></script>
   <script src="modules/hod-portal.js?v=20261210-1"></script>
+  <script src="modules/team-intelligence.js?v=20261211-1"></script>
   <script src="modules/admin-dashboard.js?v=20261204-1"></script>
   <script src="modules/assistant-chat.js?v=20261204-1"></script>
   <script src="app.js?v=20261210-1"></script>

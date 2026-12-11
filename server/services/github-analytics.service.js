@@ -307,7 +307,7 @@ async function getAdminAnalytics(filters = {}) {
     prev7dCommits,
     contributorAgg,
     dailyAgg,
-    uniquePlatformShas
+    uniquePlatformShaAgg
   ] = await Promise.all([
     GitHubCommit.aggregate([
       { $match: commitMatch },
@@ -357,7 +357,11 @@ async function getAdminAnalytics(filters = {}) {
       },
       { $sort: { _id: 1 } }
     ]),
-    GitHubCommit.distinct('sha', commitMatch)
+    GitHubCommit.aggregate([
+      { $match: commitMatch },
+      { $group: { _id: '$sha' } },
+      { $count: 'count' }
+    ])
   ]);
 
   const periodMap = new Map(repoPeriodCommits.map(x => [`${x._id.teamId}:${x._id.gameId}:${x._id.repositoryId}`, x]));
@@ -433,6 +437,11 @@ async function getAdminAnalytics(filters = {}) {
     };
   });
 
+  const isSyncFailedOrUnknown = (syncStatus) => {
+    const s = String(syncStatus || '').toLowerCase();
+    return !s || s === 'error' || s === 'failed' || s === 'unknown';
+  };
+
   const qLower = String(search || '').trim().toLowerCase();
   const filteredLeaderboard = leaderboardAll
     .filter(item => {
@@ -441,7 +450,8 @@ async function getAdminAnalytics(filters = {}) {
       if (gameId && item.gameId !== gameId.toUpperCase()) return false;
       if (statusFilter === 'active_only' && !item.isActive) return false;
       if (statusFilter === 'disconnected' && item.isActive) return false;
-      if (statusFilter === 'zero_commits' && item.commitCount > 0) return false;
+      if (statusFilter === 'zero_commits' && (item.commitCount > 0 || isSyncFailedOrUnknown(item.syncStatus))) return false;
+      if (statusFilter === 'sync_failed' && !isSyncFailedOrUnknown(item.syncStatus)) return false;
       if (statusFilter === 'most_active' && item.commitCount <= 0) return false;
       if (statusFilter === 'most_improved' && item.improvementDelta <= 0) return false;
       if (qLower) {
@@ -581,7 +591,7 @@ async function getAdminAnalytics(filters = {}) {
       teamsWithoutGitHub: Math.max(0, teams.length - teamsWithGitHub),
       teamAdoptionPct: teams.length ? Math.round((teamsWithGitHub / teams.length) * 100) : 0,
       totalCommits,
-      uniqueCommitsPlatform: uniquePlatformShas.length,
+      uniqueCommitsPlatform: uniquePlatformShaAgg[0]?.count || 0,
       totalContributors: contributorAgg.length,
       totalOpenPRs,
       totalMergedPRs,

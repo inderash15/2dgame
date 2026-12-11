@@ -70,6 +70,11 @@ async function runConcurrentBatch(name, vus, durationMs, fn) {
 
   console.log('=== PHASE 4 & 7: API, RBAC, SECURITY & RATE LIMIT TESTS ===');
   const health = await req(`${BASE}/api/health`);
+  if (health.status !== 200) {
+    console.error(`FAIL FAST: /api/health failed (status=${health.status}, error=${health.error || 'none'})`);
+    srv1.kill();
+    process.exit(1);
+  }
   const ready = await req(`${BASE}/api/ready`);
   const t001 = await req(`${BASE}/api/portal/team/T001`);
   const t999 = await req(`${BASE}/api/portal/team/T999`);
@@ -88,6 +93,11 @@ async function runConcurrentBatch(name, vus, durationMs, fn) {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username: 'priya', password: 'pass123' })
   });
+  if (mentorLogin.status !== 200 || !mentorLogin.headers) {
+    console.error(`FAIL FAST: /api/mentor/login failed (status=${mentorLogin.status}, error=${mentorLogin.error || 'none'}, body=${mentorLogin.body || ''})`);
+    srv1.kill();
+    process.exit(1);
+  }
   const mentorCookie = (mentorLogin.headers.get('set-cookie') || '').split(';')[0];
   const mentorTeams = await req(`${BASE}/api/mentor/teams`, { headers: { Cookie: mentorCookie } });
   const crossMentor = await req(`${BASE}/api/mentor/progress`, {
@@ -95,6 +105,17 @@ async function runConcurrentBatch(name, vus, durationMs, fn) {
     body: JSON.stringify({ teamId: 'T100', newStatus: 'Testing', newPct: 50 })
   });
   const mentorToAdmin = await req(`${BASE}/api/admin/dashboard`, { headers: { Cookie: mentorCookie } });
+
+  // Analytics endpoints: unauthenticated 401 + mentor role-scoping
+  const unauthAnalyticsDashboard = await req(`${BASE}/api/analytics/dashboard`);
+  const unauthAnalyticsRisks = await req(`${BASE}/api/analytics/risks`);
+  const unauthAnalyticsSearch = await req(`${BASE}/api/analytics/search?q=test`);
+  const unauthAnalyticsIntel = await req(`${BASE}/api/analytics/teams/T001/intelligence`);
+
+  const mentorAnalyticsDashboard = await req(`${BASE}/api/analytics/dashboard`, { headers: { Cookie: mentorCookie } });
+  const mentorAnalyticsRisks = await req(`${BASE}/api/analytics/risks`, { headers: { Cookie: mentorCookie } });
+  const mentorAnalyticsSearch = await req(`${BASE}/api/analytics/search?q=T100`, { headers: { Cookie: mentorCookie } });
+  const mentorAnalyticsCrossIntel = await req(`${BASE}/api/analytics/teams/T100/intelligence`, { headers: { Cookie: mentorCookie } });
 
   // Rate limit trigger test on /api/auth/login (limit = 5 / 15min)
   let rl429 = null;
@@ -119,6 +140,18 @@ async function runConcurrentBatch(name, vus, durationMs, fn) {
     mentorTeamsCount: JSON.parse(mentorTeams.body).teams?.length,
     crossMentorForbidden: crossMentor.status,
     mentorToAdminRejected: mentorToAdmin.status,
+    analyticsUnauth401: {
+      dashboard: unauthAnalyticsDashboard.status,
+      risks: unauthAnalyticsRisks.status,
+      search: unauthAnalyticsSearch.status,
+      intelligence: unauthAnalyticsIntel.status
+    },
+    analyticsMentorScoped: {
+      dashboard: mentorAnalyticsDashboard.status,
+      risks: mentorAnalyticsRisks.status,
+      search: mentorAnalyticsSearch.status,
+      crossTeamIntelligenceForbidden: mentorAnalyticsCrossIntel.status
+    },
     rateLimit429: rl429
   }, null, 2));
 

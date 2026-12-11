@@ -107,18 +107,39 @@ window.MonitoringModule = (() => {
       const ov = data.overview || {};
       const teams = data.teams || [];
       const deadlines = data.upcomingDeadlines || [];
+      const avgOp = teams.length ? Math.round(teams.reduce((sum, t) => sum + (Number(t.operationalCompletionPct) || 0), 0) / teams.length) : 0;
+      const cardsHtml = teams.length ? `
+        <div class="mentor-team-cards mb-2">
+          ${teams.map(t => `
+            <div class="surface-card mentor-team-card">
+              <div class="flex-between mb-1">
+                <span class="badge badge-amber mono">${Utils.escapeHtml(t.teamId)}</span>
+                <span class="badge ${t.milestones.delayed > 0 ? 'badge-rose' : 'badge-green'}">${t.milestones.delayed > 0 ? `${t.milestones.delayed} Delayed` : 'On Track'}</span>
+              </div>
+              <div class="text-sm" style="font-weight:700;">${Utils.escapeHtml(t.leaderName)}</div>
+              <div class="text-xs text-muted mb-2">Tasks: ${t.tasks.completed}/${t.tasks.total} · Op: ${t.operationalCompletionPct}% · Faculty: ${t.facultyCompletionPct}%</div>
+              <div class="ti-bar-track mb-2"><div class="ti-bar-fill ti-bar-gold" style="width:${Math.min(100, t.operationalCompletionPct || 0)}%"></div></div>
+              <div class="flex-between" style="gap:0.4rem;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="TeamIntelligenceModule.open('${Utils.escapeHtml(t.teamId)}', { roleHint: 'mentor' })">Intelligence</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="WorkspaceModule.openInspectModal('${Utils.escapeHtml(t.teamId)}', true)">Workspace</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
       el.innerHTML = `
         <div class="flex-between mb-2">
           <h3 class="text-sm">Assigned Teams Live Monitoring</h3>
           <span class="badge badge-blue" id="mentorLiveStatusBadge">Live</span>
         </div>
         <div class="grid-5 mb-2">
-          <div class="surface-card" style="padding:0.9rem;"><div class="text-xs text-muted">ASSIGNED TEAMS</div><div class="stat-value mt-1">${ov.totalTeams || 0}</div></div>
+          <div class="surface-card" style="padding:0.9rem;"><div class="text-xs text-muted">ASSIGNED TEAMS</div><div class="stat-value mt-1">${ov.totalTeams || 0}</div><div class="text-xs text-muted">Avg Op: ${avgOp}%</div></div>
           <div class="surface-card" style="padding:0.9rem;"><div class="text-xs text-muted">DELAYED MILESTONES</div><div class="stat-value mt-1" style="color:var(--accent-rose);">${ov.delayedMilestoneTeams || 0}</div></div>
           <div class="surface-card" style="padding:0.9rem;"><div class="text-xs text-muted">GITHUB CONNECTED</div><div class="stat-value mt-1">${ov.githubConnectedTeams || 0}</div></div>
           <div class="surface-card" style="padding:0.9rem;"><div class="text-xs text-muted">AWAITING REVIEW</div><div class="stat-value mt-1" style="color:var(--accent-blue);">${ov.awaitingReviewTeams || 0}</div></div>
           <div class="surface-card" style="padding:0.9rem;"><div class="text-xs text-muted">PENDING EVALS</div><div class="stat-value mt-1">${ov.pendingEvaluations || 0}</div></div>
         </div>
+        ${cardsHtml}
         <div class="table-wrap mb-2">
           <table>
             <thead><tr><th>Team</th><th>Leader</th><th>Tasks</th><th>Delayed MS</th><th>Operational %</th><th>Faculty %</th><th>GitHub</th><th>Submission</th><th>Eval</th><th>Inspect</th></tr></thead>

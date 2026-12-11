@@ -113,17 +113,18 @@ const AnnouncementSchema = new mongoose.Schema({
   title: { type: String, required: true },
   body: { type: String, required: true },
   priority: { type: String, enum: ['Normal', 'Important', 'Urgent'], default: 'Normal' },
-  target: { type: String, default: 'ALL' },
-  startDate: Date,
-  expiryDate: Date
+  target: { type: String, default: 'ALL', index: true },
+  startDate: { type: Date, index: true },
+  expiryDate: { type: Date, index: true }
 }, { timestamps: true });
+AnnouncementSchema.index({ target: 1, startDate: 1, expiryDate: 1 });
 
 const AuditLogSchema = new mongoose.Schema({
   action: { type: String, required: true, index: true },
   details: String,
   actor: { type: String, index: true },
   actorRole: String,
-  targetTeamId: String,
+  targetTeamId: { type: String, index: true },
   ip: String
 }, { timestamps: true });
 AuditLogSchema.index({ createdAt: -1 });
@@ -225,6 +226,7 @@ const TeamWorkspaceSchema = new mongoose.Schema({
 }, { timestamps: true });
 TeamWorkspaceSchema.index({ 'operationalProgress.completionPct': -1 });
 TeamWorkspaceSchema.index({ 'operationalProgress.delayedMilestones': -1 });
+TeamWorkspaceSchema.index({ 'githubInstallation.installationId': 1 });
 
 const TeamTaskSchema = new mongoose.Schema({
   teamId: { type: String, required: true, uppercase: true, trim: true, index: true },
@@ -394,6 +396,7 @@ const GitHubCommitSchema = new mongoose.Schema({
   url: { type: String, default: '' }
 }, { timestamps: true });
 GitHubCommitSchema.index({ repositoryId: 1, sha: 1 }, { unique: true });
+GitHubCommitSchema.index({ repositoryId: 1, committedAt: -1 });
 GitHubCommitSchema.index({ teamId: 1, committedAt: -1 });
 GitHubCommitSchema.index({ gameId: 1, committedAt: -1 });
 GitHubCommitSchema.index({ authorLogin: 1, committedAt: -1 });

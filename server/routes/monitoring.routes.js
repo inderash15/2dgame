@@ -7,6 +7,12 @@ const { requireAuth, requireAdmin, requireMentor, requireTeamLeader } = require(
 const { cleanString, parsePositiveInt, normalizeTeamId } = require('../middleware/validate');
 const { registerSseClient } = require('../services/progress.service');
 const { requireFeature } = require('../config/features');
+const {
+  getDashboardAnalytics,
+  getRiskAlerts,
+  globalSearch,
+  getTeamIntelligence
+} = require('../services/analytics.service');
 
 async function computeMonitoringSnapshot(teamFilter = {}) {
   const now = new Date();
@@ -306,6 +312,68 @@ function createMonitoringRouter() {
         clearInterval(heartbeat);
         unregister();
       });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ==========================================================================
+  // ROLE-SCOPED ANALYTICS & INTELLIGENCE ENDPOINTS
+  // ==========================================================================
+  router.get('/api/analytics/dashboard', requireAuth, async (req, res, next) => {
+    try {
+      const filters = {
+        department: cleanString(req.query.department, 60),
+        mentor: cleanString(req.query.mentor, 120),
+        period: cleanString(req.query.period, 20),
+        from: cleanString(req.query.from, 40),
+        to: cleanString(req.query.to, 40)
+      };
+      const data = await getDashboardAnalytics(req.user, filters);
+      res.json({ ok: true, ...data });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/api/analytics/risks', requireAuth, async (req, res, next) => {
+    try {
+      const thresholds = {};
+      if (req.query.inactiveDays !== undefined) thresholds.inactiveDays = parsePositiveInt(req.query.inactiveDays, 14, 1, 365);
+      if (req.query.minCommits !== undefined) thresholds.minCommits = parsePositiveInt(req.query.minCommits, 1, 0, 1000);
+      if (req.query.delayedMilestones !== undefined) thresholds.delayedMilestones = parsePositiveInt(req.query.delayedMilestones, 1, 1, 100);
+      const data = await getRiskAlerts(req.user, thresholds);
+      res.json({ ok: true, ...data });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/api/analytics/search', requireAuth, async (req, res, next) => {
+    try {
+      const q = cleanString(req.query.q, 120);
+      const filters = {
+        department: cleanString(req.query.department, 60),
+        status: cleanString(req.query.status, 40),
+        riskLevel: cleanString(req.query.riskLevel, 20)
+      };
+      const page = parsePositiveInt(req.query.page, 1, 1, 1000);
+      const limit = parsePositiveInt(req.query.limit, 25, 1, 100);
+      const data = await globalSearch(req.user, q, filters, page, limit);
+      res.json({ ok: true, ...data });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/api/analytics/teams/:teamId/intelligence', requireAuth, async (req, res, next) => {
+    try {
+      const teamId = normalizeTeamId(req.params.teamId);
+      if (!teamId) return res.status(400).json({ error: 'Invalid teamId' });
+      const data = await getTeamIntelligence(req.user, teamId);
+      if (!data) return res.status(404).json({ error: 'Team not found or access denied' });
+      if (data.error) return res.status(data.status || 403).json({ error: data.error });
+      res.json({ ok: true, ...data });
     } catch (err) {
       next(err);
     }

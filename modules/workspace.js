@@ -101,6 +101,43 @@ window.WorkspaceModule = (() => {
         <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">MILESTONES</div><div class="stat-value mt-1">${(milestones || []).filter(m => m.status === 'Completed').length} / ${(milestones || []).length}</div><div class="text-xs text-muted">${op.delayedMilestones || 0} delayed</div></div>
       </div>
 
+      ${(() => {
+        const pendingTasks = (tasks || []).filter(t => t.status !== 'Completed').length;
+        const pendingMilestones = (milestones || []).filter(m => m.status !== 'Completed').length;
+        const ghRepos = state.githubReposCount ?? workspace.githubReposCount ?? (state.repositories?.length || 0);
+        const ghEvents = state.githubEventCount ?? workspace.githubEventCount ?? 0;
+        const latestSub = state.latestSubmission || (Array.isArray(state.submissions) ? state.submissions[0] : null);
+        const latestEval = state.latestEvaluation || (Array.isArray(state.evaluations) ? state.evaluations[0] : null);
+        const feedbackList = workspace.mentorFeedback || state.feedback || [];
+        const latestFb = feedbackList.length ? feedbackList[feedbackList.length - 1] : null;
+        return `
+          <div class="surface-card mb-2" style="padding:1rem;">
+            <div class="flex-between mb-2">
+              <h3 class="text-sm" style="margin:0;">Team Leader Overview</h3>
+              <button type="button" class="btn btn-primary btn-sm" onclick="TeamIntelligenceModule.open('${Utils.escapeHtml(team.teamId)}', { roleHint: 'team_leader' })">Team Intelligence</button>
+            </div>
+            <div class="grid-4" style="gap:0.75rem;">
+              <div style="padding:0.65rem;border:1px solid var(--border-subtle);border-radius:8px;">
+                <div class="text-xs text-muted">PENDING WORK</div>
+                <div class="text-sm mt-1"><strong>${pendingTasks}</strong> tasks · <strong>${pendingMilestones}</strong> milestones</div>
+              </div>
+              <div style="padding:0.65rem;border:1px solid var(--border-subtle);border-radius:8px;">
+                <div class="text-xs text-muted">GITHUB STATS</div>
+                <div class="text-sm mt-1"><strong>${ghRepos}</strong> repos · <strong>${ghEvents}</strong> events</div>
+              </div>
+              <div style="padding:0.65rem;border:1px solid var(--border-subtle);border-radius:8px;">
+                <div class="text-xs text-muted">SUBMISSION & EVAL</div>
+                <div class="text-sm mt-1"><strong>${Utils.escapeHtml(latestSub?.status || 'Not Submitted')}</strong>${latestEval ? ` · Score: ${Utils.escapeHtml(latestEval.totalScore ?? latestEval.score ?? '—')}` : ''}</div>
+              </div>
+              <div style="padding:0.65rem;border:1px solid var(--border-subtle);border-radius:8px;">
+                <div class="text-xs text-muted">MENTOR FEEDBACK</div>
+                <div class="text-xs mt-1 text-muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${latestFb ? Utils.escapeHtml(latestFb.comment || latestFb.message || 'Feedback received') : 'No feedback yet'}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      })()}
+
       <div class="grid-2 mb-2">
         <div class="surface-card" style="padding:1.2rem;">
           <h3 class="text-sm mb-2">Team & Allocated Game Profile</h3>

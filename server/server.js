@@ -85,6 +85,7 @@ app.use((req, res, next) => {
   if (req.path !== '/api/github/webhook') {
     if (req.body && typeof req.body === 'object') req.body = stripDollarKeys(req.body);
     if (req.query && typeof req.query === 'object') req.query = stripDollarKeys(req.query);
+    if (req.params && typeof req.params === 'object') req.params = stripDollarKeys(req.params);
   }
   const start = Date.now();
   res.on('finish', () => {

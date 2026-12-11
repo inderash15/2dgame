@@ -1690,3 +1690,151 @@ html.dark .coord-saas-btn:hover { background: var(--amber-primary); }
   padding-top: 0.6rem;
   border-top: 1px solid var(--border-subtle);
 }
+
+/* ==========================================================================
+   Team Intelligence Modal, Risk Alerts, Mentor Cards & Warm Gold/Amber Accents
+   ========================================================================== */
+:root {
+  --accent-gold: #F59E0B;
+  --accent-gold-soft: rgba(245, 158, 11, 0.14);
+}
+
+.ti-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(10, 12, 18, 0.65);
+  backdrop-filter: blur(6px);
+}
+.ti-modal-backdrop.open { display: flex; }
+
+.ti-modal-card {
+  width: min(980px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.25rem;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-primary, #111827);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+
+html.dark .ti-modal-card {
+  background: #18181b;
+  color: #fafafa;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.ti-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+}
+
+.ti-tabs {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin: 0.9rem 0 1rem;
+}
+
+.ti-tab-btn {
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
+  background: transparent;
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.ti-tab-btn.active {
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+  color: #111827;
+}
+
+.ti-kpi { padding: 0.85rem; }
+.ti-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.ti-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+  border-radius: 8px;
+}
+
+.ti-bar-row {
+  display: grid;
+  grid-template-columns: 76px 1fr 36px;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+.ti-bar-label, .ti-bar-val { font-size: 0.74rem; }
+.ti-bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+.ti-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-blue, #3b82f6);
+}
+.ti-bar-fill.ti-bar-gold { background: var(--accent-gold); }
+
+.ti-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+}
+.ti-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(245, 158, 11, 0.25);
+  border-top-color: var(--accent-gold);
+  border-radius: 50%;
+  animation: tiSpin 0.8s linear infinite;
+}
+@keyframes tiSpin { to { transform: rotate(360deg); } }
+
+.fx-risk-panel { padding: 1rem; border-left: 3px solid var(--accent-gold); }
+.fx-risk-list { display: grid; gap: 0.5rem; max-height: 260px; overflow-y: auto; }
+.fx-risk-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+}
+
+.mentor-team-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.85rem;
+}
+.mentor-team-card { padding: 0.95rem; }
+
+@media (max-width: 768px) {
+  .ti-modal-card { padding: 0.9rem; max-height: 94vh; }
+  .ti-header { flex-direction: column; align-items: stretch; }
+  .fx-risk-item { flex-direction: column; align-items: flex-start; }
+}
