@@ -1479,8 +1479,42 @@ const AllocationHistoryModule = {
 };
 
 const MentorAdminModule = {
+  _syncing: false,
+  async syncFromBackend() {
+    if (!AppState.backendOnline || this._syncing) return;
+    this._syncing = true;
+    try {
+      const data = await ApiClient.get('/api/admin/mentors', { roleHint: 'admin' });
+      if (Array.isArray(data.mentors)) {
+        AppState.mentors = data.mentors;
+        await DataRepository.saveState(['mentors']);
+      }
+      if (Array.isArray(data.teams)) {
+        const byId = new Map(AppState.teams.map(t => [t.teamId, t]));
+        data.teams.forEach(t => {
+          const prev = byId.get(t.teamId);
+          if (prev) {
+            prev.facultyMentor = t.facultyMentor;
+            AppState.teamProgress[t.teamId] = {
+              ...(AppState.teamProgress[t.teamId] || {}),
+              status: t.progressStatus || 'Not Started',
+              pct: Number(t.completionPct) || 0
+            };
+          }
+        });
+        await DataRepository.saveState(['teams', 'teamProgress']);
+      }
+      this._renderTable();
+    } catch { /* fallback to local state */ } finally {
+      this._syncing = false;
+    }
+  },
   render() {
     DataRepository.syncMentorsFromTeams();
+    this._renderTable();
+    if (AppState.backendOnline) void this.syncFromBackend();
+  },
+  _renderTable() {
     const q = (document.getElementById('adminMentorSearch')?.value || '').toLowerCase();
     const list = AppState.mentors.filter(m => !q || m.displayName.toLowerCase().includes(q) || m.username.toLowerCase().includes(q));
     document.getElementById('adminMentorsTbody').innerHTML = list.map(m => {
@@ -1521,25 +1555,54 @@ const MentorAdminModule = {
     const department = document.getElementById('newMentorDept').value.trim();
     const username = Utils.normalizeMentorUsername(displayName);
     if (AppState.mentors.some(m => m.username === username)) { Utils.toast('Mentor username already exists.', 'warn'); return; }
-    AppState.mentors.push({ username, displayName, department, passwordHash: AuthModule.hashPass('pass123'), mustChangePassword: true, active: true, lastLoginAt: null, loginCount: 0 });
-    await DataRepository.saveState(['mentors']);
-    await DataRepository.logAudit('MENTOR_CREATE', `Created mentor ${username}`);
-    ModalUI.close(); this.render(); Utils.toast(`Created ${username} (pass123)`, 'success');
+    try {
+      let createdMentor = { username, displayName, department, mustChangePassword: true, active: true, lastLoginAt: null, loginCount: 0 };
+      if (AppState.backendOnline) {
+        const res = await ApiClient.post('/api/admin/mentors', { displayName, department }, { roleHint: 'admin' });
+        if (res.mentor) createdMentor = res.mentor;
+      } else {
+        createdMentor.passwordHash = AuthModule.hashPass('pass123');
+      }
+      AppState.mentors.push(createdMentor);
+      await DataRepository.saveState(['mentors']);
+      await DataRepository.logAudit('MENTOR_CREATE', `Created mentor ${username}`);
+      ModalUI.close(); this._renderTable(); Utils.toast(`Created ${username} (pass123)`, 'success');
+    } catch (err) {
+      Utils.toast(err.message || 'Failed to create mentor', 'error');
+    }
   },
   async toggleActive(username) {
     const m = AppState.mentors.find(x => x.username === username); if (!m) return;
-    m.active = !m.active;
-    await DataRepository.saveState(['mentors']);
-    await DataRepository.logAudit('MENTOR_STATUS', `${m.active ? 'Activated' : 'Deactivated'} ${username}`);
-    this.render();
+    const nextActive = !m.active;
+    try {
+      if (AppState.backendOnline) {
+        await ApiClient.patch(`/api/admin/mentors/${encodeURIComponent(username)}`, { active: nextActive }, { roleHint: 'admin' });
+      }
+      m.active = nextActive;
+      await DataRepository.saveState(['mentors']);
+      await DataRepository.logAudit('MENTOR_STATUS', `${m.active ? 'Activated' : 'Deactivated'} ${username}`);
+      this._renderTable();
+      Utils.toast(`${username} ${m.active ? 'activated' : 'deactivated'}.`, 'success');
+    } catch (err) {
+      Utils.toast(err.message || 'Failed to update mentor status', 'error');
+    }
   },
   async resetPass(username) {
     const m = AppState.mentors.find(x => x.username === username); if (!m) return;
-    m.passwordHash = AuthModule.hashPass('pass123');
-    m.mustChangePassword = true;
-    await DataRepository.saveState(['mentors']);
-    await DataRepository.logAudit('MENTOR_PASS_RESET', `Reset password for ${username} to pass123`);
-    Utils.toast(`Reset ${username} password to pass123 (forced change on next login).`, 'success');
+    try {
+      if (AppState.backendOnline) {
+        await ApiClient.patch(`/api/admin/mentors/${encodeURIComponent(username)}`, { resetPassword: true }, { roleHint: 'admin' });
+      } else {
+        m.passwordHash = AuthModule.hashPass('pass123');
+      }
+      m.mustChangePassword = true;
+      await DataRepository.saveState(['mentors']);
+      await DataRepository.logAudit('MENTOR_PASS_RESET', `Reset password for ${username} to pass123`);
+      this._renderTable();
+      Utils.toast(`Reset ${username} password to pass123 (forced change on next login).`, 'success');
+    } catch (err) {
+      Utils.toast(err.message || 'Failed to reset mentor password', 'error');
+    }
   },
   openReassignModal() {
     ModalUI.openCustom('Reassign Team to Faculty Mentor', `
@@ -1557,10 +1620,17 @@ const MentorAdminModule = {
     const mentor = document.getElementById('reasMentorName').value;
     const t = AppState.teams.find(x => x.teamId === tid);
     if (!t) { Utils.toast('Team not found.', 'error'); return; }
-    t.facultyMentor = mentor;
-    await DataRepository.saveState(['teams']);
-    await DataRepository.logAudit('MENTOR_REASSIGN', `Reassigned ${tid} to ${mentor}`);
-    ModalUI.close(); this.render(); Utils.toast(`Reassigned ${tid} to ${mentor}`, 'success');
+    try {
+      if (AppState.backendOnline) {
+        await ApiClient.post('/api/admin/mentors/reassign', { teamId: tid, facultyMentor: mentor }, { roleHint: 'admin' });
+      }
+      t.facultyMentor = mentor;
+      await DataRepository.saveState(['teams']);
+      await DataRepository.logAudit('MENTOR_REASSIGN', `Reassigned ${tid} to ${mentor}`);
+      ModalUI.close(); this._renderTable(); Utils.toast(`Reassigned ${tid} to ${mentor}`, 'success');
+    } catch (err) {
+      Utils.toast(err.message || 'Failed to reassign team', 'error');
+    }
   }
 };
 

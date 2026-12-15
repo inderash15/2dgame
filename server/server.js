@@ -400,6 +400,8 @@ app.post('/api/admin/mentors/reassign', requireAdmin, rlAdminSensitive, asyncHan
   const team = await Team.findOneAndUpdate({ teamId }, { $set: { facultyMentor } }, { new: true });
   if (!team) return res.status(404).json({ error: 'Team not found' });
   await syncMentorsFromTeams();
+  MemCache.invalidate(`portal:${teamId}`);
+  MemCache.invalidate('mentorTeams:');
   await recordAudit({ action: 'MENTOR_REASSIGN', details: `Reassigned ${teamId} to ${facultyMentor}`, actor: req.user.username, actorRole: req.user.role, targetTeamId: teamId, ip: req.ip });
   res.json({ ok: true, team });
 }));
