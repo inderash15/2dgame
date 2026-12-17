@@ -750,12 +750,116 @@ window.GitHubModule = (() => {
           </div>
           <div id="adminLbPager" class="flex-between mt-2"></div>
         </div>
+
+        <div class="surface-card mb-2" style="padding:1.2rem;">
+          <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
+            <div>
+              <h3 class="text-sm">All Teams — Connected Repositories (${teamAdoption.length} Teams)</h3>
+              <p class="text-xs text-muted">Inspect every team's connected GitHub repositories, counts, and commit totals.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.exportAdminTeamReposCsv()">Export Team Repos CSV</button>
+          </div>
+          <div class="flex-center mb-2" style="gap:0.45rem; flex-wrap:wrap; justify-content:flex-start;">
+            <input id="adminTeamRepoSearch" class="form-control" style="max-width:240px;" placeholder="Search Team ID, Leader, Reg No, Repo..." oninput="GitHubModule.renderAdminTeamRepoRows()" />
+            <select id="adminTeamRepoDept" class="form-control" style="max-width:150px;" onchange="GitHubModule.renderAdminTeamRepoRows()">
+              <option value="">All Depts</option>
+              ${uniqueDepts.map(d => `<option value="${Utils.escapeHtml(d)}">${Utils.escapeHtml(d)}</option>`).join('')}
+            </select>
+            <select id="adminTeamRepoStatus" class="form-control" style="max-width:190px;" onchange="GitHubModule.renderAdminTeamRepoRows()">
+              <option value="all">All Teams (${teamAdoption.length})</option>
+              <option value="connected">Connected (&ge; 1 Repo)</option>
+              <option value="full">Fully Linked (All Games)</option>
+              <option value="partial">Partially Linked</option>
+              <option value="none">Not Connected (0 Repos)</option>
+            </select>
+          </div>
+          <div class="table-wrap" style="max-height:460px; overflow-y:auto;">
+            <table>
+              <thead><tr><th>Team ID</th><th>Leader &amp; Reg No</th><th>Dept &amp; Mentor</th><th>Connected Repos</th><th>Commits</th><th>Connected Repository Links</th></tr></thead>
+              <tbody id="adminTeamReposBody"></tbody>
+            </table>
+          </div>
+        </div>
       `;
       renderAdminLeaderboardRows();
+      renderAdminTeamRepoRows();
       renderAdminCharts(analytics);
     } catch (err) {
       el.innerHTML = `<div class="alert-box alert-danger">${Utils.escapeHtml(err.message)}</div>`;
     }
+  }
+
+  function getFilteredAdminTeamRepos() {
+    const { teamAdoption = [], repositories = [] } = adminOverviewCache || {};
+    const reposByTeam = new Map();
+    for (const r of repositories) {
+      if (!reposByTeam.has(r.teamId)) reposByTeam.set(r.teamId, []);
+      reposByTeam.get(r.teamId).push(r);
+    }
+    const q = (document.getElementById('adminTeamRepoSearch')?.value || '').trim().toLowerCase();
+    const dept = document.getElementById('adminTeamRepoDept')?.value || '';
+    const status = document.getElementById('adminTeamRepoStatus')?.value || 'all';
+
+    return teamAdoption.map(t => ({ ...t, repos: reposByTeam.get(t.teamId) || [] })).filter(t => {
+      if (dept && t.department !== dept) return false;
+      const c = t.connectedRepositories || 0;
+      const a = t.allocatedGames || 0;
+      if (status === 'connected' && c === 0) return false;
+      if (status === 'full' && (a === 0 || c < a)) return false;
+      if (status === 'partial' && (c === 0 || c >= a)) return false;
+      if (status === 'none' && c > 0) return false;
+      if (q) {
+        const repoText = t.repos.map(r => `${r.gameId} ${r.fullName}`).join(' ').toLowerCase();
+        const hay = `${t.teamId} ${t.leaderName} ${t.registerNumber} ${t.facultyMentor} ${repoText}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderAdminTeamRepoRows() {
+    const tbody = document.getElementById('adminTeamReposBody');
+    if (!tbody) return;
+    const rows = getFilteredAdminTeamRepos();
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-muted">No teams match the selected filters.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(t => {
+      const c = t.connectedRepositories || 0;
+      const a = t.allocatedGames || 0;
+      const badgeCls = c === 0 ? 'badge-rose' : (a > 0 && c >= a ? 'badge-green' : 'badge-amber');
+      const repoLinks = t.repos.length
+        ? t.repos.map(r => `<a href="${Utils.escapeHtml(r.htmlUrl || '#')}" target="_blank" rel="noopener noreferrer" class="badge badge-slate mono" style="text-decoration:none; margin:2px 3px 2px 0;">${Utils.escapeHtml(r.gameId)}: ${Utils.escapeHtml(r.fullName)} (${r.commitCount || 0})</a>`).join('')
+        : '<span class="text-xs text-muted">No repositories connected</span>';
+      return `
+        <tr>
+          <td class="mono"><strong>${Utils.escapeHtml(t.teamId)}</strong></td>
+          <td><strong>${Utils.escapeHtml(t.leaderName || '-')}</strong><br/><span class="mono text-xs text-muted">${Utils.escapeHtml(t.registerNumber || '-')}</span></td>
+          <td>${Utils.escapeHtml(t.department || '-')}<br/><span class="text-xs text-muted">${Utils.escapeHtml(t.facultyMentor || '-')}</span></td>
+          <td><span class="badge ${badgeCls} mono">${c} / ${a}</span></td>
+          <td class="mono"><strong>${t.totalCommits || 0}</strong></td>
+          <td><div style="display:flex; flex-wrap:wrap;">${repoLinks}</div></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function exportAdminTeamReposCsv() {
+    const rows = getFilteredAdminTeamRepos();
+    const csvRows = [
+      ['Team ID', 'Department', 'Leader Name', 'Register No', 'Faculty Mentor', 'Allocated Games', 'Connected Repos', 'Total Commits', 'Repository Names'],
+      ...rows.map(t => [
+        t.teamId, t.department, t.leaderName, t.registerNumber, t.facultyMentor,
+        t.allocatedGames, t.connectedRepositories, t.totalCommits,
+        t.repos.map(r => `${r.gameId}:${r.fullName}`).join(' | ')
+      ])
+    ];
+    const csv = csvRows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = `GAMEHUB_All_Team_Connected_Repos_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
   }
 
   async function adminAuthorizeShared(e) {
@@ -803,6 +907,8 @@ window.GitHubModule = (() => {
     loadMentorGitHub,
     loadAdminGitHub,
     renderAdminLeaderboardRows,
+    renderAdminTeamRepoRows,
+    exportAdminTeamReposCsv,
     renderAdminStudentRows,
     renderAdminTeamCommitRows,
     goAdminLbPage,
