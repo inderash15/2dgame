@@ -859,6 +859,18 @@ window.GitHubModule = (() => {
       filtered.sort((a, b) => a.teamId.localeCompare(b.teamId));
     }
 
+    const prioritizeUnder20 = status === 'under_20' || sortBy === 'under20_desc';
+    filtered.forEach(t => {
+      t.repos.sort((a, b) => {
+        if (prioritizeUnder20) {
+          const au = (a.commitCount || 0) < 20 ? 0 : 1;
+          const bu = (b.commitCount || 0) < 20 ? 0 : 1;
+          if (au !== bu) return au - bu;
+        }
+        return String(a.gameId || '').localeCompare(String(b.gameId || ''));
+      });
+    });
+
     return filtered;
   }
 
