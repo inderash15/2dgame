@@ -765,14 +765,22 @@ window.GitHubModule = (() => {
               <option value="">All Depts</option>
               ${uniqueDepts.map(d => `<option value="${Utils.escapeHtml(d)}">${Utils.escapeHtml(d)}</option>`).join('')}
             </select>
-            <select id="adminTeamRepoStatus" class="form-control" style="max-width:190px;" onchange="GitHubModule.renderAdminTeamRepoRows()">
+            <select id="adminTeamRepoStatus" class="form-control" style="max-width:210px;" onchange="GitHubModule.renderAdminTeamRepoRows()">
               <option value="all">All Teams (${teamAdoption.length})</option>
+              <option value="exact_0">0 Connected</option>
+              <option value="exact_1">1 Connected</option>
+              <option value="exact_2">2 Connected</option>
+              <option value="exact_3">3 Connected</option>
+              <option value="exact_4">4 Connected</option>
+              <option value="exact_5">5 Connected</option>
+              <option value="exact_6">6 Connected</option>
+              <option value="exact_7">7 Connected</option>
               <option value="connected">Connected (&ge; 1 Repo)</option>
               <option value="full">Fully Linked (All Games)</option>
               <option value="partial">Partially Linked</option>
-              <option value="none">Not Connected (0 Repos)</option>
             </select>
           </div>
+          <div id="adminTeamRepoCountPills" class="flex-center mb-2" style="gap:0.35rem; flex-wrap:wrap; justify-content:flex-start;"></div>
           <div class="table-wrap" style="max-height:460px; overflow-y:auto;">
             <table>
               <thead><tr><th>Team ID</th><th>Leader &amp; Reg No</th><th>Dept &amp; Mentor</th><th>Connected Repos</th><th>Commits</th><th>Connected Repository Links</th></tr></thead>
@@ -804,6 +812,10 @@ window.GitHubModule = (() => {
       if (dept && t.department !== dept) return false;
       const c = t.connectedRepositories || 0;
       const a = t.allocatedGames || 0;
+      if (status.startsWith('exact_')) {
+        const target = parseInt(status.replace('exact_', ''), 10);
+        if (c !== target) return false;
+      }
       if (status === 'connected' && c === 0) return false;
       if (status === 'full' && (a === 0 || c < a)) return false;
       if (status === 'partial' && (c === 0 || c >= a)) return false;
@@ -820,6 +832,18 @@ window.GitHubModule = (() => {
   function renderAdminTeamRepoRows() {
     const tbody = document.getElementById('adminTeamReposBody');
     if (!tbody) return;
+    const { teamAdoption = [] } = adminOverviewCache || {};
+    const dept = document.getElementById('adminTeamRepoDept')?.value || '';
+    const pillsEl = document.getElementById('adminTeamRepoCountPills');
+    if (pillsEl) {
+      const deptTeams = dept ? teamAdoption.filter(t => t.department === dept) : teamAdoption;
+      const countBuckets = [0, 1, 2, 3, 4, 5, 6, 7];
+      pillsEl.innerHTML = countBuckets.map(n => {
+        const cnt = deptTeams.filter(t => (t.connectedRepositories || 0) === n).length;
+        const cls = n === 0 ? 'badge-rose' : n >= 6 ? 'badge-green' : 'badge-amber';
+        return `<button type="button" class="badge ${cls} mono" style="border:none; cursor:pointer;" onclick="document.getElementById('adminTeamRepoStatus').value='exact_${n}'; GitHubModule.renderAdminTeamRepoRows();">${n} Connect: ${cnt}</button>`;
+      }).join('');
+    }
     const rows = getFilteredAdminTeamRepos();
     if (rows.length === 0) {
       tbody.innerHTML = '<tr><td colspan="6" class="text-muted">No teams match the selected filters.</td></tr>';
@@ -830,14 +854,18 @@ window.GitHubModule = (() => {
       const a = t.allocatedGames || 0;
       const badgeCls = c === 0 ? 'badge-rose' : (a > 0 && c >= a ? 'badge-green' : 'badge-amber');
       const repoLinks = t.repos.length
-        ? t.repos.map(r => `<a href="${Utils.escapeHtml(r.htmlUrl || '#')}" target="_blank" rel="noopener noreferrer" class="badge badge-slate mono" style="text-decoration:none; margin:2px 3px 2px 0;">${Utils.escapeHtml(r.gameId)}: ${Utils.escapeHtml(r.fullName)} (${r.commitCount || 0})</a>`).join('')
+        ? t.repos.map(r => {
+          const commits = r.commitCount || 0;
+          const commitBadgeCls = commits > 0 ? 'badge-green' : 'badge-amber';
+          return `<a href="${Utils.escapeHtml(r.htmlUrl || '#')}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:0.35rem; padding:0.25rem 0.5rem; margin:2px 4px 2px 0; border-radius:6px; border:1px solid var(--fx-border, #e2e8f0); background:var(--surface-card, #fff); text-decoration:none; color:inherit; font-size:0.75rem;"><strong class="mono">${Utils.escapeHtml(r.gameId)}</strong><span class="mono">${Utils.escapeHtml(r.fullName)}</span><span class="badge ${commitBadgeCls} mono" style="font-size:0.7rem;">${commits} commit${commits === 1 ? '' : 's'}</span></a>`;
+        }).join('')
         : '<span class="text-xs text-muted">No repositories connected</span>';
       return `
         <tr>
           <td class="mono"><strong>${Utils.escapeHtml(t.teamId)}</strong></td>
           <td><strong>${Utils.escapeHtml(t.leaderName || '-')}</strong><br/><span class="mono text-xs text-muted">${Utils.escapeHtml(t.registerNumber || '-')}</span></td>
           <td>${Utils.escapeHtml(t.department || '-')}<br/><span class="text-xs text-muted">${Utils.escapeHtml(t.facultyMentor || '-')}</span></td>
-          <td><span class="badge ${badgeCls} mono">${c} / ${a}</span></td>
+          <td><span class="badge ${badgeCls} mono">${c} Connected (${c}/${a})</span></td>
           <td class="mono"><strong>${t.totalCommits || 0}</strong></td>
           <td><div style="display:flex; flex-wrap:wrap;">${repoLinks}</div></td>
         </tr>
