@@ -303,7 +303,7 @@ const ImportHelper = {
       await PdfRosterModule.processArrayBuffer(await pdfRes.arrayBuffer(), 'SoISDS-2D_Games_Team_Leaders_with_Mentors_T001-T263-v2.pdf');
       Utils.toast('Loaded both project source files! Review previews and confirm imports.', 'success');
     } catch (err) {
-      Utils.toast(err.message, 'wrn');
+      Utils.toast(err.message, 'warn');
     }
   }
 };
