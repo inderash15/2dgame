@@ -781,6 +781,13 @@ window.GitHubModule = (() => {
               <option value="under_20">Has &lt;20 Commit Games</option>
               <option value="all_20_plus">All Connected &ge;20 Commits</option>
             </select>
+            <select id="adminTeamRepoSort" class="form-control" style="max-width:210px;" onchange="GitHubModule.renderAdminTeamRepoRows()">
+              <option value="team_asc">Sort: Team ID (T001→)</option>
+              <option value="commits_desc">Sort: Commits (High → Low)</option>
+              <option value="commits_asc">Sort: Commits (Low → High)</option>
+              <option value="repos_desc">Sort: Connected (High → Low)</option>
+              <option value="under20_desc">Sort: Most &lt;20 Games First</option>
+            </select>
           </div>
           <div id="adminTeamRepoCountPills" class="flex-center mb-1" style="gap:0.35rem; flex-wrap:wrap; justify-content:flex-start;"></div>
           <div class="flex-center mb-2 text-xs text-muted" style="gap:0.65rem; flex-wrap:wrap; justify-content:flex-start;">
@@ -815,8 +822,9 @@ window.GitHubModule = (() => {
     const q = (document.getElementById('adminTeamRepoSearch')?.value || '').trim().toLowerCase();
     const dept = document.getElementById('adminTeamRepoDept')?.value || '';
     const status = document.getElementById('adminTeamRepoStatus')?.value || 'all';
+    const sortBy = document.getElementById('adminTeamRepoSort')?.value || 'team_asc';
 
-    return teamAdoption.map(t => ({ ...t, repos: reposByTeam.get(t.teamId) || [] })).filter(t => {
+    const filtered = teamAdoption.map(t => ({ ...t, repos: reposByTeam.get(t.teamId) || [] })).filter(t => {
       if (dept && t.department !== dept) return false;
       const c = t.connectedRepositories || 0;
       const a = t.allocatedGames || 0;
@@ -837,6 +845,21 @@ window.GitHubModule = (() => {
       }
       return true;
     });
+
+    if (sortBy === 'commits_desc') {
+      filtered.sort((a, b) => (b.totalCommits || 0) - (a.totalCommits || 0) || a.teamId.localeCompare(b.teamId));
+    } else if (sortBy === 'commits_asc') {
+      filtered.sort((a, b) => (a.totalCommits || 0) - (b.totalCommits || 0) || a.teamId.localeCompare(b.teamId));
+    } else if (sortBy === 'repos_desc') {
+      filtered.sort((a, b) => (b.connectedRepositories || 0) - (a.connectedRepositories || 0) || (b.totalCommits || 0) - (a.totalCommits || 0));
+    } else if (sortBy === 'under20_desc') {
+      const under20Count = (t) => t.repos.filter(r => (r.commitCount || 0) < 20).length;
+      filtered.sort((a, b) => under20Count(b) - under20Count(a) || a.teamId.localeCompare(b.teamId));
+    } else {
+      filtered.sort((a, b) => a.teamId.localeCompare(b.teamId));
+    }
+
+    return filtered;
   }
 
   function renderAdminTeamRepoRows() {
