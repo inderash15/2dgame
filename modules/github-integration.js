@@ -778,9 +778,24 @@ window.GitHubModule = (() => {
               <option value="connected">Connected (&ge; 1 Repo)</option>
               <option value="full">Fully Linked (All Games)</option>
               <option value="partial">Partially Linked</option>
+              <option value="under_20">Has &lt;20 Commit Games</option>
+              <option value="all_20_plus">All Connected &ge;20 Commits</option>
+            </select>
+            <select id="adminTeamRepoSort" class="form-control" style="max-width:210px;" onchange="GitHubModule.renderAdminTeamRepoRows()">
+              <option value="team_asc">Sort: Team ID (T001→)</option>
+              <option value="commits_desc">Sort: Commits (High → Low)</option>
+              <option value="commits_asc">Sort: Commits (Low → High)</option>
+              <option value="repos_desc">Sort: Connected (High → Low)</option>
+              <option value="under20_desc">Sort: Most &lt;20 Games First</option>
             </select>
           </div>
-          <div id="adminTeamRepoCountPills" class="flex-center mb-2" style="gap:0.35rem; flex-wrap:wrap; justify-content:flex-start;"></div>
+          <div id="adminTeamRepoCountPills" class="flex-center mb-1" style="gap:0.35rem; flex-wrap:wrap; justify-content:flex-start;"></div>
+          <div class="flex-center mb-2 text-xs text-muted" style="gap:0.65rem; flex-wrap:wrap; justify-content:flex-start;">
+            <span>Commit Target (20+ per game):</span>
+            <span class="badge badge-green">20+ Commits</span>
+            <span class="badge badge-amber">1–19 Commits (&lt;20)</span>
+            <span class="badge badge-rose">0 Commits (&lt;20)</span>
+          </div>
           <div class="table-wrap" style="max-height:460px; overflow-y:auto;">
             <table>
               <thead><tr><th>Team ID</th><th>Leader &amp; Reg No</th><th>Dept &amp; Mentor</th><th>Connected Repos</th><th>Commits</th><th>Connected Repository Links</th></tr></thead>
@@ -807,8 +822,9 @@ window.GitHubModule = (() => {
     const q = (document.getElementById('adminTeamRepoSearch')?.value || '').trim().toLowerCase();
     const dept = document.getElementById('adminTeamRepoDept')?.value || '';
     const status = document.getElementById('adminTeamRepoStatus')?.value || 'all';
+    const sortBy = document.getElementById('adminTeamRepoSort')?.value || 'team_asc';
 
-    return teamAdoption.map(t => ({ ...t, repos: reposByTeam.get(t.teamId) || [] })).filter(t => {
+    const filtered = teamAdoption.map(t => ({ ...t, repos: reposByTeam.get(t.teamId) || [] })).filter(t => {
       if (dept && t.department !== dept) return false;
       const c = t.connectedRepositories || 0;
       const a = t.allocatedGames || 0;
@@ -820,6 +836,8 @@ window.GitHubModule = (() => {
       if (status === 'full' && (a === 0 || c < a)) return false;
       if (status === 'partial' && (c === 0 || c >= a)) return false;
       if (status === 'none' && c > 0) return false;
+      if (status === 'under_20' && !t.repos.some(r => (r.commitCount || 0) < 20)) return false;
+      if (status === 'all_20_plus' && (t.repos.length === 0 || !t.repos.every(r => (r.commitCount || 0) >= 20))) return false;
       if (q) {
         const repoText = t.repos.map(r => `${r.gameId} ${r.fullName}`).join(' ').toLowerCase();
         const hay = `${t.teamId} ${t.leaderName} ${t.registerNumber} ${t.facultyMentor} ${repoText}`.toLowerCase();
@@ -827,6 +845,33 @@ window.GitHubModule = (() => {
       }
       return true;
     });
+
+    if (sortBy === 'commits_desc') {
+      filtered.sort((a, b) => (b.totalCommits || 0) - (a.totalCommits || 0) || a.teamId.localeCompare(b.teamId));
+    } else if (sortBy === 'commits_asc') {
+      filtered.sort((a, b) => (a.totalCommits || 0) - (b.totalCommits || 0) || a.teamId.localeCompare(b.teamId));
+    } else if (sortBy === 'repos_desc') {
+      filtered.sort((a, b) => (b.connectedRepositories || 0) - (a.connectedRepositories || 0) || (b.totalCommits || 0) - (a.totalCommits || 0));
+    } else if (sortBy === 'under20_desc') {
+      const under20Count = (t) => t.repos.filter(r => (r.commitCount || 0) < 20).length;
+      filtered.sort((a, b) => under20Count(b) - under20Count(a) || a.teamId.localeCompare(b.teamId));
+    } else {
+      filtered.sort((a, b) => a.teamId.localeCompare(b.teamId));
+    }
+
+    const prioritizeUnder20 = status === 'under_20' || sortBy === 'under20_desc';
+    filtered.forEach(t => {
+      t.repos.sort((a, b) => {
+        if (prioritizeUnder20) {
+          const au = (a.commitCount || 0) < 20 ? 0 : 1;
+          const bu = (b.commitCount || 0) < 20 ? 0 : 1;
+          if (au !== bu) return au - bu;
+        }
+        return String(a.gameId || '').localeCompare(String(b.gameId || ''));
+      });
+    });
+
+    return filtered;
   }
 
   function renderAdminTeamRepoRows() {
@@ -856,8 +901,11 @@ window.GitHubModule = (() => {
       const repoLinks = t.repos.length
         ? t.repos.map(r => {
           const commits = r.commitCount || 0;
-          const commitBadgeCls = commits > 0 ? 'badge-green' : 'badge-amber';
-          return `<a href="${Utils.escapeHtml(r.htmlUrl || '#')}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:0.35rem; padding:0.25rem 0.5rem; margin:2px 4px 2px 0; border-radius:6px; border:1px solid var(--fx-border, #e2e8f0); background:var(--surface-card, #fff); text-decoration:none; color:inherit; font-size:0.75rem;"><strong class="mono">${Utils.escapeHtml(r.gameId)}</strong><span class="mono">${Utils.escapeHtml(r.fullName)}</span><span class="badge ${commitBadgeCls} mono" style="font-size:0.7rem;">${commits} commit${commits === 1 ? '' : 's'}</span></a>`;
+          const meetsTarget = commits >= 20;
+          const commitBadgeCls = meetsTarget ? 'badge-green' : (commits > 0 ? 'badge-amber' : 'badge-rose');
+          const pillBorder = meetsTarget ? 'rgba(16, 185, 129, 0.35)' : (commits > 0 ? 'rgba(245, 158, 11, 0.45)' : 'rgba(239, 68, 68, 0.4)');
+          const commitLabel = meetsTarget ? `${commits} commits` : `${commits} commit${commits === 1 ? '' : 's'} (<20)`;
+          return `<a href="${Utils.escapeHtml(r.htmlUrl || '#')}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:0.35rem; padding:0.25rem 0.5rem; margin:2px 4px 2px 0; border-radius:6px; border:1px solid ${pillBorder}; background:var(--surface-card, #fff); text-decoration:none; color:inherit; font-size:0.75rem;"><strong class="mono">${Utils.escapeHtml(r.gameId)}</strong><span class="mono">${Utils.escapeHtml(r.fullName)}</span><span class="badge ${commitBadgeCls} mono" style="font-size:0.7rem;">${commitLabel}</span></a>`;
         }).join('')
         : '<span class="text-xs text-muted">No repositories connected</span>';
       return `
