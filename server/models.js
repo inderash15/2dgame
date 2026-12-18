@@ -76,6 +76,8 @@ const HodUserSchema = new mongoose.Schema({
 const ObserverUserSchema = new mongoose.Schema({
   username: { type: String, required: true, unique: true, index: true, lowercase: true, trim: true },
   displayName: { type: String, required: true, trim: true },
+  institution: { type: String, default: 'SoISDS', trim: true },
+  department: { type: String, default: '', trim: true }, // blank = institution-wide, or specific department
   passwordHash: { type: String, required: true },
   salt: { type: String, required: true },
   active: { type: Boolean, default: true, index: true },
@@ -398,11 +400,20 @@ const GitHubCommitSchema = new mongoose.Schema({
   sha: { type: String, required: true, trim: true },
   branch: { type: String, default: '' },
   message: { type: String, default: '', maxlength: 500 },
+  description: { type: String, default: '', maxlength: 2000 },
   authorLogin: { type: String, default: '', lowercase: true, trim: true, index: true },
   authorName: { type: String, default: '' },
   authorEmail: { type: String, default: '', lowercase: true, trim: true },
   isBot: { type: Boolean, default: false, index: true },
+  authorTime: Date,
+  committerTime: Date,
+  pushTime: Date,
   committedAt: { type: Date, required: true, index: true },
+  filesAdded: { type: [String], default: [] },
+  filesModified: { type: [String], default: [] },
+  filesDeleted: { type: [String], default: [] },
+  linesAdded: { type: Number, default: 0 },
+  linesDeleted: { type: Number, default: 0 },
   url: { type: String, default: '' }
 }, { timestamps: true });
 GitHubCommitSchema.index({ repositoryId: 1, sha: 1 }, { unique: true });

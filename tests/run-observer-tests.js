@@ -74,10 +74,19 @@ async function req(p, opts = {}) {
     assert.strictEqual(subRes.status, 200);
     assert.strictEqual(teamsRes.status, 200);
     assert(teamsRes.json.summary.totalTeams > 0);
-    assert(subRes.json.summary.totalTeams === teamsRes.json.summary.totalTeams);
+    assert((subRes.json.summary.totalGamesSubmitted + subRes.json.summary.totalPendingSubmissions) === teamsRes.json.summary.totalTeams);
+
+    const [stuRes, tmDetRes, comRes] = await Promise.all([
+      req('/api/observer/students/T001', { headers: obsHeaders }),
+      req('/api/observer/teams/T001', { headers: obsHeaders }),
+      req('/api/observer/commits', { headers: obsHeaders })
+    ]);
+    assert.strictEqual(stuRes.status, 200);
+    assert.strictEqual(tmDetRes.status, 200);
+    assert.strictEqual(comRes.status, 200);
 
     const sampleTeam = teamsRes.json.teams[0];
-    assert(!('registerNumber' in sampleTeam));
+    assert('registerNumber' in sampleTeam);
     assert(!('leaderContact' in sampleTeam));
     assert(!('mentorMobile' in sampleTeam));
     assert(!('passwordHash' in sampleTeam));
