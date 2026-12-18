@@ -42,6 +42,8 @@ async function emitMonitoringEvent(eventType, payload = {}) {
         allowed = Boolean(teamId && ((teamMentor && teamMentor === client.displayName) || client.assignedTeamIds?.has(teamId)));
       } else if (client.role === 'hod') {
         allowed = Boolean(teamId && ((teamDept && teamDept === client.department) || client.assignedTeamIds?.has(teamId)));
+      } else if (client.role === 'observer') {
+        allowed = ['github_activity', 'submission_updated', 'task_updated', 'milestone_updated', 'progress_updated', 'faculty_progress_updated'].includes(eventType);
       }
       if (allowed) {
         client.res.write(`event: ${eventType}\ndata: ${envelope}\n\n`);

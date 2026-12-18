@@ -59,7 +59,7 @@ const Utils = {
   apiHeaders(role = null) {
     const headers = { 'Content-Type': 'application/json' };
     try {
-      const key = role === 'admin' ? LS_KEYS.ADMIN_SESSION : role === 'mentor' ? LS_KEYS.MENTOR_SESSION : role === 'hod' ? LS_KEYS.HOD_SESSION : null;
+      const key = role === 'admin' ? LS_KEYS.ADMIN_SESSION : role === 'mentor' ? LS_KEYS.MENTOR_SESSION : role === 'hod' ? LS_KEYS.HOD_SESSION : role === 'observer' ? LS_KEYS.OBSERVER_SESSION : null;
       const sess = key ? JSON.parse(sessionStorage.getItem(key) || 'null') : null;
       if (sess?.token) headers.Authorization = `Bearer ${sess.token}`;
       if (window.ApiClient) {
@@ -82,7 +82,7 @@ const Utils = {
 /* ========================================================================
    2. INDEXEDDB STORAGE & APPLICATION STATE
    ======================================================================== */
-const LS_KEYS = { ADMIN_AUTH: 'gh_demo_admin_v3', ADMIN_SESSION: 'gh_demo_sess_v3', MENTOR_SESSION: 'gh_mentor_sess_v3', HOD_SESSION: 'gh_hod_sess_v1', THEME: 'gh_theme_v3' };
+const LS_KEYS = { ADMIN_AUTH: 'gh_demo_admin_v3', ADMIN_SESSION: 'gh_demo_sess_v3', MENTOR_SESSION: 'gh_mentor_sess_v3', HOD_SESSION: 'gh_hod_sess_v1', OBSERVER_SESSION: 'gh_observer_sess_v1', THEME: 'gh_theme_v3' };
 
 const AppState = {
   games: [],
@@ -2569,7 +2569,7 @@ const App = {
     if (AppState.backendOnline && window.TeamAuthModule) {
       await TeamAuthModule.restoreSessionFromBackend();
     }
-    AuthModule.syncNav(); MentorPortal.syncNav(); if (window.HodPortal) HodPortal.syncNav(); if (window.TeamAuthModule) TeamAuthModule.syncNav();
+    AuthModule.syncNav(); MentorPortal.syncNav(); if (window.HodPortal) HodPortal.syncNav(); if (window.ObserverPortal) ObserverPortal.syncNav(); if (window.TeamAuthModule) TeamAuthModule.syncNav();
     AuthModule.renderAuthView(); this.refreshAllUI();
     if (window.GitHubModule?.hasPendingCallback()) {
       if (window.TeamAuthModule?.isAuthenticated()) {
@@ -2618,6 +2618,11 @@ const App = {
     }
   },
   navigate(sec) {
+    if (window.ObserverPortal && ObserverPortal.isAuthenticated()) {
+      sec = 'observer-dashboard';
+    } else if (sec === 'observer-dashboard' && (!window.ObserverPortal || !ObserverPortal.isAuthenticated())) {
+      sec = 'observer-login';
+    }
     if (sec === 'admin-dashboard' && !AuthModule.isAuthenticated()) sec = 'admin-login';
     if (sec === 'mentor-dashboard' && !MentorPortal.isAuthenticated()) sec = 'mentor-login';
     if (sec === 'hod-dashboard' && window.HodPortal && !HodPortal.isAuthenticated()) sec = 'hod-login';
@@ -2625,7 +2630,7 @@ const App = {
     document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
     document.getElementById(`section-${sec}`)?.classList.add('active');
     document.querySelectorAll('.nav-btn, .drawer-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === sec));
-    const titleMap = { home: 'Home', lookup: 'Team Lookup', 'team-auth': 'Workspace Login', 'team-workspace': 'Team Workspace', 'mentor-login': 'Mentor Login', 'mentor-dashboard': 'Mentor Portal', 'hod-login': 'HOD Login', 'hod-dashboard': 'HOD Portal', library: 'Game Catalog', 'admin-login': 'Admin Login', 'admin-dashboard': 'Admin Portal' };
+    const titleMap = { home: 'Home', lookup: 'Team Lookup', 'team-auth': 'Workspace Login', 'team-workspace': 'Team Workspace', 'mentor-login': 'Mentor Login', 'mentor-dashboard': 'Mentor Portal', 'hod-login': 'HOD Login', 'hod-dashboard': 'HOD Portal', 'observer-login': 'Observer Login', 'observer-dashboard': 'Observer Monitoring', library: 'Game Catalog', 'admin-login': 'Admin Login', 'admin-dashboard': 'Admin Portal' };
     const mTitle = document.getElementById('mobilePageTitle');
     if (mTitle) mTitle.textContent = titleMap[sec] || 'GAMEHUB';
     this.closeMobileDrawer();
@@ -2634,6 +2639,7 @@ const App = {
     if (sec === 'mentor-dashboard') MentorPortal.renderDashboard();
     if (sec === 'hod-login' && window.HodPortal) HodPortal.populateDeptDropdown();
     if (sec === 'hod-dashboard' && window.HodPortal) HodPortal.renderDashboard();
+    if (sec === 'observer-dashboard' && window.ObserverPortal) ObserverPortal.renderDashboard();
     if (sec === 'team-workspace' && window.WorkspaceModule) WorkspaceModule.loadWorkspace();
     if (sec === 'library') { LibraryModule.refreshFilters(); LibraryModule.render(1); }
     if (window.AssistantChat) AssistantChat.syncVisibility();

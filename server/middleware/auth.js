@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { Team, Mentor, HodUser, TeamLeaderAccount } = require('../models');
+const { Team, Mentor, HodUser, ObserverUser, TeamLeaderAccount } = require('../models');
 
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
@@ -100,6 +100,7 @@ const CSRF_EXEMPT_PATHS = new Set([
   '/api/auth/login',
   '/api/mentor/login',
   '/api/hod/login',
+  '/api/observer/login',
   '/api/team/auth/login',
   '/api/team/auth/activate',
   '/api/github/webhook'
@@ -156,6 +157,11 @@ async function resolveVerifiedUser(req) {
     if (!hod || !hod.active) return null;
     return { ...user, displayName: hod.displayName, username: hod.username, department: hod.department };
   }
+  if (user.role === 'observer') {
+    const obs = await ObserverUser.findOne({ username: user.username }).select('active displayName username').lean();
+    if (!obs || !obs.active) return null;
+    return { ...user, displayName: obs.displayName, username: obs.username };
+  }
   return user;
 }
 
@@ -169,8 +175,11 @@ function requireAuth(req, res, next) {
 
 function requireAdmin(req, res, next) {
   const user = getSessionUser(req);
-  if (!user || !['admin', 'superadmin'].includes(user.role)) {
+  if (!user) {
     return res.status(401).json({ error: 'Unauthorized: Administrator role required' });
+  }
+  if (!['admin', 'superadmin'].includes(user.role)) {
+    return res.status(403).json({ error: 'Forbidden: Administrator role required' });
   }
   req.user = user;
   next();
@@ -178,8 +187,11 @@ function requireAdmin(req, res, next) {
 
 function requireMentor(req, res, next) {
   resolveVerifiedUser(req).then(user => {
-    if (!user || user.role !== 'faculty_mentor') {
+    if (!user) {
       return res.status(401).json({ error: 'Unauthorized: Faculty Mentor role required' });
+    }
+    if (user.role !== 'faculty_mentor') {
+      return res.status(403).json({ error: 'Forbidden: Faculty Mentor role required' });
     }
     req.user = user;
     next();
@@ -188,8 +200,11 @@ function requireMentor(req, res, next) {
 
 function requireHod(req, res, next) {
   resolveVerifiedUser(req).then(user => {
-    if (!user || user.role !== 'hod' || !user.department) {
+    if (!user) {
       return res.status(401).json({ error: 'Unauthorized: Department HOD role required' });
+    }
+    if (user.role !== 'hod' || !user.department) {
+      return res.status(403).json({ error: 'Forbidden: Department HOD role required' });
     }
     req.user = user;
     req.hodDepartment = user.department;
@@ -197,10 +212,26 @@ function requireHod(req, res, next) {
   }).catch(next);
 }
 
+function requireObserver(req, res, next) {
+  resolveVerifiedUser(req).then(user => {
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized: Observer role required' });
+    }
+    if (user.role !== 'observer') {
+      return res.status(403).json({ error: 'Forbidden: Observer role required' });
+    }
+    req.user = user;
+    next();
+  }).catch(next);
+}
+
 function requireTeamLeader(req, res, next) {
   resolveVerifiedUser(req).then(user => {
-    if (!user || user.role !== 'team_leader' || !user.teamId) {
+    if (!user) {
       return res.status(401).json({ error: 'Unauthorized: Authenticated Team Leader role required' });
+    }
+    if (user.role !== 'team_leader' || !user.teamId) {
+      return res.status(403).json({ error: 'Forbidden: Authenticated Team Leader role required' });
     }
     req.user = user;
     req.teamId = user.teamId; // Always derived strictly from session
@@ -294,6 +325,7 @@ module.exports = {
   requireAdmin,
   requireMentor,
   requireHod,
+  requireObserver,
   requireTeamLeader,
   authorizeTeamAccess,
   buildMentorTeamFilter,

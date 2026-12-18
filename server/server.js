@@ -32,6 +32,7 @@ const { createSubmissionRouter } = require('./routes/submission.routes');
 const { createMonitoringRouter } = require('./routes/monitoring.routes');
 const { createEvaluationRouter } = require('./routes/evaluation.routes');
 const { createHodRouter, syncHodsFromTeams } = require('./routes/hod.routes');
+const { createObserverRouter, syncDefaultObserver } = require('./routes/observer.routes');
 const { createAssistantRouter } = require('./routes/assistant.routes');
 
 const app = express();
@@ -660,6 +661,7 @@ app.use(createSubmissionRouter());
 app.use(createMonitoringRouter());
 app.use(createEvaluationRouter());
 app.use(createHodRouter({ rlAuth, rlPassReset, rlAdminSensitive, rlDashboard }));
+app.use(createObserverRouter({ rlAuth, rlDashboard }));
 app.use(createAssistantRouter());
 
 // Centralized Error Handler (never leaks stack traces in production)
@@ -691,6 +693,7 @@ async function start() {
     await ensureDefaultRubric().catch(e => console.warn('Rubric check skipped:', e.message));
     await migrateGitHubRepositories().catch(e => console.warn('GitHub multi-repo migration check skipped:', e.message));
     await syncHodsFromTeams().catch(e => console.warn('HOD sync check skipped:', e.message));
+    await syncDefaultObserver().catch(e => console.warn('Observer sync check skipped:', e.message));
   } else {
     console.log('MONGODB_URI not set — running static server + API scaffold');
   }

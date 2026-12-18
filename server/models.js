@@ -73,6 +73,16 @@ const HodUserSchema = new mongoose.Schema({
   loginCount: { type: Number, default: 0 }
 }, { timestamps: true });
 
+const ObserverUserSchema = new mongoose.Schema({
+  username: { type: String, required: true, unique: true, index: true, lowercase: true, trim: true },
+  displayName: { type: String, required: true, trim: true },
+  passwordHash: { type: String, required: true },
+  salt: { type: String, required: true },
+  active: { type: Boolean, default: true, index: true },
+  lastLoginAt: Date,
+  loginCount: { type: Number, default: 0 }
+}, { timestamps: true });
+
 const ProgressUpdateSchema = new mongoose.Schema({
   teamId: { type: String, required: true, index: true, uppercase: true },
   mentorId: { type: String, required: true, index: true },
@@ -537,6 +547,7 @@ module.exports = {
   Team: mongoose.model('Team', TeamSchema),
   Mentor: mongoose.model('Mentor', MentorSchema),
   HodUser: mongoose.model('HodUser', HodUserSchema),
+  ObserverUser: mongoose.model('ObserverUser', ObserverUserSchema),
   ProgressUpdate: mongoose.model('ProgressUpdate', ProgressUpdateSchema),
   Allocation: mongoose.model('Allocation', AllocationSchema),
   AdminUser: mongoose.model('AdminUser', AdminUserSchema),

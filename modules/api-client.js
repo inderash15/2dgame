@@ -4,6 +4,7 @@ window.ApiClient = (() => {
   const CSRF_KEY = 'gh_csrf_token_v1';
   const TEAM_SESSION_KEY = 'gh_team_sess_v1';
   const HOD_SESSION_KEY = 'gh_hod_sess_v1';
+  const OBSERVER_SESSION_KEY = 'gh_observer_sess_v1';
 
   const DEFAULT_VERCEL_API = 'https://twodgame-epcz.onrender.com';
 
@@ -30,6 +31,7 @@ window.ApiClient = (() => {
       if (roleHint === 'admin') return JSON.parse(sessionStorage.getItem(window.LS_KEYS?.ADMIN_SESSION || 'gh_demo_sess_v3') || 'null')?.token || '';
       if (roleHint === 'mentor') return JSON.parse(sessionStorage.getItem(window.LS_KEYS?.MENTOR_SESSION || 'gh_mentor_sess_v3') || 'null')?.token || '';
       if (roleHint === 'hod') return JSON.parse(sessionStorage.getItem(window.LS_KEYS?.HOD_SESSION || HOD_SESSION_KEY) || 'null')?.token || '';
+      if (roleHint === 'observer') return JSON.parse(sessionStorage.getItem(window.LS_KEYS?.OBSERVER_SESSION || OBSERVER_SESSION_KEY) || 'null')?.token || '';
       if (roleHint === 'team_leader') return JSON.parse(sessionStorage.getItem(TEAM_SESSION_KEY) || 'null')?.token || '';
 
       // Auto-detect active session token in priority of current section
@@ -40,6 +42,10 @@ window.ApiClient = (() => {
       }
       if (activeSection.includes('hod')) {
         const t = JSON.parse(sessionStorage.getItem(window.LS_KEYS?.HOD_SESSION || HOD_SESSION_KEY) || 'null')?.token;
+        if (t) return t;
+      }
+      if (activeSection.includes('observer')) {
+        const t = JSON.parse(sessionStorage.getItem(window.LS_KEYS?.OBSERVER_SESSION || OBSERVER_SESSION_KEY) || 'null')?.token;
         if (t) return t;
       }
       if (activeSection.includes('mentor')) {

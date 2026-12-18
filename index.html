@@ -40,6 +40,8 @@
         <button class="nav-btn" data-nav="mentor-dashboard" id="navMentorDashBtn" style="display:none;" onclick="App.navigate('mentor-dashboard')">Mentor Portal</button>
         <button class="nav-btn" data-nav="hod-login" id="navHodBtn" onclick="App.navigate('hod-login')">HOD Portal</button>
         <button class="nav-btn" data-nav="hod-dashboard" id="navHodDashBtn" style="display:none;" onclick="App.navigate('hod-dashboard')">HOD Portal</button>
+        <button class="nav-btn" data-nav="observer-login" id="navObserverBtn" onclick="App.navigate('observer-login')">Observer</button>
+        <button class="nav-btn" data-nav="observer-dashboard" id="navObserverDashBtn" style="display:none;" onclick="App.navigate('observer-dashboard')">Observer</button>
         <span class="nav-center-emblem" onclick="App.navigate('home')" title="GAMEHUB"><i data-lucide="gamepad-2" width="16"></i></span>
         <button class="nav-btn" data-nav="library" onclick="App.navigate('library')">Catalog</button>
         <button class="nav-btn" data-nav="admin-login" id="navLoginBtn" onclick="App.navigate('admin-login')">Admin</button>
@@ -83,6 +85,8 @@
       <button class="drawer-btn" data-nav="mentor-dashboard" id="drawerMentorDashBtn" style="display:none;" onclick="App.navigate('mentor-dashboard')"><i data-lucide="graduation-cap" width="18"></i> Mentor Dashboard</button>
       <button class="drawer-btn" data-nav="hod-login" id="drawerHodBtn" onclick="App.navigate('hod-login')"><i data-lucide="building-2" width="18"></i> HOD Portal</button>
       <button class="drawer-btn" data-nav="hod-dashboard" id="drawerHodDashBtn" style="display:none;" onclick="App.navigate('hod-dashboard')"><i data-lucide="building-2" width="18"></i> HOD Dashboard</button>
+      <button class="drawer-btn" data-nav="observer-login" id="drawerObserverBtn" onclick="App.navigate('observer-login')"><i data-lucide="eye" width="18"></i> Observer Portal</button>
+      <button class="drawer-btn" data-nav="observer-dashboard" id="drawerObserverDashBtn" style="display:none;" onclick="App.navigate('observer-dashboard')"><i data-lucide="eye" width="18"></i> Observer Monitoring</button>
       <button class="drawer-btn" data-nav="library" onclick="App.navigate('library')"><i data-lucide="library" width="18"></i> Game Catalog (1,750)</button>
       <button class="drawer-btn" data-nav="admin-login" id="drawerLoginBtn" onclick="App.navigate('admin-login')"><i data-lucide="shield" width="18"></i> Admin Portal</button>
       <button class="drawer-btn" data-nav="admin-dashboard" id="drawerDashboardBtn" style="display:none;" onclick="App.navigate('admin-dashboard')"><i data-lucide="layout-dashboard" width="18"></i> Admin Dashboard</button>
@@ -1243,6 +1247,57 @@
     </section>
 
     <!-- ====================================================================
+         SECTION 7D: OBSERVER LOGIN (READ-ONLY MONITORING)
+         ==================================================================== -->
+    <section id="section-observer-login" class="page-section">
+      <div class="container" style="padding-top:3rem; max-width:500px;">
+        <div class="glass-card" style="padding:2rem;">
+          <div class="flex-center mb-2">
+            <div class="brand-icon" style="width:40px;height:40px;border-radius:10px;background:var(--btn-primary-bg);color:var(--btn-primary-fg);display:grid;place-items:center;"><i data-lucide="eye"></i></div>
+            <div>
+              <h2 style="font-size:1.4rem;">Observer Monitoring Portal</h2>
+              <p class="text-muted text-xs">Read-only live monitoring for Git Activity, Game Submissions &amp; Teams</p>
+            </div>
+          </div>
+          <form onsubmit="ObserverPortal.handleLogin(event)">
+            <div class="form-group"><label class="form-label">Observer Username</label><input type="text" id="observerUsername" class="form-control" autocomplete="username" placeholder="observer" required /></div>
+            <div class="form-group"><label class="form-label">Password</label><input type="password" id="observerPassword" class="form-control" autocomplete="current-password" required /></div>
+            <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Sign In to Monitoring Portal</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 7E: OBSERVER READ-ONLY MONITORING DASHBOARD
+         ==================================================================== -->
+    <section id="section-observer-dashboard" class="page-section">
+      <div class="container" style="padding-top:1.75rem;">
+        <div class="flex-between mb-2">
+          <div>
+            <span class="badge badge-blue mb-1">Read-Only Observer</span>
+            <h1 style="font-size:1.85rem;">Live Monitoring Portal</h1>
+            <p class="text-muted text-sm">Real-time read-only visibility across Git Activity, Game Submissions, and Teams.</p>
+          </div>
+          <div class="flex-center">
+            <span class="badge badge-blue" id="obsLiveStatusBadge">Connecting...</span>
+          </div>
+        </div>
+
+        <nav class="mentor-subnav no-print" aria-label="Observer Navigation">
+          <button type="button" class="btn btn-secondary btn-sm active" data-obs-tab="git-activity" onclick="ObserverPortal.switchTab('git-activity')"><i data-lucide="git-commit" width="14"></i> Git Activity</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-obs-tab="game-submissions" onclick="ObserverPortal.switchTab('game-submissions')"><i data-lucide="package-check" width="14"></i> Game Submissions</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-obs-tab="teams" onclick="ObserverPortal.switchTab('teams')"><i data-lucide="users" width="14"></i> Teams</button>
+          <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="ObserverPortal.logout()"><i data-lucide="log-out" width="14"></i> Logout</button>
+        </nav>
+
+        <div id="obs-tab-git-activity" class="hod-tab active"><div id="obsGitActivityContent"></div></div>
+        <div id="obs-tab-game-submissions" class="hod-tab"><div id="obsSubmissionsContent"></div></div>
+        <div id="obs-tab-teams" class="hod-tab"><div id="obsTeamsContent"></div></div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
          SECTION 8: TEAM LEADER AUTHENTICATION (LOGIN & ACTIVATION)
          ==================================================================== -->
     <section id="section-team-auth" class="page-section">
@@ -1350,6 +1405,7 @@
   <script src="modules/monitoring.js?v=20261130-3"></script>
   <script src="modules/evaluation.js?v=20261130-2"></script>
   <script src="modules/hod-portal.js?v=20261210-1"></script>
+  <script src="modules/observer-portal.js?v=20261218-1"></script>
   <script src="modules/team-intelligence.js?v=20261211-1"></script>
   <script src="modules/admin-dashboard.js?v=20261204-1"></script>
   <script src="modules/assistant-chat.js?v=20261204-1"></script>
