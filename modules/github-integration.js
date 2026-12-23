@@ -757,7 +757,10 @@ window.GitHubModule = (() => {
               <h3 class="text-sm">All Teams — Connected Repositories (${teamAdoption.length} Teams)</h3>
               <p class="text-xs text-muted">Inspect every team's connected GitHub repositories, counts, and commit totals.</p>
             </div>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.exportAdminTeamReposCsv()">Export Team Repos CSV</button>
+            <div class="flex-center" style="gap:0.4rem;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="PdfReportModule.exportAdminSubpage('github')">Export PDF Report</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.exportAdminTeamReposCsv()">Export Team Repos CSV</button>
+            </div>
           </div>
           <div class="flex-center mb-2" style="gap:0.45rem; flex-wrap:wrap; justify-content:flex-start;">
             <input id="adminTeamRepoSearch" class="form-control" style="max-width:240px;" placeholder="Search Team ID, Leader, Reg No, Repo..." oninput="GitHubModule.renderAdminTeamRepoRows()" />
@@ -984,6 +987,7 @@ window.GitHubModule = (() => {
     loadAdminGitHub,
     renderAdminLeaderboardRows,
     renderAdminTeamRepoRows,
+    getFilteredAdminTeamRepos,
     exportAdminTeamReposCsv,
     renderAdminStudentRows,
     renderAdminTeamCommitRows,

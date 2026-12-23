@@ -15,6 +15,7 @@
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.395.0/dist/umd/lucide.min.js"></script>
 
@@ -59,6 +60,7 @@
           <span class="theme-switch-knob"></span>
         </button>
         <span class="nav-pill-meta" id="brandAcadYear">2026–27</span>
+        <button type="button" class="btn btn-secondary btn-pill nav-cta-desktop" onclick="PdfReportModule.exportCurrentView()" title="Export current page as formatted PDF report"><i data-lucide="file-text" width="14"></i> Export PDF</button>
         <button class="btn btn-primary btn-pill nav-cta-desktop" onclick="App.navigate('lookup')">Find Games</button>
         <button class="mobile-menu-btn" id="mobileMenuToggle" aria-label="Open Navigation Menu" aria-expanded="false" onclick="App.openMobileDrawer()">
           <i data-lucide="menu" width="20"></i>
@@ -432,6 +434,7 @@
               </div>
 
               <div class="fx-header-right">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="PdfReportModule.exportCurrentView()" title="Export PDF Report for current view"><i data-lucide="file-text" width="15"></i> Export PDF</button>
                 <!-- Global Search -->
                 <div class="fx-global-search" id="adminGlobalSearchWrap">
                   <div class="fx-search-input-wrap">
@@ -670,6 +673,7 @@
               <div class="flex-between mb-2">
                 <div><h2 style="font-size:1.5rem;">Team Management</h2><p class="text-muted text-sm">Admin-only contact info, edit team details, and manage Team Leader Workspace activation.</p></div>
                 <div class="flex-center">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="PdfReportModule.exportAdminSubpage('teams')"><i data-lucide="file-text" width="15"></i> Export PDF Report</button>
                   <button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.openModal()"><i data-lucide="key-round" width="15"></i> Team Leader Activation</button>
                   <span class="badge badge-blue" id="adminTeamCountBadge">0 Teams</span>
                 </div>
@@ -811,6 +815,7 @@
               <div class="flex-between mb-2">
                 <div><h2 style="font-size:1.5rem;">Faculty Mentor Management</h2><p class="text-muted text-sm">Auto-synced from the team roster. Manage accounts, password resets, status, and team reassignments.</p></div>
                 <div class="flex-center">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="PdfReportModule.exportAdminSubpage('mentors')"><i data-lucide="file-text" width="15"></i> Export PDF Report</button>
                   <button class="btn btn-secondary btn-sm" onclick="AdminHodAccounts.openModal()"><i data-lucide="building-2" width="15"></i> Department HOD Accounts</button>
                   <button class="btn btn-secondary btn-sm" onclick="MentorAdminModule.openReassignModal()">Reassign Team to Mentor</button>
                   <button class="btn btn-primary btn-sm" onclick="MentorAdminModule.openCreateModal()"><i data-lucide="user-plus" width="15"></i> Add Mentor</button>
@@ -1064,6 +1069,7 @@
             <p class="text-muted text-sm">Monitor assigned student teams, inspect workspaces, review submissions, and submit rubric evaluations.</p>
           </div>
           <div class="flex-center">
+            <button type="button" class="btn btn-primary btn-sm" onclick="PdfReportModule.exportCurrentView()"><i data-lucide="file-text" width="15"></i> Export PDF Report</button>
             <button class="btn btn-secondary btn-sm" onclick="MentorPortal.exportMyReport()"><i data-lucide="file-spreadsheet" width="15"></i> Export My Teams (.xlsx)</button>
             <button class="btn btn-secondary btn-sm" onclick="MentorPortal.openChangePasswordModal()"><i data-lucide="key" width="15"></i> Change Password</button>
             <button class="btn btn-danger btn-sm" onclick="MentorPortal.logout()"><i data-lucide="log-out" width="15"></i> Logout</button>
@@ -1170,6 +1176,7 @@
             <p class="text-muted text-sm" id="hodSubTitle">Department-wise oversight across teams, class sections, faculty mentors, GitHub repositories, submissions &amp; evaluations.</p>
           </div>
           <div class="flex-center">
+            <button type="button" class="btn btn-primary btn-sm" onclick="PdfReportModule.exportCurrentView()"><i data-lucide="file-text" width="15"></i> Export PDF Report</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="HodPortal.exportDepartmentReport()"><i data-lucide="file-spreadsheet" width="15"></i> Export Dept Report (.xlsx)</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="HodPortal.openChangePasswordModal()"><i data-lucide="key" width="15"></i> Change Password</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="HodPortal.logout()"><i data-lucide="log-out" width="15"></i> Logout</button>
@@ -1363,6 +1370,7 @@
                 <span>Workspace</span> <i data-lucide="chevron-right" width="14"></i> <strong id="wsBreadcrumb">Project Overview</strong>
               </div>
               <div class="flex-center">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="PdfReportModule.exportCurrentView()"><i data-lucide="file-text" width="14"></i> Export PDF</button>
                 <span class="badge badge-purple mono" id="wsTeamBadge">Team</span>
                 <span class="badge badge-blue" id="wsOpProgBadge">Operational: 0%</span>
               </div>
@@ -1400,7 +1408,7 @@
   <script src="modules/leader-auth.js?v=20261130-2"></script>
   <script src="modules/workspace.js?v=20261130-2"></script>
   <script src="modules/task-manager.js?v=20261130-2"></script>
-  <script src="modules/github-integration.js?v=20261217-2"></script>
+  <script src="modules/github-integration.js?v=20261223-1"></script>
   <script src="modules/submissions.js?v=20261130-3"></script>
   <script src="modules/monitoring.js?v=20261130-3"></script>
   <script src="modules/evaluation.js?v=20261130-2"></script>
@@ -1409,6 +1417,7 @@
   <script src="modules/team-intelligence.js?v=20261211-1"></script>
   <script src="modules/admin-dashboard.js?v=20261204-1"></script>
   <script src="modules/assistant-chat.js?v=20261204-1"></script>
+  <script src="modules/pdf-report.js?v=20261223-1"></script>
   <script src="app.js?v=20261215-1"></script>
 </body>
 </html>
