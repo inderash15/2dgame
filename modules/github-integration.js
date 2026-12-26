@@ -757,8 +757,9 @@ window.GitHubModule = (() => {
               <h3 class="text-sm">All Teams — Connected Repositories (${teamAdoption.length} Teams)</h3>
               <p class="text-xs text-muted">Inspect every team's connected GitHub repositories, counts, and commit totals.</p>
             </div>
-            <div class="flex-center" style="gap:0.4rem;">
+            <div class="flex-center" style="gap:0.45rem; flex-wrap:wrap;">
               <button type="button" class="btn btn-primary btn-sm" onclick="PdfReportModule.exportAdminSubpage('github')">Export PDF Report</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.exportNotConnectedAndUnder20Csv()">Export Not Connected &amp; &lt;20 Commits CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.exportAdminTeamReposCsv()">Export Team Repos CSV</button>
             </div>
           </div>
@@ -782,10 +783,12 @@ window.GitHubModule = (() => {
               <option value="full">Fully Linked (All Games)</option>
               <option value="partial">Partially Linked</option>
               <option value="under_20">Has &lt;20 Commit Games</option>
+              <option value="not_connected_or_under_20">Not Connected or &lt;20 Commits</option>
               <option value="all_20_plus">All Connected &ge;20 Commits</option>
             </select>
-            <select id="adminTeamRepoSort" class="form-control" style="max-width:210px;" onchange="GitHubModule.renderAdminTeamRepoRows()">
+            <select id="adminTeamRepoSort" class="form-control" style="max-width:230px;" onchange="GitHubModule.renderAdminTeamRepoRows()">
               <option value="team_asc">Sort: Team ID (T001→)</option>
+              <option value="nc_and_under20_first">Sort: Not Connected &amp; &lt;20 First</option>
               <option value="commits_desc">Sort: Commits (High → Low)</option>
               <option value="commits_asc">Sort: Commits (Low → High)</option>
               <option value="repos_desc">Sort: Connected (High → Low)</option>
@@ -840,6 +843,7 @@ window.GitHubModule = (() => {
       if (status === 'partial' && (c === 0 || c >= a)) return false;
       if (status === 'none' && c > 0) return false;
       if (status === 'under_20' && !t.repos.some(r => (r.commitCount || 0) < 20)) return false;
+      if (status === 'not_connected_or_under_20' && c > 0 && !t.repos.some(r => (r.commitCount || 0) < 20)) return false;
       if (status === 'all_20_plus' && (t.repos.length === 0 || !t.repos.every(r => (r.commitCount || 0) >= 20))) return false;
       if (q) {
         const repoText = t.repos.map(r => `${r.gameId} ${r.fullName}`).join(' ').toLowerCase();
@@ -855,6 +859,14 @@ window.GitHubModule = (() => {
       filtered.sort((a, b) => (a.totalCommits || 0) - (b.totalCommits || 0) || a.teamId.localeCompare(b.teamId));
     } else if (sortBy === 'repos_desc') {
       filtered.sort((a, b) => (b.connectedRepositories || 0) - (a.connectedRepositories || 0) || (b.totalCommits || 0) - (a.totalCommits || 0));
+    } else if (sortBy === 'nc_and_under20_first') {
+      const rank = (t) => {
+        if ((t.connectedRepositories || 0) === 0) return 0;
+        if (t.repos.some(r => (r.commitCount || 0) < 20)) return 1;
+        return 2;
+      };
+      const under20Count = (t) => t.repos.filter(r => (r.commitCount || 0) < 20).length;
+      filtered.sort((a, b) => rank(a) - rank(b) || under20Count(b) - under20Count(a) || a.teamId.localeCompare(b.teamId));
     } else if (sortBy === 'under20_desc') {
       const under20Count = (t) => t.repos.filter(r => (r.commitCount || 0) < 20).length;
       filtered.sort((a, b) => under20Count(b) - under20Count(a) || a.teamId.localeCompare(b.teamId));
@@ -862,7 +874,7 @@ window.GitHubModule = (() => {
       filtered.sort((a, b) => a.teamId.localeCompare(b.teamId));
     }
 
-    const prioritizeUnder20 = status === 'under_20' || sortBy === 'under20_desc';
+    const prioritizeUnder20 = status === 'under_20' || status === 'not_connected_or_under_20' || sortBy === 'under20_desc' || sortBy === 'nc_and_under20_first';
     filtered.forEach(t => {
       t.repos.sort((a, b) => {
         if (prioritizeUnder20) {
@@ -922,6 +934,37 @@ window.GitHubModule = (() => {
         </tr>
       `;
     }).join('');
+  }
+
+  function exportNotConnectedAndUnder20Csv() {
+    const { teamAdoption = [], repositories = [] } = adminOverviewCache || {};
+    const reposByTeam = new Map();
+    for (const r of repositories) {
+      if (!reposByTeam.has(r.teamId)) reposByTeam.set(r.teamId, []);
+      reposByTeam.get(r.teamId).push(r);
+    }
+    const csvRows = [
+      ['Category', 'Team ID', 'Department', 'Leader Name', 'Register No', 'Faculty Mentor', 'Connected Repos', 'Allocated Games', 'Total Commits', 'Games With <20 Commits']
+    ];
+    for (const t of [...teamAdoption].sort((a, b) => a.teamId.localeCompare(b.teamId))) {
+      const tRepos = (reposByTeam.get(t.teamId) || []).sort((a, b) => String(a.gameId || '').localeCompare(String(b.gameId || '')));
+      const c = t.connectedRepositories || 0;
+      if (c === 0) {
+        csvRows.push(['Not Connected', t.teamId, t.department, t.leaderName, t.registerNumber, t.facultyMentor, 0, t.allocatedGames, 0, 'All games unlinked']);
+      } else {
+        const lowRepos = tRepos.filter(r => (r.commitCount || 0) < 20);
+        if (lowRepos.length > 0) {
+          const lowStr = lowRepos.map(r => `${r.gameId} (${r.fullName}: ${r.commitCount || 0} commits)`).join('; ');
+          csvRows.push(['<20 Commits', t.teamId, t.department, t.leaderName, t.registerNumber, t.facultyMentor, c, t.allocatedGames, t.totalCommits || 0, lowStr]);
+        }
+      }
+    }
+    const csv = csvRows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = `GameHub_NotConnected_And_Under20Commits_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    Utils.toast(`Exported ${csvRows.length - 1} teams (Not Connected + <20 Commits).`, 'success');
   }
 
   function exportAdminTeamReposCsv() {
@@ -989,6 +1032,7 @@ window.GitHubModule = (() => {
     renderAdminTeamRepoRows,
     getFilteredAdminTeamRepos,
     exportAdminTeamReposCsv,
+    exportNotConnectedAndUnder20Csv,
     renderAdminStudentRows,
     renderAdminTeamCommitRows,
     goAdminLbPage,
