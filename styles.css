@@ -2944,3 +2944,177 @@ html.dark .nav-more-item.active {
   .faq-search-input { min-width: 0; }
 }
 
+
+/* ============================================================================
+   UNIQUE SIGNATURE POLISH: ORBIT SYSTEM, SPOTLIGHT & SHIMMER ACCENTS
+   ============================================================================ */
+.navbar {
+  position: sticky;
+}
+.navbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.55) 28%, rgba(59, 130, 246, 0.45) 55%, rgba(212, 175, 55, 0.45) 78%, transparent 100%);
+  pointer-events: none;
+}
+
+.kicker-pulse {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  background: #d4af37;
+  box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.65);
+  animation: kprPulseDot 2.1s infinite;
+}
+@keyframes kprPulseDot {
+  0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.65); }
+  70% { box-shadow: 0 0 0 9px rgba(212, 175, 55, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+}
+
+/* Signature 2D Game Orbit Rings */
+.hero-orbit-system {
+  position: absolute;
+  left: 50%;
+  top: 230px;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  z-index: 0;
+}
+.orbit-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 999px;
+  border: 1px dashed rgba(212, 175, 55, 0.22);
+  transform: translate(-50%, -50%);
+}
+html.dark .orbit-ring {
+  border-color: rgba(212, 175, 55, 0.2);
+}
+.orbit-ring-1 {
+  width: 340px;
+  height: 340px;
+  animation: kprOrbitSpin 24s linear infinite;
+}
+.orbit-ring-2 {
+  width: 560px;
+  height: 560px;
+  border-style: solid;
+  border-color: rgba(59, 130, 246, 0.12);
+  animation: kprOrbitSpin 38s linear infinite reverse;
+}
+.orbit-ring-3 {
+  width: 780px;
+  height: 780px;
+  border-color: rgba(212, 175, 55, 0.11);
+  animation: kprOrbitSpin 56s linear infinite;
+}
+.orbit-node {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+}
+.orbit-node-gold {
+  top: -4.5px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #d4af37;
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.9);
+}
+.orbit-node-blue {
+  top: 50%;
+  right: -4.5px;
+  transform: translateY(-50%);
+  background: #3b82f6;
+  box-shadow: 0 0 14px rgba(59, 130, 246, 0.9);
+}
+.orbit-node-emerald {
+  bottom: -4.5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 7px;
+  height: 7px;
+  background: #10b981;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.85);
+}
+.orbit-node-violet {
+  top: 20%;
+  left: 8%;
+  width: 7px;
+  height: 7px;
+  background: #8b5cf6;
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.8);
+}
+@keyframes kprOrbitSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* Cursor-Tracking Ambient Spotlight */
+.hero-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 35%), rgba(212, 175, 55, 0.14), transparent 62%);
+}
+html.dark .hero-spotlight {
+  background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 35%), rgba(212, 175, 55, 0.18), transparent 62%);
+}
+.hero-spotlight.active {
+  opacity: 1;
+}
+
+/* Cursor-Glow Surface Cards */
+.stat-card,
+.coord-pass-card {
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before,
+.coord-pass-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(240px circle at var(--cx, 50%) var(--cy, 50%), rgba(212, 175, 55, 0.16), transparent 68%);
+}
+.stat-card:hover::before,
+.coord-pass-card:hover::before {
+  opacity: 1;
+}
+.stat-card:hover {
+  border-color: rgba(212, 175, 55, 0.55);
+}
+
+/* Elevated Search Box Glow */
+.hero-search-box:focus-within {
+  border-color: rgba(212, 175, 55, 0.65);
+  box-shadow: 0 14px 36px rgba(212, 175, 55, 0.18), 0 0 0 3px rgba(212, 175, 55, 0.14);
+}
+
+@media (max-width: 768px) {
+  .orbit-ring-3 { display: none; }
+  .orbit-ring-2 { width: 380px; height: 380px; }
+  .orbit-ring-1 { width: 240px; height: 240px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-ring,
+  .kicker-pulse {
+    animation: none !important;
+  }
+}
