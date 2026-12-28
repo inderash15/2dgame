@@ -1,20 +1,45 @@
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
-const DEFAULT_DATASET_PATH = path.resolve(__dirname, '../private_storage/game_prompts_dataset.json');
+const PRIVATE_JSON_PATH = path.resolve(__dirname, '../private_storage/game_prompts_dataset.json');
+const BUNDLED_GZIP_PATH = path.resolve(__dirname, '../data/game_prompts_dataset.json.gz');
+const BUNDLED_JSON_PATH = path.resolve(__dirname, '../data/game_prompts_dataset.json');
 
 let cachedDataset = null;
 let cachedDatasetPath = null;
 let cachedMtimeMs = 0;
 
-function getDatasetPath() {
+function getCandidatePaths() {
+  const candidates = [];
   const envPath = String(process.env.PROMPTS_DATASET_PATH || '').trim();
-  return envPath ? path.resolve(envPath) : DEFAULT_DATASET_PATH;
+  if (envPath) {
+    candidates.push(path.resolve(envPath));
+  }
+  candidates.push(PRIVATE_JSON_PATH, BUNDLED_GZIP_PATH, BUNDLED_JSON_PATH);
+  return candidates;
+}
+
+function resolveDatasetPath() {
+  for (const candidate of getCandidatePaths()) {
+    try {
+      if (fs.existsSync(candidate)) {
+        return candidate;
+      }
+    } catch {
+      // Ignore inaccessible candidate and continue fallback search
+    }
+  }
+  return null;
+}
+
+function getDatasetPath() {
+  return resolveDatasetPath() || BUNDLED_GZIP_PATH;
 }
 
 function loadDataset() {
-  const filePath = getDatasetPath();
-  if (!fs.existsSync(filePath)) {
+  const filePath = resolveDatasetPath();
+  if (!filePath) {
     const err = new Error('Game prompts dataset is not available on the server.');
     err.status = 503;
     err.code = 'PROMPTS_DATASET_MISSING';
@@ -26,8 +51,11 @@ function loadDataset() {
     return cachedDataset;
   }
 
-  const raw = fs.readFileSync(filePath, 'utf8');
-  const parsed = JSON.parse(raw);
+  const rawBuffer = fs.readFileSync(filePath);
+  const jsonText = filePath.toLowerCase().endsWith('.gz')
+    ? zlib.gunzipSync(rawBuffer).toString('utf8')
+    : rawBuffer.toString('utf8');
+  const parsed = JSON.parse(jsonText);
   if (!parsed || typeof parsed !== 'object' || !parsed.games || typeof parsed.games !== 'object') {
     const err = new Error('Invalid game prompts dataset format.');
     err.status = 500;
@@ -56,11 +84,30 @@ function normalizeGameId(value) {
 }
 
 function isDatasetAvailable() {
-  try {
-    return fs.existsSync(getDatasetPath());
-  } catch {
-    return false;
+  return Boolean(resolveDatasetPath());
+}
+
+function getDatasetInfo() {
+  const filePath = resolveDatasetPath();
+  if (!filePath) {
+    return {
+      available: false,
+      file: null,
+      format: null,
+      gameCount: 0,
+      totalPrompts: 0
+    };
   }
+  const dataset = loadDataset();
+  const gameCount = Object.keys(dataset.games).length;
+  return {
+    available: true,
+    file: path.basename(filePath),
+    format: filePath.toLowerCase().endsWith('.gz') ? 'json.gz' : 'json',
+    gameCount,
+    totalPrompts: Number(dataset.metadata?.total_prompts) || 0,
+    exactPromptsSha256: dataset.metadata?.exact_prompts_sha256 || null
+  };
 }
 
 function getGamePrompts(gameId) {
@@ -119,7 +166,9 @@ function clearDatasetCache() {
 
 module.exports = {
   getDatasetPath,
+  resolveDatasetPath,
   isDatasetAvailable,
+  getDatasetInfo,
   getGamePrompts,
   getPromptSummary,
   clearDatasetCache

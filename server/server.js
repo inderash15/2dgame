@@ -35,6 +35,7 @@ const { createHodRouter, syncHodsFromTeams } = require('./routes/hod.routes');
 const { createObserverRouter, syncDefaultObserver } = require('./routes/observer.routes');
 const { createAssistantRouter } = require('./routes/assistant.routes');
 const { createPromptsRouter } = require('./routes/prompts.routes');
+const { getDatasetInfo } = require('./services/prompts.service');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -249,7 +250,19 @@ app.get('/api/health', asyncHandler(async (_req, res) => {
   const [teamCount, gameCount, mentorCount] = dbReady
     ? await Promise.all([Team.countDocuments(), Game.countDocuments(), Mentor.countDocuments()])
     : [0, 0, 0];
-  res.json({ ok: true, dbConnected: dbReady, teamCount, gameCount, mentorCount, uptimeSec: Math.round(process.uptime()) });
+  let promptsDataset = { available: false, gameCount: 0, totalPrompts: 0 };
+  try {
+    const info = getDatasetInfo();
+    promptsDataset = {
+      available: info.available,
+      format: info.format,
+      gameCount: info.gameCount,
+      totalPrompts: info.totalPrompts
+    };
+  } catch (e) {
+    promptsDataset = { available: false, error: e.code || 'ERROR' };
+  }
+  res.json({ ok: true, dbConnected: dbReady, teamCount, gameCount, mentorCount, promptsDataset, uptimeSec: Math.round(process.uptime()) });
 }));
 
 app.get('/api/ready', (_req, res) => {
@@ -707,6 +720,12 @@ async function start() {
     await syncDefaultObserver().catch(e => console.warn('Observer sync check skipped:', e.message));
   } else {
     console.log('MONGODB_URI not set — running static server + API scaffold');
+  }
+  try {
+    const info = getDatasetInfo();
+    console.log(`Prompts dataset loaded: ${info.file} (${info.gameCount} games, ${info.totalPrompts} prompts)`);
+  } catch (e) {
+    console.warn('Prompts dataset warning:', e.message);
   }
   httpServer = app.listen(PORT, () => console.log(`GAMEHUB Server listening on http://localhost:${PORT}`));
 }

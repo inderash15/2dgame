@@ -8,6 +8,7 @@ round-trip fidelity) without printing prompt contents.
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import re
@@ -22,6 +23,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 EXCEL_PATH = PROJECT_ROOT / "GameHub_Final_35000_Prompts.xlsx"
 SHEET_NAME = "Prompts"
 OUTPUT_PATH = PROJECT_ROOT / "server" / "private_storage" / "game_prompts_dataset.json"
+GZIP_OUTPUT_PATH = PROJECT_ROOT / "server" / "data" / "game_prompts_dataset.json.gz"
 
 EXPECTED_GAMES = 1750
 EXPECTED_PROMPTS_PER_GAME = 20
@@ -223,6 +225,11 @@ def main() -> int:
     with OUTPUT_PATH.open("w", encoding="utf-8") as fh:
         json.dump(dataset, fh, ensure_ascii=False, indent=2)
 
+    raw_bytes = OUTPUT_PATH.read_bytes()
+    GZIP_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    GZIP_OUTPUT_PATH.write_bytes(gzip.compress(raw_bytes, compresslevel=9))
+    gzip_size_mb = GZIP_OUTPUT_PATH.stat().st_size / (1024 * 1024)
+
     # Round-trip integrity check from written JSON file
     with OUTPUT_PATH.open("r", encoding="utf-8") as fh:
         reloaded = json.load(fh)
@@ -249,6 +256,7 @@ def main() -> int:
     print(f"Source file:            {EXCEL_PATH.name}")
     print(f"Sheet:                  {SHEET_NAME} (header row {header_row_idx})")
     print(f"Output JSON:            {OUTPUT_PATH.relative_to(PROJECT_ROOT)} ({output_size_mb:.2f} MB)")
+    print(f"Output GZIP bundle:     {GZIP_OUTPUT_PATH.relative_to(PROJECT_ROOT)} ({gzip_size_mb:.2f} MB)")
     print(f"Data rows processed:    {total_data_rows} (blank rows skipped: {blank_trailing_rows})")
     print(f"Unique games extracted: {len(games)} (expected: {EXPECTED_GAMES})")
     print(f"Prompt columns found:   {len(prompt_cols)} (steps match 1..20: {actual_steps == expected_steps})")
