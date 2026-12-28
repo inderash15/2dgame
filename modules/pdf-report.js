@@ -594,6 +594,12 @@ window.PdfReportModule = (() => {
   }
 
   async function exportWorkspaceSubpage(tab) {
+    if (tab === 'prompts') {
+      if (window.Utils?.toast) {
+        Utils.toast('Copying is disabled. Please type the prompt manually in Antigravity.', 'warn');
+      }
+      return;
+    }
     const sess = window.TeamAuthModule?.getSession?.() || {};
     const teamId = sess.teamId || 'TEAM';
     const ts = new Date().toISOString().slice(0, 10);
