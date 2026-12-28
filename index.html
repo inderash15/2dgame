@@ -19,7 +19,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.395.0/dist/umd/lucide.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261228-7" />
+  <link rel="stylesheet" href="styles.css?v=20261228-9" />
 </head>
 <body>
 
@@ -53,17 +53,30 @@
         <button class="nav-btn" data-nav="lookup" onclick="App.navigate('lookup')">Team Lookup</button>
         <button class="nav-btn" data-nav="team-auth" id="navTeamAuthBtn" onclick="App.navigate('team-auth')">Workspace</button>
         <button class="nav-btn" data-nav="team-workspace" id="navTeamWorkspaceBtn" style="display:none;" onclick="App.navigate('team-workspace')">My Workspace</button>
-        <button class="nav-btn" data-nav="mentor-login" id="navMentorBtn" onclick="App.navigate('mentor-login')">Mentor Portal</button>
-        <button class="nav-btn" data-nav="mentor-dashboard" id="navMentorDashBtn" style="display:none;" onclick="App.navigate('mentor-dashboard')">Mentor Portal</button>
-        <button class="nav-btn" data-nav="hod-login" id="navHodBtn" onclick="App.navigate('hod-login')">HOD Portal</button>
-        <button class="nav-btn" data-nav="hod-dashboard" id="navHodDashBtn" style="display:none;" onclick="App.navigate('hod-dashboard')">HOD Portal</button>
-        <button class="nav-btn" data-nav="observer-login" id="navObserverBtn" onclick="App.navigate('observer-login')">Observer</button>
-        <button class="nav-btn" data-nav="observer-dashboard" id="navObserverDashBtn" style="display:none;" onclick="App.navigate('observer-dashboard')">Observer</button>
         <span class="nav-center-emblem" onclick="App.navigate('home')" title="GAMEHUB"><i data-lucide="gamepad-2" width="16"></i></span>
         <button class="nav-btn" data-nav="library" onclick="App.navigate('library')">Catalog</button>
-        <button class="nav-btn" data-nav="faq" onclick="App.navigate('faq')">FAQ &amp; Help Center</button>
-        <button class="nav-btn" data-nav="admin-login" id="navLoginBtn" onclick="App.navigate('admin-login')">Admin</button>
-        <button class="nav-btn" data-nav="admin-dashboard" id="navDashboardBtn" style="display:none;" onclick="App.navigate('admin-dashboard')">Admin</button>
+        <button class="nav-btn" data-nav="faq" onclick="App.navigate('faq')" title="FAQ & Help Center">
+          <span class="nav-label-full">FAQ &amp; Help Center</span>
+          <span class="nav-label-short">FAQ</span>
+        </button>
+
+        <div class="nav-more-wrap" id="navMoreWrap">
+          <button type="button" class="nav-btn nav-more-btn" id="navMoreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="navMoreMenu" onclick="NavResponsive.toggle(event)">
+            <span>More</span>
+            <i data-lucide="chevron-down" width="14"></i>
+          </button>
+          <div class="nav-more-menu" id="navMoreMenu" role="menu" aria-hidden="true">
+            <button type="button" class="nav-more-item nav-btn" role="menuitem" data-nav="mentor-login" id="navMentorBtn" onclick="App.navigate('mentor-login')"><i data-lucide="graduation-cap" width="15"></i><span>Mentor Portal</span></button>
+            <button type="button" class="nav-more-item nav-btn" role="menuitem" data-nav="mentor-dashboard" id="navMentorDashBtn" style="display:none;" onclick="App.navigate('mentor-dashboard')"><i data-lucide="graduation-cap" width="15"></i><span>Mentor Dashboard</span></button>
+            <button type="button" class="nav-more-item nav-btn" role="menuitem" data-nav="hod-login" id="navHodBtn" onclick="App.navigate('hod-login')"><i data-lucide="building-2" width="15"></i><span>HOD Portal</span></button>
+            <button type="button" class="nav-more-item nav-btn" role="menuitem" data-nav="hod-dashboard" id="navHodDashBtn" style="display:none;" onclick="App.navigate('hod-dashboard')"><i data-lucide="building-2" width="15"></i><span>HOD Dashboard</span></button>
+            <button type="button" class="nav-more-item nav-btn" role="menuitem" data-nav="observer-login" id="navObserverBtn" onclick="App.navigate('observer-login')"><i data-lucide="eye" width="15"></i><span>Observer Portal</span></button>
+            <button type="button" class="nav-more-item nav-btn" role="menuitem" data-nav="observer-dashboard" id="navObserverDashBtn" style="display:none;" onclick="App.navigate('observer-dashboard')"><i data-lucide="eye" width="15"></i><span>Observer Monitoring</span></button>
+            <div class="nav-more-divider" role="separator"></div>
+            <button type="button" class="nav-more-item nav-btn" role="menuitem" data-nav="admin-login" id="navLoginBtn" onclick="App.navigate('admin-login')"><i data-lucide="shield" width="15"></i><span>Admin Portal</span></button>
+            <button type="button" class="nav-more-item nav-btn" role="menuitem" data-nav="admin-dashboard" id="navDashboardBtn" style="display:none;" onclick="App.navigate('admin-dashboard')"><i data-lucide="layout-dashboard" width="15"></i><span>Admin Dashboard</span></button>
+          </div>
+        </div>
       </nav>
 
       <div class="nav-actions">
@@ -1469,6 +1482,7 @@
   <script src="modules/faq-data-5.js?v=20261228-1"></script>
   <script src="modules/faq-center.js?v=20261228-1"></script>
   <script src="modules/hero-intro.js?v=20261228-1"></script>
-  <script src="app.js?v=20261228-1"></script>
+  <script src="modules/nav-responsive.js?v=20261228-1"></script>
+  <script src="app.js?v=20261228-2"></script>
 </body>
 </html>

@@ -2645,6 +2645,7 @@ const App = {
     if (sec === 'faq' && window.FaqCenterModule) FaqCenterModule.init();
     if (window.AssistantChat) AssistantChat.syncVisibility();
     if (window.CopyProtectionModule) CopyProtectionModule.sync();
+    if (window.NavResponsive) NavResponsive.syncActive(sec);
     lucide.createIcons();
   },
   refreshAllUI() {

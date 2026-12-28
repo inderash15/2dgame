@@ -106,7 +106,15 @@ button, input, select, textarea { font-family: inherit; max-width: 100%; }
   -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-subtle);
 }
-.navbar-inner { display: flex; align-items: center; justify-content: space-between; min-height: 66px; gap: 0.75rem; }
+.navbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 66px;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 100%;
+}
 
 .brand { display: flex; align-items: center; gap: 0.45rem; font-size: 1rem; cursor: pointer; flex-shrink: 0; }
 .brand-wordmark { letter-spacing: -0.02em; white-space: nowrap; }
@@ -123,29 +131,34 @@ html.dark .brand-wordmark strong { color: var(--amber-primary); }
 }
 
 .nav-pill-center {
-  display: flex; align-items: center; gap: 0.2rem;
+  display: flex; align-items: center; gap: 0.12rem;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  padding: 0.26rem 0.55rem;
+  padding: 0.24rem 0.42rem;
   box-shadow: var(--shadow-pill);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.nav-pill-center::-webkit-scrollbar { display: none; }
 
 .nav-center-emblem {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; border-radius: 999px;
+  width: 26px; height: 26px; border-radius: 999px;
   background: var(--gold-soft); color: var(--gold-deep);
-  cursor: pointer; margin: 0 0.2rem; flex-shrink: 0;
+  cursor: pointer; margin: 0 0.15rem; flex-shrink: 0;
 }
 html.dark .nav-center-emblem { background: var(--gold-tint); color: var(--amber-primary); }
 
 .nav-btn {
   position: relative;
-  display: inline-flex; align-items: center; gap: 0.35rem;
-  padding: 0.42rem 0.75rem; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.38rem 0.62rem; border-radius: 999px;
   background: transparent; border: none;
-  color: var(--text-secondary); font-size: 0.82rem; font-weight: 500;
-  cursor: pointer; transition: var(--transition); white-space: nowrap;
+  color: var(--text-secondary); font-size: 0.79rem; font-weight: 500;
+  cursor: pointer; transition: var(--transition); white-space: nowrap; flex-shrink: 0;
 }
 .nav-btn:hover { color: var(--text-primary); background: var(--bg-elevated); }
 .nav-btn.active { color: var(--text-primary); font-weight: 600; }
@@ -154,11 +167,12 @@ html.dark .nav-center-emblem { background: var(--gold-tint); color: var(--amber-
   height: 2px; border-radius: 99px; background: var(--gold-primary);
 }
 
-.nav-actions { display: flex; align-items: center; gap: 0.45rem; flex-shrink: 0; }
+.nav-actions { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; white-space: nowrap; }
 .nav-pill-meta {
-  font-size: 0.76rem; font-weight: 600; color: var(--text-secondary);
-  padding: 0.34rem 0.7rem; border-radius: 999px;
+  font-size: 0.74rem; font-weight: 600; color: var(--text-secondary);
+  padding: 0.32rem 0.62rem; border-radius: 999px;
   border: 1px solid var(--border-subtle); background: var(--bg-surface);
+  white-space: nowrap;
 }
 .btn-icon-ghost {
   width: 38px; height: 38px; padding: 0; border-radius: 999px;
@@ -928,7 +942,8 @@ html.dark #section-admin-dashboard .sidebar-btn.active svg { color: #FFFFFF; }
   top: calc(100% + 8px);
   left: 0;
   right: 0;
-  min-width: 310px;
+  min-width: min(310px, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
   max-height: 360px;
   overflow-y: auto;
   background: var(--fx-surface);
@@ -2793,3 +2808,139 @@ html.dark .hero-gradient-text {
     animation: none !important;
   }
 }
+
+/* ============================================================================
+   RESPONSIVE NAVBAR ("MORE" DROPDOWN) & TRUE OVERFLOW FIXES
+   ============================================================================ */
+.nav-pill-center {
+  overflow: visible !important;
+}
+.nav-label-short {
+  display: none;
+}
+.nav-more-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.nav-more-btn {
+  gap: 0.25rem;
+}
+.nav-more-wrap.open .nav-more-btn {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.nav-more-wrap.open .nav-more-btn svg {
+  transform: rotate(180deg);
+}
+.nav-more-btn svg {
+  transition: transform 0.18s ease;
+}
+.nav-more-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 210px;
+  padding: 0.4rem;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.18);
+  display: none;
+  flex-direction: column;
+  gap: 0.15rem;
+  z-index: 1000;
+}
+html.dark .nav-more-menu {
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+}
+.nav-more-wrap.open .nav-more-menu {
+  display: flex;
+  animation: fadeIn 0.16s ease;
+}
+.nav-more-item {
+  width: 100%;
+  justify-content: flex-start;
+  border-radius: 10px;
+  padding: 0.5rem 0.72rem;
+  font-size: 0.82rem;
+}
+.nav-more-item.active::after {
+  display: none;
+}
+.nav-more-item.active {
+  background: var(--gold-soft);
+  color: var(--gold-deep);
+}
+html.dark .nav-more-item.active {
+  background: var(--gold-tint);
+  color: var(--amber-primary);
+}
+.nav-more-divider {
+  height: 1px;
+  margin: 0.25rem 0.4rem;
+  background: var(--border-subtle);
+}
+
+/* Fix underlying flex/grid overflow causes instead of hiding scrollbars */
+.admin-shell,
+.admin-content,
+.prompt-layout,
+.prompt-sidebar,
+.prompt-viewer,
+.faq-shell,
+.faq-panel,
+.faq-item,
+.surface-card,
+.hero,
+.hero-search-box,
+.grid-2 > *,
+.grid-3 > *,
+.grid-4 > * {
+  min-width: 0;
+}
+.navbar .container {
+  max-width: min(1440px, 100%);
+  padding-inline: clamp(0.65rem, 2vw, 1.4rem);
+}
+.navbar .nav-cta-desktop {
+  padding: 0.4rem 0.82rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.modal-card {
+  width: min(94vw, 860px);
+  max-width: calc(100vw - 1.5rem);
+}
+
+@media (max-width: 1366px) {
+  .nav-label-full { display: none; }
+  .nav-label-short { display: inline; }
+  .nav-btn { padding: 0.36rem 0.56rem; font-size: 0.78rem; }
+}
+@media (max-width: 1200px) {
+  .navbar .nav-pill-meta { display: none; }
+}
+@media (max-width: 1024px) {
+  .nav-pill-center,
+  .nav-cta-desktop {
+    display: none !important;
+  }
+  .mobile-menu-btn,
+  .mobile-page-title {
+    display: inline-flex !important;
+  }
+}
+@media (max-width: 480px) {
+  .container { padding-inline: 0.8rem; }
+  .hero-search-box { flex-wrap: wrap; gap: 0.5rem; border-radius: 16px; }
+  .hero-search-box button { width: 100%; }
+  .faq-search-wrap { flex-wrap: wrap; }
+  .faq-search-input { min-width: 0; }
+}
+
