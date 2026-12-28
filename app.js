@@ -2630,7 +2630,7 @@ const App = {
     document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
     document.getElementById(`section-${sec}`)?.classList.add('active');
     document.querySelectorAll('.nav-btn, .drawer-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === sec));
-    const titleMap = { home: 'Home', lookup: 'Team Lookup', 'team-auth': 'Workspace Login', 'team-workspace': 'Team Workspace', 'mentor-login': 'Mentor Login', 'mentor-dashboard': 'Mentor Portal', 'hod-login': 'HOD Login', 'hod-dashboard': 'HOD Portal', 'observer-login': 'Observer Login', 'observer-dashboard': 'Observer Monitoring', library: 'Game Catalog', 'admin-login': 'Admin Login', 'admin-dashboard': 'Admin Portal' };
+    const titleMap = { home: 'Home', lookup: 'Team Lookup', faq: 'FAQ & Help Center', 'team-auth': 'Workspace Login', 'team-workspace': 'Team Workspace', 'mentor-login': 'Mentor Login', 'mentor-dashboard': 'Mentor Portal', 'hod-login': 'HOD Login', 'hod-dashboard': 'HOD Portal', 'observer-login': 'Observer Login', 'observer-dashboard': 'Observer Monitoring', library: 'Game Catalog', 'admin-login': 'Admin Login', 'admin-dashboard': 'Admin Portal' };
     const mTitle = document.getElementById('mobilePageTitle');
     if (mTitle) mTitle.textContent = titleMap[sec] || 'GAMEHUB';
     this.closeMobileDrawer();
@@ -2642,6 +2642,7 @@ const App = {
     if (sec === 'observer-dashboard' && window.ObserverPortal) ObserverPortal.renderDashboard();
     if (sec === 'team-workspace' && window.WorkspaceModule) WorkspaceModule.loadWorkspace();
     if (sec === 'library') { LibraryModule.refreshFilters(); LibraryModule.render(1); }
+    if (sec === 'faq' && window.FaqCenterModule) FaqCenterModule.init();
     if (window.AssistantChat) AssistantChat.syncVisibility();
     if (window.CopyProtectionModule) CopyProtectionModule.sync();
     lucide.createIcons();

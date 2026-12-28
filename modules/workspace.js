@@ -34,6 +34,7 @@ window.WorkspaceModule = (() => {
     if (tab === 'progress' && window.MonitoringModule) MonitoringModule.loadTeamMonitoring();
     if (tab === 'feedback') renderFeedback();
     if (tab === 'evaluations' && window.EvaluationModule) EvaluationModule.loadTeamEvaluations();
+    if (tab === 'faq' && window.FaqCenterModule) FaqCenterModule.init();
     if (window.lucide) lucide.createIcons();
   }
 

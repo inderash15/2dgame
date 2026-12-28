@@ -19,7 +19,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.395.0/dist/umd/lucide.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261228-4" />
+  <link rel="stylesheet" href="styles.css?v=20261228-5" />
 </head>
 <body>
 
@@ -45,6 +45,7 @@
         <button class="nav-btn" data-nav="observer-dashboard" id="navObserverDashBtn" style="display:none;" onclick="App.navigate('observer-dashboard')">Observer</button>
         <span class="nav-center-emblem" onclick="App.navigate('home')" title="GAMEHUB"><i data-lucide="gamepad-2" width="16"></i></span>
         <button class="nav-btn" data-nav="library" onclick="App.navigate('library')">Catalog</button>
+        <button class="nav-btn" data-nav="faq" onclick="App.navigate('faq')">FAQ &amp; Help Center</button>
         <button class="nav-btn" data-nav="admin-login" id="navLoginBtn" onclick="App.navigate('admin-login')">Admin</button>
         <button class="nav-btn" data-nav="admin-dashboard" id="navDashboardBtn" style="display:none;" onclick="App.navigate('admin-dashboard')">Admin</button>
       </nav>
@@ -90,6 +91,7 @@
       <button class="drawer-btn" data-nav="observer-login" id="drawerObserverBtn" onclick="App.navigate('observer-login')"><i data-lucide="eye" width="18"></i> Observer Portal</button>
       <button class="drawer-btn" data-nav="observer-dashboard" id="drawerObserverDashBtn" style="display:none;" onclick="App.navigate('observer-dashboard')"><i data-lucide="eye" width="18"></i> Observer Monitoring</button>
       <button class="drawer-btn" data-nav="library" onclick="App.navigate('library')"><i data-lucide="library" width="18"></i> Game Catalog (1,750)</button>
+      <button class="drawer-btn" data-nav="faq" onclick="App.navigate('faq')"><i data-lucide="help-circle" width="18"></i> FAQ &amp; Help Center</button>
       <button class="drawer-btn" data-nav="admin-login" id="drawerLoginBtn" onclick="App.navigate('admin-login')"><i data-lucide="shield" width="18"></i> Admin Portal</button>
       <button class="drawer-btn" data-nav="admin-dashboard" id="drawerDashboardBtn" style="display:none;" onclick="App.navigate('admin-dashboard')"><i data-lucide="layout-dashboard" width="18"></i> Admin Dashboard</button>
     </nav>
@@ -274,6 +276,7 @@
             <h1 style="font-size:1.9rem;">Team Leader Portal</h1>
             <p class="text-muted text-sm">Enter your Team ID (e.g., T050) to view your published game allocation, announcements, and progress status.</p>
           </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="App.navigate('faq')"><i data-lucide="help-circle" width="15"></i> FAQ &amp; Help Center</button>
         </div>
 
         <div class="surface-card mb-3 no-print" style="padding:1.15rem;">
@@ -1358,6 +1361,7 @@
             <button class="sidebar-btn" data-ws-tab="progress" onclick="WorkspaceModule.switchTab('progress')"><i data-lucide="radar" width="16"></i><span class="sidebar-label">Live Progress</span></button>
             <button class="sidebar-btn" data-ws-tab="feedback" onclick="WorkspaceModule.switchTab('feedback')"><i data-lucide="message-square" width="16"></i><span class="sidebar-label">Faculty Feedback</span></button>
             <button class="sidebar-btn" data-ws-tab="evaluations" onclick="WorkspaceModule.switchTab('evaluations')"><i data-lucide="award" width="16"></i><span class="sidebar-label">Evaluation Results</span></button>
+            <button class="sidebar-btn" data-ws-tab="faq" onclick="WorkspaceModule.switchTab('faq')"><i data-lucide="help-circle" width="16"></i><span class="sidebar-label">FAQ &amp; Help Center</span></button>
 
             <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px solid var(--border-subtle); width:100%; display:grid; gap:0.4rem;">
               <button class="btn btn-secondary btn-sm" style="width:100%;" onclick="TeamAuthModule.openChangePasswordModal()"><i data-lucide="key" width="14"></i><span class="sidebar-label">Password</span></button>
@@ -1387,8 +1391,18 @@
             <div id="ws-tab-progress" class="ws-tab"><div id="wsProgressContent"></div></div>
             <div id="ws-tab-feedback" class="ws-tab"><div id="wsFeedbackContent"></div></div>
             <div id="ws-tab-evaluations" class="ws-tab"><div id="wsEvaluationsContent"></div></div>
+            <div id="ws-tab-faq" class="ws-tab"><div id="wsFaqContent"></div></div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 10: BEGINNER FAQ & HELP CENTER
+         ==================================================================== -->
+    <section id="section-faq" class="page-section">
+      <div class="container" style="padding-top:1.8rem; padding-bottom:2.5rem;">
+        <div id="faqCenterRoot"></div>
       </div>
     </section>
   </main>
@@ -1422,6 +1436,12 @@
   <script src="modules/admin-dashboard.js?v=20261204-1"></script>
   <script src="modules/assistant-chat.js?v=20261204-1"></script>
   <script src="modules/pdf-report.js?v=20261228-1"></script>
-  <script src="app.js?v=20261215-1"></script>
+  <script src="modules/faq-data-1.js?v=20261228-1"></script>
+  <script src="modules/faq-data-2.js?v=20261228-1"></script>
+  <script src="modules/faq-data-3.js?v=20261228-1"></script>
+  <script src="modules/faq-data-4.js?v=20261228-1"></script>
+  <script src="modules/faq-data-5.js?v=20261228-1"></script>
+  <script src="modules/faq-center.js?v=20261228-1"></script>
+  <script src="app.js?v=20261228-1"></script>
 </body>
 </html>
