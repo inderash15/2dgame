@@ -210,6 +210,15 @@ const TeamWorkspaceSchema = new mongoose.Schema({
     dueDate: { type: Date, required: true },
     description: { type: String, default: '', maxlength: 500 }
   }],
+  promptProgress: {
+    type: [{
+      gameId: { type: String, required: true, uppercase: true, trim: true },
+      completedSteps: { type: [Number], default: [] },
+      currentStep: { type: Number, min: 1, max: 20, default: 1 },
+      updatedAt: { type: Date, default: Date.now }
+    }],
+    default: []
+  },
   files: { type: [WorkspaceFileSchema], default: [] },
   feedbackEntries: { type: [WorkspaceFeedbackSchema], default: [] },
   activityLog: { type: [WorkspaceActivitySchema], default: [] },

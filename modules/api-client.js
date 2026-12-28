@@ -165,6 +165,9 @@ window.ApiClient = (() => {
     patch: (p, body, opts = {}) => request(p, { ...opts, method: 'PATCH', body }),
     put: (p, body, opts = {}) => request(p, { ...opts, method: 'PUT', body }),
     del: (p, opts = {}) => request(p, { ...opts, method: 'DELETE' }),
-    downloadAuthorized
+    downloadAuthorized,
+    getTeamPromptsSummary: () => request('/api/workspace/me/prompts', { method: 'GET', roleHint: 'team_leader' }),
+    getTeamGamePrompts: (gameId) => request(`/api/workspace/me/prompts/${encodeURIComponent(gameId)}`, { method: 'GET', roleHint: 'team_leader' }),
+    updateTeamPromptProgress: (gameId, payload) => request(`/api/workspace/me/prompts/${encodeURIComponent(gameId)}/progress`, { method: 'PATCH', body: payload, roleHint: 'team_leader' })
   };
 })();

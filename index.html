@@ -1347,6 +1347,7 @@
 
             <div class="sidebar-group-label">My Workspace</div>
             <button class="sidebar-btn active" data-ws-tab="overview" onclick="WorkspaceModule.switchTab('overview')"><i data-lucide="layout-dashboard" width="16"></i><span class="sidebar-label">Project Overview</span></button>
+            <button class="sidebar-btn" data-ws-tab="prompts" onclick="WorkspaceModule.switchTab('prompts')"><i data-lucide="sparkles" width="16"></i><span class="sidebar-label">Development Prompts</span></button>
             <button class="sidebar-btn" data-ws-tab="tasks" onclick="WorkspaceModule.switchTab('tasks')"><i data-lucide="check-square" width="16"></i><span class="sidebar-label">Task Board</span></button>
             <button class="sidebar-btn" data-ws-tab="milestones" onclick="WorkspaceModule.switchTab('milestones')"><i data-lucide="flag" width="16"></i><span class="sidebar-label">Milestones</span></button>
             <button class="sidebar-btn" data-ws-tab="github" onclick="WorkspaceModule.switchTab('github')"><i data-lucide="git-branch" width="16"></i><span class="sidebar-label">GitHub Repository</span></button>
@@ -1377,6 +1378,7 @@
             </div>
 
             <div id="ws-tab-overview" class="ws-tab active"><div id="wsOverviewContent"></div></div>
+            <div id="ws-tab-prompts" class="ws-tab"><div id="wsPromptsContent"></div></div>
             <div id="ws-tab-tasks" class="ws-tab"><div id="wsTasksContent"></div></div>
             <div id="ws-tab-milestones" class="ws-tab"><div id="wsMilestonesContent"></div></div>
             <div id="ws-tab-github" class="ws-tab"><div id="wsGitHubContent"></div></div>
@@ -1404,9 +1406,10 @@
 
   <div id="toastContainer" class="toast-container no-print"></div>
 
-  <script src="modules/api-client.js?v=20261210-1"></script>
+  <script src="modules/api-client.js?v=20261228-1"></script>
   <script src="modules/leader-auth.js?v=20261130-2"></script>
-  <script src="modules/workspace.js?v=20261130-2"></script>
+  <script src="modules/workspace.js?v=20261228-2"></script>
+  <script src="modules/prompts.js?v=20261228-2"></script>
   <script src="modules/task-manager.js?v=20261130-2"></script>
   <script src="modules/github-integration.js?v=20261223-1"></script>
   <script src="modules/submissions.js?v=20261130-3"></script>

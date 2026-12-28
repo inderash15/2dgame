@@ -3,6 +3,12 @@
 window.WorkspaceModule = (() => {
   let state = null;
   let currentTab = 'overview';
+  let pendingPromptGameId = '';
+
+  function openPrompts(gameId = '') {
+    pendingPromptGameId = String(gameId || '').toUpperCase().trim();
+    switchTab('prompts');
+  }
 
   function getState() { return state; }
 
@@ -18,6 +24,8 @@ window.WorkspaceModule = (() => {
     const bc = document.getElementById('wsBreadcrumb');
     if (bc) bc.textContent = label;
 
+    if (tab === 'prompts' && window.PromptsModule) PromptsModule.loadPrompts(pendingPromptGameId);
+    pendingPromptGameId = '';
     if (tab === 'tasks' && window.TaskManagerModule) TaskManagerModule.render();
     if (tab === 'milestones' && window.TaskManagerModule) TaskManagerModule.renderMilestones();
     if (tab === 'github' && window.GitHubModule) GitHubModule.loadTeamGitHub();
@@ -157,6 +165,9 @@ window.WorkspaceModule = (() => {
               <p class="text-xs text-muted mt-1">${Utils.escapeHtml(selectedGame.description || '')}</p>
               <div class="text-xs mt-1"><strong>Objective:</strong> ${Utils.escapeHtml(selectedGame.objective || '—')}</div>
               <div class="text-xs mt-1"><strong>12h Scope:</strong> ${Utils.escapeHtml(selectedGame.scope12Hour || '—')}</div>
+              <div class="mt-2">
+                <button type="button" class="btn btn-primary btn-sm" onclick="WorkspaceModule.openPrompts('${Utils.escapeHtml(selectedGame.gameId)}')">View Development Prompts</button>
+              </div>
             </div>` : `<div class="alert-box alert-warn">No published game allocation available yet.</div>`}
         </div>
 
@@ -183,6 +194,28 @@ window.WorkspaceModule = (() => {
           </form>
         </div>
       </div>
+
+      ${(allocatedGames || []).length ? `
+        <div class="surface-card mb-2" style="padding:1.2rem;">
+          <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
+            <h3 class="text-sm" style="margin:0;">Allocated Games (${allocatedGames.length}) — Development Prompts</h3>
+            <span class="badge badge-blue mono">20 prompts / game</span>
+          </div>
+          <div class="prompt-alloc-grid">
+            ${allocatedGames.map(g => `
+              <div class="prompt-alloc-card">
+                <div class="flex-between mb-1">
+                  <span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span>
+                  <span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span>
+                </div>
+                <div class="text-sm"><strong>${Utils.escapeHtml(g.title)}</strong></div>
+                <div class="text-xs text-muted mb-1">${Utils.escapeHtml(g.genre)}</div>
+                <button type="button" class="btn btn-secondary btn-sm" style="width:100%;" onclick="WorkspaceModule.openPrompts('${Utils.escapeHtml(g.gameId)}')">View Development Prompts</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
 
       <div class="grid-2">
         <div class="surface-card" style="padding:1.2rem;">
@@ -447,6 +480,7 @@ window.WorkspaceModule = (() => {
     getCurrentTab: () => currentTab,
     toggleSidebar,
     switchTab,
+    openPrompts,
     loadWorkspace,
     renderOverview,
     saveMetadata,

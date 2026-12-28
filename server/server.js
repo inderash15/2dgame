@@ -34,6 +34,7 @@ const { createEvaluationRouter } = require('./routes/evaluation.routes');
 const { createHodRouter, syncHodsFromTeams } = require('./routes/hod.routes');
 const { createObserverRouter, syncDefaultObserver } = require('./routes/observer.routes');
 const { createAssistantRouter } = require('./routes/assistant.routes');
+const { createPromptsRouter } = require('./routes/prompts.routes');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -155,11 +156,20 @@ app.use('/api/', (req, res, next) => {
 });
 app.use('/api/', csrfProtection(allowedOrigins));
 
-// Protect sensitive backend/test/backup paths from static serving
+// Protect sensitive backend/test/backup paths and private Excel/credential files from static serving
+const PRIVATE_STATIC_FILES = new Set([
+  '/gamehub_final_35000_prompts.xlsx',
+  '/soisds_2d_game_team_wise_1750_games.xlsx',
+  '/faculty_mentor_login_credentials.pdf',
+  '/csda_final_teams_and_credentials.md',
+  '/csda_class_wise_all_students.pdf',
+  '/soisds_2d_game_final_db.pdf'
+]);
 app.use((req, res, next) => {
   const p = req.path.toLowerCase();
   if (p.startsWith('/server') || p.startsWith('/tests') || p.startsWith('/backups') ||
-      p.includes('.env') || p.startsWith('/.git')) {
+      p.includes('.env') || p.startsWith('/.git') || PRIVATE_STATIC_FILES.has(p) ||
+      p.startsWith('/new team list/')) {
     return res.status(403).json({ error: 'Forbidden' });
   }
   next();
@@ -663,6 +673,7 @@ app.use(createEvaluationRouter());
 app.use(createHodRouter({ rlAuth, rlPassReset, rlAdminSensitive, rlDashboard }));
 app.use(createObserverRouter({ rlAuth, rlDashboard }));
 app.use(createAssistantRouter());
+app.use(createPromptsRouter());
 
 // Centralized Error Handler (never leaks stack traces in production)
 app.use((err, req, res, _next) => {
