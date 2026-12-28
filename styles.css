@@ -2392,3 +2392,405 @@ body.portal-copy-restricted #section-team-workspace.page-section.active textarea
     padding: 0.9rem;
   }
 }
+
+/* ============================================================================
+   KPR COLLEGE BRANDING, CINEMATIC LAUNCH SPLASH & MASS HERO ANIMATIONS
+   ============================================================================ */
+.brand-logo-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 2px 7px;
+  box-shadow: 0 2px 10px rgba(30, 64, 175, 0.14);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+.brand:hover .brand-logo-pill {
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: 0 6px 18px rgba(30, 64, 175, 0.24);
+}
+.brand-kpr-logo {
+  height: 24px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+.brand-logo-pill-sm .brand-kpr-logo {
+  height: 20px;
+}
+.brand-drawer-lockup {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+/* Splash Screen Overlay */
+body.splash-active {
+  overflow: hidden;
+}
+.kpr-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 25%, #0b2256 0%, #06112b 48%, #020617 100%);
+  color: #f8fafc;
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kpr-splash.splash-exit {
+  opacity: 0;
+  transform: scale(1.05);
+  pointer-events: none;
+}
+.kpr-splash-aurora {
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(circle at 25% 35%, rgba(29, 78, 216, 0.48), transparent 42%),
+    radial-gradient(circle at 75% 65%, rgba(22, 163, 74, 0.36), transparent 42%),
+    radial-gradient(circle at 60% 25%, rgba(99, 102, 241, 0.28), transparent 40%);
+  filter: blur(55px);
+  animation: kprAuroraSpin 7s ease-in-out infinite alternate;
+}
+.kpr-splash-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.85), transparent 72%);
+  -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.85), transparent 72%);
+}
+.kpr-splash-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 2rem;
+  max-width: 560px;
+}
+.kpr-splash-logo-wrap {
+  position: relative;
+  background: #ffffff;
+  padding: 16px 26px;
+  border-radius: 18px;
+  box-shadow: 0 24px 65px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.35), 0 0 42px rgba(22, 163, 74, 0.28);
+  overflow: hidden;
+  animation: kprSplashPop 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.kpr-splash-logo {
+  height: clamp(54px, 11vw, 90px);
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+.kpr-splash-sheen,
+.hero-logo-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.65) 48%, transparent 72%);
+  transform: translateX(-140%);
+  animation: kprSheenSweep 2.4s ease-in-out 0.35s infinite;
+  pointer-events: none;
+}
+.kpr-splash-kicker {
+  margin-top: 1.35rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  font-weight: 700;
+  color: #86efac;
+  opacity: 0;
+  animation: kprFadeUp 0.6s ease 0.28s forwards;
+}
+.kpr-splash-brand {
+  margin-top: 0.45rem;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: clamp(1.8rem, 4.5vw, 2.75rem);
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  opacity: 0;
+  animation: kprFadeUp 0.65s ease 0.42s forwards;
+}
+.kpr-splash-brand span {
+  font-weight: 400;
+  color: #cbd5e1;
+}
+.kpr-splash-bar {
+  margin-top: 1.15rem;
+  width: min(260px, 70vw);
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.kpr-splash-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3b82f6, #10b981, #8b5cf6);
+  animation: kprBarFill 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.kpr-splash-hint {
+  margin-top: 0.7rem;
+  font-size: 0.74rem;
+  color: rgba(203, 213, 225, 0.65);
+  letter-spacing: 0.04em;
+  opacity: 0;
+  animation: kprFadeUp 0.6s ease 0.6s forwards;
+}
+
+/* Hero Stage Mass Animations */
+.hero-stage {
+  position: relative;
+  overflow: hidden;
+}
+.hero-aurora-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.hero-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(75px);
+  opacity: 0.38;
+  will-change: transform;
+}
+.hero-orb-blue {
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.62), transparent 70%);
+  top: -120px;
+  left: -80px;
+  animation: kprOrbDriftA 11s ease-in-out infinite alternate;
+}
+.hero-orb-green {
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle, rgba(22, 163, 74, 0.48), transparent 70%);
+  top: 40px;
+  right: -90px;
+  animation: kprOrbDriftB 13s ease-in-out infinite alternate;
+}
+.hero-orb-violet {
+  width: 340px;
+  height: 340px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.38), transparent 70%);
+  bottom: -140px;
+  left: 38%;
+  animation: kprOrbDriftA 15s ease-in-out infinite alternate-reverse;
+}
+.hero-grid-floor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: radial-gradient(ellipse at 50% 25%, rgba(0, 0, 0, 0.65), transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 25%, rgba(0, 0, 0, 0.65), transparent 72%);
+  animation: kprGridDrift 18s linear infinite;
+}
+.hero-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.hero-particles span {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.5);
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.65);
+  animation: kprFloatUp 9s linear infinite;
+}
+.hero-particles span:nth-child(1) { left: 8%; bottom: -10px; animation-duration: 9s; animation-delay: 0s; background: rgba(22, 163, 74, 0.55); }
+.hero-particles span:nth-child(2) { left: 19%; bottom: -10px; animation-duration: 12s; animation-delay: 1.4s; width: 5px; height: 5px; }
+.hero-particles span:nth-child(3) { left: 32%; bottom: -10px; animation-duration: 10s; animation-delay: 3s; background: rgba(139, 92, 246, 0.55); }
+.hero-particles span:nth-child(4) { left: 48%; bottom: -10px; animation-duration: 13s; animation-delay: 0.7s; width: 7px; height: 7px; }
+.hero-particles span:nth-child(5) { left: 63%; bottom: -10px; animation-duration: 11s; animation-delay: 2.2s; background: rgba(22, 163, 74, 0.5); }
+.hero-particles span:nth-child(6) { left: 76%; bottom: -10px; animation-duration: 9.5s; animation-delay: 3.5s; width: 5px; height: 5px; }
+.hero-particles span:nth-child(7) { left: 87%; bottom: -10px; animation-duration: 12.5s; animation-delay: 1.1s; background: rgba(139, 92, 246, 0.5); }
+.hero-particles span:nth-child(8) { left: 94%; bottom: -10px; animation-duration: 10.5s; animation-delay: 2.8s; }
+
+.hero {
+  position: relative;
+  z-index: 1;
+}
+.hero-logo-showcase {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  padding: 10px 20px;
+  border-radius: 16px;
+  margin-bottom: 1.15rem;
+  border: 1px solid rgba(30, 64, 175, 0.14);
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.65);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+.hero-logo-showcase:hover {
+  transform: translateY(-3px) scale(1.025);
+  box-shadow: 0 18px 42px rgba(29, 78, 216, 0.22), 0 0 28px rgba(22, 163, 74, 0.18);
+}
+.hero-kpr-logo {
+  height: clamp(38px, 6vw, 56px);
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+.hero-gradient-text {
+  background: linear-gradient(95deg, #1d4ed8 0%, #16a34a 45%, #7c3aed 90%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: kprGradientFlow 5.5s ease infinite;
+}
+html.dark .hero-gradient-text {
+  background: linear-gradient(95deg, #60a5fa 0%, #4ade80 48%, #c084fc 95%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-anim {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+  animation: kprHeroReveal 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.hero-anim-1 { animation-delay: 0.08s; }
+.hero-anim-2 { animation-delay: 0.18s; }
+.hero-anim-3 { animation-delay: 0.28s; }
+.hero-anim-4 { animation-delay: 0.38s; }
+.hero-anim-5 { animation-delay: 0.48s; }
+.hero-anim-6 { animation-delay: 0.58s; }
+
+.hero-btn-shine {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.22s ease, box-shadow 0.25s ease;
+}
+.hero-btn-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.4) 50%, transparent 75%);
+  transform: translateX(-140%);
+  transition: transform 0.55s ease;
+}
+.hero-btn-shine:hover::after {
+  transform: translateX(140%);
+}
+.hero-btn-shine:hover,
+.hero-btn-glow:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(37, 99, 235, 0.28);
+}
+
+.stat-card {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.14);
+}
+.coord-pass-card {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+.coord-pass-card:hover {
+  transform: translateY(-4px);
+}
+
+@keyframes kprSplashPop {
+  0% { opacity: 0; transform: scale(0.84) translateY(20px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes kprFadeUp {
+  0% { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes kprBarFill {
+  0% { width: 0%; }
+  100% { width: 100%; }
+}
+@keyframes kprSheenSweep {
+  0%, 15% { transform: translateX(-140%); }
+  65%, 100% { transform: translateX(160%); }
+}
+@keyframes kprAuroraSpin {
+  0% { transform: rotate(0deg) scale(1); }
+  100% { transform: rotate(12deg) scale(1.1); }
+}
+@keyframes kprOrbDriftA {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(45px, 30px) scale(1.12); }
+}
+@keyframes kprOrbDriftB {
+  0% { transform: translate(0, 0) scale(1.06); }
+  100% { transform: translate(-40px, 38px) scale(0.95); }
+}
+@keyframes kprGridDrift {
+  0% { background-position: 0 0; }
+  100% { background-position: 54px 54px; }
+}
+@keyframes kprFloatUp {
+  0% { transform: translateY(0) scale(0.8); opacity: 0; }
+  15% { opacity: 0.75; }
+  85% { opacity: 0.45; }
+  100% { transform: translateY(-540px) scale(1.25); opacity: 0; }
+}
+@keyframes kprHeroReveal {
+  0% { opacity: 0; transform: translateY(22px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes kprGradientFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@media (max-width: 768px) {
+  .brand-kpr-logo { height: 20px; }
+  .hero-logo-showcase { padding: 8px 14px; border-radius: 12px; }
+  .hero-orb { filter: blur(55px); opacity: 0.28; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpr-splash,
+  .hero-aurora-layer,
+  .hero-grid-floor,
+  .hero-particles,
+  .kpr-splash-sheen,
+  .hero-logo-sheen {
+    animation: none !important;
+  }
+  .hero-anim {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+  .hero-gradient-text {
+    animation: none !important;
+  }
+}
