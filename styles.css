@@ -2084,3 +2084,24 @@ html.dark .ti-modal-card {
     color: #111827 !important;
   }
 }
+
+/* ============================================================================
+   SELECTIVE COPY-PASTE RESTRICTIONS (STUDENT & TEAM LEADER PORTALS ONLY)
+   ============================================================================ */
+body.portal-copy-restricted #section-lookup.page-section.active,
+body.portal-copy-restricted #section-team-workspace.page-section.active {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+/* Keep normal typing inside inputs/textareas while suppressing mobile callout where supported */
+body.portal-copy-restricted #section-lookup.page-section.active input,
+body.portal-copy-restricted #section-lookup.page-section.active textarea,
+body.portal-copy-restricted #section-team-workspace.page-section.active input,
+body.portal-copy-restricted #section-team-workspace.page-section.active textarea {
+  -webkit-touch-callout: none;
+  -webkit-user-select: text;
+  user-select: text;
+}

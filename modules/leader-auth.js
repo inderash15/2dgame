@@ -137,6 +137,7 @@ window.TeamAuthModule = (() => {
   async function logout() {
     try { await ApiClient.post('/api/auth/logout', {}, { roleHint: 'team_leader' }); } catch { /* ignore */ }
     sessionStorage.removeItem(ApiClient.TEAM_SESSION_KEY);
+    if (window.CopyProtectionModule) CopyProtectionModule.disable();
     if (window.MonitoringModule) MonitoringModule.disconnectStream();
     syncNav();
     App.navigate('home');

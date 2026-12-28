@@ -8,93 +8,8 @@ window.PromptsModule = (() => {
   let loading = false;
   let savingProgress = false;
   let keyboardBound = false;
-  let protectionBound = false;
-  let lastNoticeAt = 0;
 
-  const PROTECTED_TOAST_MSG = 'Copying is disabled. Please type the prompt manually in Antigravity.';
   const PROTECTED_BANNER_MSG = 'Protected Development Prompts – Manual typing is mandatory. Copying, downloading and dragging prompt content are restricted.';
-
-  function notifyRestricted() {
-    const now = Date.now();
-    if (now - lastNoticeAt < 1200) return;
-    lastNoticeAt = now;
-    if (window.Utils?.toast) {
-      Utils.toast(PROTECTED_TOAST_MSG, 'warn');
-    }
-  }
-
-  function isPromptsTabActive() {
-    const tab = document.getElementById('ws-tab-prompts');
-    return Boolean(tab && tab.classList.contains('active'));
-  }
-
-  function isEditableTarget(el) {
-    if (!el) return false;
-    const tag = (el.tagName || '').toLowerCase();
-    return tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(el.isContentEditable);
-  }
-
-  function bindProtection() {
-    if (protectionBound) return;
-    protectionBound = true;
-
-    const host = container();
-    if (host) {
-      const blockEvent = (e) => {
-        if (isEditableTarget(e.target)) return;
-        e.preventDefault();
-        e.stopPropagation();
-        notifyRestricted();
-      };
-      host.addEventListener('copy', blockEvent);
-      host.addEventListener('cut', blockEvent);
-      host.addEventListener('contextmenu', blockEvent);
-      host.addEventListener('dragstart', blockEvent);
-      host.addEventListener('drop', blockEvent);
-      host.addEventListener('selectstart', (e) => {
-        if (isEditableTarget(e.target)) return;
-        e.preventDefault();
-      });
-    }
-
-    // Block clipboard & print shortcuts only while Development Prompts tab is active
-    document.addEventListener('keydown', (e) => {
-      if (!isPromptsTabActive()) return;
-      if (isEditableTarget(document.activeElement)) return;
-      const key = String(e.key || '').toLowerCase();
-      const hasMod = e.ctrlKey || e.metaKey;
-      if (hasMod && (key === 'c' || key === 'x' || key === 'a' || key === 'p' || key === 's')) {
-        e.preventDefault();
-        e.stopPropagation();
-        notifyRestricted();
-      }
-    }, true);
-
-    // Clear accidental text selection if user navigates back or triggers selection inside prompt box
-    document.addEventListener('copy', (e) => {
-      if (!isPromptsTabActive()) return;
-      if (isEditableTarget(e.target)) return;
-      const sel = window.getSelection?.();
-      const anchor = sel?.anchorNode;
-      const hostEl = container();
-      if (hostEl && anchor && hostEl.contains(anchor)) {
-        e.preventDefault();
-        e.stopPropagation();
-        notifyRestricted();
-      }
-    }, true);
-
-    document.addEventListener('cut', (e) => {
-      if (!isPromptsTabActive()) return;
-      if (isEditableTarget(e.target)) return;
-      const hostEl = container();
-      if (hostEl && hostEl.contains(e.target)) {
-        e.preventDefault();
-        e.stopPropagation();
-        notifyRestricted();
-      }
-    }, true);
-  }
 
   function container() {
     return document.getElementById('wsPromptsContent');
@@ -132,7 +47,7 @@ window.PromptsModule = (() => {
     const el = container();
     if (!el) return;
     bindKeyboard();
-    bindProtection();
+    if (window.CopyProtectionModule) CopyProtectionModule.sync();
 
     loading = true;
     el.innerHTML = `<div class="surface-card" style="padding:1.5rem;"><div class="text-sm text-muted">Loading allocated game prompts…</div></div>`;
