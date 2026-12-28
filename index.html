@@ -19,17 +19,17 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.395.0/dist/umd/lucide.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261228-6" />
+  <link rel="stylesheet" href="styles.css?v=20261228-7" />
 </head>
 <body>
 
-  <!-- CINEMATIC KPR LAUNCH SPLASH (once per session, click to skip) -->
+  <!-- CINEMATIC LAUNCH SPLASH (once per session, click to skip) -->
   <div id="kprSplashOverlay" class="kpr-splash no-print" role="presentation" title="Click to skip intro">
     <div class="kpr-splash-aurora" aria-hidden="true"></div>
     <div class="kpr-splash-grid" aria-hidden="true"></div>
     <div class="kpr-splash-inner">
-      <div class="kpr-splash-logo-wrap">
-        <img src="kpr-logo.png" alt="KPR College of Arts Science and Research" class="kpr-splash-logo" />
+      <div class="kpr-splash-emblem" aria-hidden="true">
+        <i data-lucide="gamepad-2" width="42" height="42"></i>
         <div class="kpr-splash-sheen" aria-hidden="true"></div>
       </div>
       <div class="kpr-splash-kicker">2D GAME DEVELOPMENT WORLD RECORD EVENT</div>
@@ -43,9 +43,6 @@
   <header class="navbar no-print">
     <div class="container navbar-inner">
       <div class="brand" onclick="App.navigate('home')">
-        <span class="brand-logo-pill">
-          <img src="kpr-logo.png" alt="KPR College of Arts Science and Research" class="brand-kpr-logo" />
-        </span>
         <span class="brand-wordmark"><span class="brand-light">SoISDS</span> <strong id="brandPlatformName">GameHub</strong></span>
       </div>
 
@@ -93,12 +90,7 @@
   <div class="mobile-drawer-backdrop no-print" id="mobileDrawerBackdrop" onclick="App.closeMobileDrawer()"></div>
   <aside class="mobile-drawer no-print" id="mobileDrawer" aria-label="Mobile Navigation" aria-hidden="true">
     <div class="mobile-drawer-header">
-      <div class="brand-drawer-lockup">
-        <span class="brand-logo-pill brand-logo-pill-sm">
-          <img src="kpr-logo.png" alt="KPR College" class="brand-kpr-logo" />
-        </span>
-        <span class="brand-wordmark"><span class="brand-light">SoISDS</span> <strong>GameHub</strong></span>
-      </div>
+      <span class="brand-wordmark"><span class="brand-light">SoISDS</span> <strong>GameHub</strong></span>
       <button class="btn btn-icon-ghost" id="mobileDrawerClose" aria-label="Close Navigation Menu" onclick="App.closeMobileDrawer()">
         <i data-lucide="x" width="18"></i>
       </button>
@@ -143,20 +135,16 @@
         </div>
         <div class="container">
           <div class="hero">
-            <div class="hero-logo-showcase hero-anim hero-anim-1" onclick="window.HeroIntro && HeroIntro.replay()" title="KPR College of Arts Science and Research">
-              <img src="kpr-logo.png" alt="KPR College of Arts Science and Research — Learn Beyond" class="hero-kpr-logo" />
-              <div class="hero-logo-sheen" aria-hidden="true"></div>
-            </div>
-            <p class="hero-kicker hero-anim hero-anim-2" id="heroInstitutionLabel">School of Intelligent Systems &amp; Data Science — 2D Game Event</p>
-            <h1 class="hero-anim hero-anim-3"><span class="hero-light">Discover Your Team's</span><br><span class="hero-bold hero-gradient-text">2D Game Orbit</span></h1>
-            <p class="subtitle hero-anim hero-anim-4">1,750 Unique Concepts · Dynamic Team Roster · Seeded Intelligent Allocation</p>
+            <p class="hero-kicker hero-anim hero-anim-1" id="heroInstitutionLabel">School of Intelligent Systems &amp; Data Science — 2D Game Event</p>
+            <h1 class="hero-anim hero-anim-2"><span class="hero-light">Discover Your Team's</span><br><span class="hero-bold hero-gradient-text">2D Game Orbit</span></h1>
+            <p class="subtitle hero-anim hero-anim-3">1,750 Unique Concepts · Dynamic Team Roster · Seeded Intelligent Allocation</p>
 
-            <div class="hero-cta-row hero-anim hero-anim-5">
+            <div class="hero-cta-row hero-anim hero-anim-4">
               <button type="button" class="btn btn-secondary btn-pill hero-btn-glow" onclick="App.navigate('library')">Explore Catalog</button>
               <button type="button" class="btn btn-primary btn-pill hero-btn-shine" onclick="App.navigate('lookup')">Team Portal <i data-lucide="arrow-right" width="15"></i></button>
             </div>
 
-            <form class="hero-search-box hero-anim hero-anim-6" onsubmit="UserPortal.handleHeroLookup(event)">
+            <form class="hero-search-box hero-anim hero-anim-5" onsubmit="UserPortal.handleHeroLookup(event)">
               <i data-lucide="search" width="17" class="hero-search-icon"></i>
               <input type="text" id="heroTeamInput" placeholder="Enter Team ID (e.g., T001, T050)..." aria-label="Team ID" required />
               <button type="submit" class="btn btn-primary btn-pill">Find My Games</button>

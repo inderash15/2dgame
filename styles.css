@@ -2479,26 +2479,25 @@ body.splash-active {
   padding: 2rem;
   max-width: 560px;
 }
-.kpr-splash-logo-wrap {
+.kpr-splash-emblem {
   position: relative;
-  background: #ffffff;
-  padding: 16px 26px;
-  border-radius: 18px;
-  box-shadow: 0 24px 65px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.35), 0 0 42px rgba(22, 163, 74, 0.28);
+  width: 92px;
+  height: 92px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 26px;
+  color: #f5d07a;
+  background: linear-gradient(145deg, rgba(212, 175, 55, 0.2), rgba(15, 23, 42, 0.85));
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  box-shadow: 0 24px 65px rgba(2, 6, 23, 0.72), 0 0 42px rgba(212, 175, 55, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   overflow: hidden;
   animation: kprSplashPop 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-.kpr-splash-logo {
-  height: clamp(54px, 11vw, 90px);
-  width: auto;
-  display: block;
-  object-fit: contain;
-}
-.kpr-splash-sheen,
-.hero-logo-sheen {
+.kpr-splash-sheen {
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.65) 48%, transparent 72%);
+  background: linear-gradient(115deg, transparent 22%, rgba(245, 208, 122, 0.45) 48%, transparent 72%);
   transform: translateX(-140%);
   animation: kprSheenSweep 2.4s ease-in-out 0.35s infinite;
   pointer-events: none;
@@ -2508,7 +2507,7 @@ body.splash-active {
   font-size: 0.72rem;
   letter-spacing: 0.22em;
   font-weight: 700;
-  color: #86efac;
+  color: #f5d07a;
   opacity: 0;
   animation: kprFadeUp 0.6s ease 0.28s forwards;
 }
@@ -2537,7 +2536,7 @@ body.splash-active {
   height: 100%;
   width: 0%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #3b82f6, #10b981, #8b5cf6);
+  background: linear-gradient(90deg, #d4af37, #f5d07a, #3b82f6);
   animation: kprBarFill 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .kpr-splash-hint {
@@ -2564,30 +2563,30 @@ body.splash-active {
 .hero-orb {
   position: absolute;
   border-radius: 999px;
-  filter: blur(75px);
-  opacity: 0.38;
+  filter: blur(85px);
+  opacity: 0.42;
   will-change: transform;
 }
 .hero-orb-blue {
-  width: 420px;
-  height: 420px;
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.62), transparent 70%);
-  top: -120px;
+  width: 440px;
+  height: 440px;
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.42), transparent 70%);
+  top: -130px;
   left: -80px;
   animation: kprOrbDriftA 11s ease-in-out infinite alternate;
 }
 .hero-orb-green {
-  width: 380px;
-  height: 380px;
-  background: radial-gradient(circle, rgba(22, 163, 74, 0.48), transparent 70%);
-  top: 40px;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.34), transparent 70%);
+  top: 20px;
   right: -90px;
   animation: kprOrbDriftB 13s ease-in-out infinite alternate;
 }
 .hero-orb-violet {
-  width: 340px;
-  height: 340px;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.38), transparent 70%);
+  width: 360px;
+  height: 360px;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.24), transparent 70%);
   bottom: -140px;
   left: 38%;
   animation: kprOrbDriftA 15s ease-in-out infinite alternate-reverse;
@@ -2598,11 +2597,11 @@ body.splash-active {
   pointer-events: none;
   z-index: 0;
   background-image:
-    linear-gradient(rgba(59, 130, 246, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+    linear-gradient(rgba(212, 175, 55, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212, 175, 55, 0.08) 1px, transparent 1px);
   background-size: 54px 54px;
-  mask-image: radial-gradient(ellipse at 50% 25%, rgba(0, 0, 0, 0.65), transparent 72%);
-  -webkit-mask-image: radial-gradient(ellipse at 50% 25%, rgba(0, 0, 0, 0.65), transparent 72%);
+  mask-image: radial-gradient(ellipse at 50% 25%, rgba(0, 0, 0, 0.7), transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 25%, rgba(0, 0, 0, 0.7), transparent 72%);
   animation: kprGridDrift 18s linear infinite;
 }
 .hero-particles {
@@ -2659,7 +2658,7 @@ body.splash-active {
   object-fit: contain;
 }
 .hero-gradient-text {
-  background: linear-gradient(95deg, #1d4ed8 0%, #16a34a 45%, #7c3aed 90%);
+  background: linear-gradient(95deg, #b8860b 0%, #d4af37 45%, #2563eb 92%);
   background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -2667,7 +2666,7 @@ body.splash-active {
   animation: kprGradientFlow 5.5s ease infinite;
 }
 html.dark .hero-gradient-text {
-  background: linear-gradient(95deg, #60a5fa 0%, #4ade80 48%, #c084fc 95%);
+  background: linear-gradient(95deg, #fde68a 0%, #d4af37 42%, #60a5fa 95%);
   background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
