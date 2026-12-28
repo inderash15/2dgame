@@ -19,7 +19,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.395.0/dist/umd/lucide.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261228-11" />
+  <link rel="stylesheet" href="styles.css?v=20261228-12" />
 </head>
 <body class="has-icon-rail">
 
@@ -1479,6 +1479,53 @@
       </div>
     </section>
   </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer no-print" aria-label="Site Footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand-col">
+          <div class="footer-brand" onclick="App.navigate('home')">
+            <span class="rail-brand-mark"><i data-lucide="gamepad-2" width="16"></i></span>
+            <span class="brand-wordmark"><span class="brand-light">SoISDS</span> <strong>GameHub</strong></span>
+          </div>
+          <p class="footer-desc">
+            School of Intelligent Systems &amp; Data Science — 2D Game Development World Record Event. 1,750 unique games with sequential guided prompts.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <div class="footer-col-title">Navigation</div>
+          <button type="button" class="footer-link" onclick="App.navigate('home')">Home</button>
+          <button type="button" class="footer-link" onclick="App.navigate('lookup')">Team Lookup</button>
+          <button type="button" class="footer-link" onclick="App.navigate('library')">Game Catalog (1,750)</button>
+          <button type="button" class="footer-link" onclick="App.navigate('faq')">FAQ &amp; Help Center</button>
+        </div>
+
+        <div class="footer-col">
+          <div class="footer-col-title">Portals</div>
+          <button type="button" class="footer-link" onclick="App.navigate('team-auth')">Team Workspace Login</button>
+          <button type="button" class="footer-link" onclick="App.navigate('mentor-login')">Mentor Portal</button>
+          <button type="button" class="footer-link" onclick="App.navigate('hod-login')">HOD Portal</button>
+          <button type="button" class="footer-link" onclick="App.navigate('observer-login')">Observer Portal</button>
+          <button type="button" class="footer-link" onclick="App.navigate('admin-login')">Admin Portal</button>
+        </div>
+
+        <div class="footer-col">
+          <div class="footer-col-title">Event</div>
+          <div class="footer-meta">Academic Year: <strong>2026–27</strong></div>
+          <div class="footer-meta">1,750 Games · 20 Prompts / Game</div>
+          <button type="button" class="footer-link" onclick="PdfReportModule.exportCurrentView()">Export Current View PDF</button>
+          <button type="button" class="footer-link" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })">Back to Top ↑</button>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 SoISDS GameHub. All rights reserved.</span>
+        <span class="footer-bottom-right">2D Game Allocation &amp; Team Management Platform</span>
+      </div>
+    </div>
+  </footer>
 
   <!-- MODAL: GAME DETAILS / EDIT -->
   <div id="genericModal" class="modal-backdrop" onclick="if(event.target===this) ModalUI.close()">
