@@ -2813,7 +2813,7 @@ html.dark .hero-gradient-text {
    RESPONSIVE NAVBAR ("MORE" DROPDOWN) & TRUE OVERFLOW FIXES
    ============================================================================ */
 .nav-pill-center {
-  overflow: visible !important;
+  overflow: hidden;
 }
 .nav-label-short {
   display: none;
@@ -2918,10 +2918,10 @@ html.dark .nav-more-item.active {
   max-width: calc(100vw - 1.5rem);
 }
 
-@media (max-width: 1366px) {
+@media (max-width: 1380px) {
   .nav-label-full { display: none; }
   .nav-label-short { display: inline; }
-  .nav-btn { padding: 0.36rem 0.56rem; font-size: 0.78rem; }
+  .nav-cta-lookup { display: none !important; }
 }
 @media (max-width: 1200px) {
   .navbar .nav-pill-meta { display: none; }
@@ -3171,6 +3171,10 @@ html.dark .rail-brand-mark {
 .navbar.top-header .nav-pill-center {
   gap: 0.14rem;
   padding: 0.24rem 0.36rem;
+  flex: 0 1 auto;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .navbar.top-header .nav-btn {
   padding: 0.38rem 0.56rem;
@@ -3204,15 +3208,36 @@ html.dark .navbar.top-header .nav-btn.active {
     display: none;
   }
 }
-@media (max-width: 1140px) and (min-width: 1025px) {
+@media (max-width: 1380px) and (min-width: 1025px) {
   .navbar.top-header .nav-btn {
-    padding: 0.32rem 0.38rem;
+    padding: 0.34rem 0.46rem;
+    font-size: 0.75rem;
+    gap: 0.26rem;
+  }
+}
+@media (max-width: 1180px) and (min-width: 1025px) {
+  .navbar.top-header .navbar-inner {
+    gap: 0.38rem;
+  }
+  .navbar.top-header .brand-light {
+    display: none;
+  }
+  .navbar.top-header .nav-pill-center {
+    padding: 0.2rem 0.28rem;
+    gap: 0.08rem;
+  }
+  .navbar.top-header .nav-btn {
+    padding: 0.3rem 0.36rem;
     font-size: 0.72rem;
-    gap: 0.22rem;
+    gap: 0.2rem;
+  }
+  .navbar.top-header .nav-btn svg {
+    width: 14px;
+    height: 14px;
   }
   .navbar.top-header .nav-cta-desktop {
-    padding: 0.36rem 0.66rem;
-    font-size: 0.74rem;
+    padding: 0.34rem 0.6rem;
+    font-size: 0.72rem;
   }
 }
 
