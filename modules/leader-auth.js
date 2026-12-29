@@ -139,6 +139,7 @@ window.TeamAuthModule = (() => {
     sessionStorage.removeItem(ApiClient.TEAM_SESSION_KEY);
     if (window.CopyProtectionModule) CopyProtectionModule.disable();
     if (window.MonitoringModule) MonitoringModule.disconnectStream();
+    if (window.WorkspaceModule?.resetSessionState) WorkspaceModule.resetSessionState();
     syncNav();
     App.navigate('home');
     Utils.toast('Signed out of Team Workspace.', 'info');

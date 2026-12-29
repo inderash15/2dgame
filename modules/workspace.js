@@ -1,8 +1,9 @@
 'use strict';
 
 window.WorkspaceModule = (() => {
+  const WORKSPACE_TABS = new Set(['overview', 'prompts', 'tasks', 'github']);
   let state = null;
-  let currentTab = 'overview';
+  let currentTab = 'github';
   let pendingPromptGameId = '';
 
   function openPrompts(gameId = '') {
@@ -17,25 +18,29 @@ window.WorkspaceModule = (() => {
   }
 
   function switchTab(tab) {
-    currentTab = tab;
-    document.querySelectorAll('#teamWorkspaceShell .sidebar-btn').forEach(b => b.classList.toggle('active', b.dataset.wsTab === tab));
-    document.querySelectorAll('#teamWorkspaceShell .ws-tab').forEach(t => t.classList.toggle('active', t.id === `ws-tab-${tab}`));
-    const label = document.querySelector(`#teamWorkspaceShell .sidebar-btn[data-ws-tab="${tab}"] .sidebar-label`)?.textContent || tab;
+    const resolvedTab = WORKSPACE_TABS.has(tab) ? tab : 'github';
+    currentTab = resolvedTab;
+    document.querySelectorAll('#teamWorkspaceShell .sidebar-btn').forEach(b => b.classList.toggle('active', b.dataset.wsTab === resolvedTab));
+    document.querySelectorAll('#teamWorkspaceShell .ws-tab').forEach(t => t.classList.toggle('active', t.id === `ws-tab-${resolvedTab}`));
+    const label = document.querySelector(`#teamWorkspaceShell .sidebar-btn[data-ws-tab="${resolvedTab}"] .sidebar-label`)?.textContent || resolvedTab;
     const bc = document.getElementById('wsBreadcrumb');
     if (bc) bc.textContent = label;
 
-    if (tab === 'prompts' && window.PromptsModule) PromptsModule.loadPrompts(pendingPromptGameId);
+    if (resolvedTab === 'prompts' && window.PromptsModule) PromptsModule.loadPrompts(pendingPromptGameId);
     pendingPromptGameId = '';
-    if (tab === 'tasks' && window.TaskManagerModule) TaskManagerModule.render();
-    if (tab === 'milestones' && window.TaskManagerModule) TaskManagerModule.renderMilestones();
-    if (tab === 'github' && window.GitHubModule) GitHubModule.loadTeamGitHub();
-    if (tab === 'files') renderFiles();
-    if (tab === 'submissions' && window.SubmissionsModule) SubmissionsModule.loadMySubmissions();
-    if (tab === 'progress' && window.MonitoringModule) MonitoringModule.loadTeamMonitoring();
-    if (tab === 'feedback') renderFeedback();
-    if (tab === 'evaluations' && window.EvaluationModule) EvaluationModule.loadTeamEvaluations();
-    if (tab === 'faq' && window.FaqCenterModule) FaqCenterModule.init();
+    if (resolvedTab === 'tasks' && window.TaskManagerModule) TaskManagerModule.render();
+    if (resolvedTab === 'github' && window.GitHubModule) GitHubModule.loadTeamGitHub();
     if (window.lucide) lucide.createIcons();
+  }
+
+  function resetSessionState() {
+    state = null;
+    pendingPromptGameId = '';
+    currentTab = 'github';
+    document.querySelectorAll('#teamWorkspaceShell .sidebar-btn').forEach(b => b.classList.toggle('active', b.dataset.wsTab === 'github'));
+    document.querySelectorAll('#teamWorkspaceShell .ws-tab').forEach(t => t.classList.toggle('active', t.id === 'ws-tab-github'));
+    const bc = document.getElementById('wsBreadcrumb');
+    if (bc) bc.textContent = 'GitHub Repository';
   }
 
   async function loadWorkspace() {
@@ -50,8 +55,7 @@ window.WorkspaceModule = (() => {
       if (window.TaskManagerModule) {
         TaskManagerModule.setData(data.tasks || [], data.milestones || []);
       }
-      renderFiles();
-      renderFeedback();
+      switchTab(pendingPromptGameId ? 'prompts' : currentTab);
       if (window.MonitoringModule) MonitoringModule.ensureTeamStream();
       if (window.lucide) lucide.createIcons();
     } catch (err) {
@@ -481,6 +485,7 @@ window.WorkspaceModule = (() => {
     getCurrentTab: () => currentTab,
     toggleSidebar,
     switchTab,
+    resetSessionState,
     openPrompts,
     loadWorkspace,
     renderOverview,

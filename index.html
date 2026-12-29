@@ -1422,19 +1422,10 @@
             </div>
 
             <div class="sidebar-group-label">My Workspace</div>
-            <button class="sidebar-btn active" data-ws-tab="overview" onclick="WorkspaceModule.switchTab('overview')"><i data-lucide="layout-dashboard" width="16"></i><span class="sidebar-label">Project Overview</span></button>
+            <button class="sidebar-btn" data-ws-tab="overview" onclick="WorkspaceModule.switchTab('overview')"><i data-lucide="layout-dashboard" width="16"></i><span class="sidebar-label">Project Overview</span></button>
             <button class="sidebar-btn" data-ws-tab="prompts" onclick="WorkspaceModule.switchTab('prompts')"><i data-lucide="sparkles" width="16"></i><span class="sidebar-label">Development Prompts</span></button>
             <button class="sidebar-btn" data-ws-tab="tasks" onclick="WorkspaceModule.switchTab('tasks')"><i data-lucide="check-square" width="16"></i><span class="sidebar-label">Task Board</span></button>
-            <button class="sidebar-btn" data-ws-tab="milestones" onclick="WorkspaceModule.switchTab('milestones')"><i data-lucide="flag" width="16"></i><span class="sidebar-label">Milestones</span></button>
-            <button class="sidebar-btn" data-ws-tab="github" onclick="WorkspaceModule.switchTab('github')"><i data-lucide="git-branch" width="16"></i><span class="sidebar-label">GitHub Repository</span></button>
-            <button class="sidebar-btn" data-ws-tab="files" onclick="WorkspaceModule.switchTab('files')"><i data-lucide="folder" width="16"></i><span class="sidebar-label">Project Files</span></button>
-
-            <div class="sidebar-group-label">Delivery & Review</div>
-            <button class="sidebar-btn" data-ws-tab="submissions" onclick="WorkspaceModule.switchTab('submissions')"><i data-lucide="upload-cloud" width="16"></i><span class="sidebar-label">Submissions</span></button>
-            <button class="sidebar-btn" data-ws-tab="progress" onclick="WorkspaceModule.switchTab('progress')"><i data-lucide="radar" width="16"></i><span class="sidebar-label">Live Progress</span></button>
-            <button class="sidebar-btn" data-ws-tab="feedback" onclick="WorkspaceModule.switchTab('feedback')"><i data-lucide="message-square" width="16"></i><span class="sidebar-label">Faculty Feedback</span></button>
-            <button class="sidebar-btn" data-ws-tab="evaluations" onclick="WorkspaceModule.switchTab('evaluations')"><i data-lucide="award" width="16"></i><span class="sidebar-label">Evaluation Results</span></button>
-            <button class="sidebar-btn" data-ws-tab="faq" onclick="WorkspaceModule.switchTab('faq')"><i data-lucide="help-circle" width="16"></i><span class="sidebar-label">FAQ &amp; Help Center</span></button>
+            <button class="sidebar-btn active" data-ws-tab="github" onclick="WorkspaceModule.switchTab('github')"><i data-lucide="git-branch" width="16"></i><span class="sidebar-label">GitHub Repository</span></button>
 
             <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px solid var(--border-subtle); width:100%; display:grid; gap:0.4rem;">
               <button class="btn btn-secondary btn-sm" style="width:100%;" onclick="TeamAuthModule.openChangePasswordModal()"><i data-lucide="key" width="14"></i><span class="sidebar-label">Password</span></button>
@@ -1445,7 +1436,7 @@
           <div class="admin-content">
             <div class="surface-card admin-topbar">
               <div class="breadcrumb">
-                <span>Workspace</span> <i data-lucide="chevron-right" width="14"></i> <strong id="wsBreadcrumb">Project Overview</strong>
+                <span>Workspace</span> <i data-lucide="chevron-right" width="14"></i> <strong id="wsBreadcrumb">GitHub Repository</strong>
               </div>
               <div class="flex-center">
                 <button type="button" class="btn btn-secondary btn-sm" onclick="PdfReportModule.exportCurrentView()"><i data-lucide="file-text" width="14"></i> Export PDF</button>
@@ -1454,17 +1445,10 @@
               </div>
             </div>
 
-            <div id="ws-tab-overview" class="ws-tab active"><div id="wsOverviewContent"></div></div>
+            <div id="ws-tab-overview" class="ws-tab"><div id="wsOverviewContent"></div></div>
             <div id="ws-tab-prompts" class="ws-tab"><div id="wsPromptsContent"></div></div>
             <div id="ws-tab-tasks" class="ws-tab"><div id="wsTasksContent"></div></div>
-            <div id="ws-tab-milestones" class="ws-tab"><div id="wsMilestonesContent"></div></div>
-            <div id="ws-tab-github" class="ws-tab"><div id="wsGitHubContent"></div></div>
-            <div id="ws-tab-files" class="ws-tab"><div id="wsFilesContent"></div></div>
-            <div id="ws-tab-submissions" class="ws-tab"><div id="wsSubmissionsContent"></div></div>
-            <div id="ws-tab-progress" class="ws-tab"><div id="wsProgressContent"></div></div>
-            <div id="ws-tab-feedback" class="ws-tab"><div id="wsFeedbackContent"></div></div>
-            <div id="ws-tab-evaluations" class="ws-tab"><div id="wsEvaluationsContent"></div></div>
-            <div id="ws-tab-faq" class="ws-tab"><div id="wsFaqContent"></div></div>
+            <div id="ws-tab-github" class="ws-tab active"><div id="wsGitHubContent"></div></div>
           </div>
         </div>
       </div>
@@ -1541,8 +1525,8 @@
   <div id="toastContainer" class="toast-container no-print"></div>
 
   <script src="modules/api-client.js?v=20261228-1"></script>
-  <script src="modules/leader-auth.js?v=20261130-2"></script>
-  <script src="modules/workspace.js?v=20261228-2"></script>
+  <script src="modules/leader-auth.js?v=20261229-1"></script>
+  <script src="modules/workspace.js?v=20261229-1"></script>
   <script src="modules/copy-protection.js?v=20261228-1"></script>
   <script src="modules/prompts.js?v=20261228-4"></script>
   <script src="modules/task-manager.js?v=20261130-2"></script>
@@ -1555,7 +1539,7 @@
   <script src="modules/team-intelligence.js?v=20261211-1"></script>
   <script src="modules/admin-dashboard.js?v=20261204-1"></script>
   <script src="modules/assistant-chat.js?v=20261204-1"></script>
-  <script src="modules/pdf-report.js?v=20261228-1"></script>
+  <script src="modules/pdf-report.js?v=20261229-1"></script>
   <script src="modules/faq-data-1.js?v=20261228-1"></script>
   <script src="modules/faq-data-2.js?v=20261228-1"></script>
   <script src="modules/faq-data-3.js?v=20261228-1"></script>
