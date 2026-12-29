@@ -228,6 +228,16 @@ const TeamWorkspaceSchema = new mongoose.Schema({
     accountType: { type: String, default: '' },
     linkedAt: Date
   },
+  githubInstallations: {
+    type: [{
+      installationId: { type: Number, required: true },
+      accountLogin: { type: String, default: '' },
+      accountType: { type: String, default: '' },
+      linkedAt: { type: Date, default: Date.now },
+      addedBy: { type: String, default: '' }
+    }],
+    default: []
+  },
   operationalProgress: {
     completionPct: { type: Number, min: 0, max: 100, default: 0 },
     taskScore: { type: Number, default: 0 },
@@ -248,6 +258,7 @@ const TeamWorkspaceSchema = new mongoose.Schema({
 TeamWorkspaceSchema.index({ 'operationalProgress.completionPct': -1 });
 TeamWorkspaceSchema.index({ 'operationalProgress.delayedMilestones': -1 });
 TeamWorkspaceSchema.index({ 'githubInstallation.installationId': 1 });
+TeamWorkspaceSchema.index({ 'githubInstallations.installationId': 1 });
 
 const TeamTaskSchema = new mongoose.Schema({
   teamId: { type: String, required: true, uppercase: true, trim: true, index: true },
