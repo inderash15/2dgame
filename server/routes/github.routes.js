@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 const express = require('express');
-const { Team, Allocation, Game, TeamWorkspace, GitHubRepository, GitHubActivity, StudentGitHubIdentity } = require('../models');
+const { Team, Allocation, Game, TeamWorkspace, GitHubRepository, GitHubActivity, GitHubCommit, GitHubSyncLog, StudentGitHubIdentity } = require('../models');
 const { requireTeamLeader, requireAdmin, requireMentor } = require('../middleware/auth');
 const { normalizeTeamId, cleanString } = require('../middleware/validate');
 const {
@@ -22,6 +22,7 @@ const {
   getAdminAnalytics
 } = require('../services/github-analytics.service');
 const { recomputeOperationalProgress, emitMonitoringEvent } = require('../services/progress.service');
+const { clearAnalyticsCache } = require('../services/analytics.service');
 const { recordAudit } = require('../services/audit.service');
 const { requireFeature } = require('../config/features');
 const { ensureWorkspaceForTeam, getAllocatedGamesForTeam } = require('./workspace.routes');
@@ -1451,6 +1452,86 @@ function createGitHubRouter() {
         ip: req.ip
       });
       res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/api/admin/github/reset-all', requireFeature('github'), requireAdmin, async (req, res, next) => {
+    try {
+      if (String(req.user?.role || '').toLowerCase() !== 'superadmin') {
+        return res.status(403).json({ error: 'Only superadmin can reset all GitHub repository data.' });
+      }
+      if (req.body?.confirmReset !== 'RESET_ALL_GITHUB_DATA') {
+        return res.status(400).json({ error: 'Confirmation phrase mismatch. Send { confirmReset: "RESET_ALL_GITHUB_DATA" }.' });
+      }
+
+      const [
+        repoResult,
+        commitResult,
+        activityResult,
+        syncLogResult,
+        identityResult,
+        workspaceResult,
+        workspaceTeamIds
+      ] = await Promise.all([
+        GitHubRepository.deleteMany({}),
+        GitHubCommit.deleteMany({}),
+        GitHubActivity.deleteMany({}),
+        GitHubSyncLog.deleteMany({}),
+        StudentGitHubIdentity.deleteMany({}),
+        TeamWorkspace.updateMany(
+          {},
+          {
+            $set: {
+              'githubInstallation.installationId': 0,
+              'githubInstallation.accountLogin': '',
+              'githubInstallation.accountType': '',
+              'githubInstallation.linkedAt': null
+            },
+            $pull: {
+              activityLog: {
+                $or: [{ actorRole: 'github' }, { type: /^github_/ }]
+              }
+            }
+          }
+        ),
+        TeamWorkspace.distinct('teamId')
+      ]);
+
+      let teamsRecomputed = 0;
+      const chunkSize = 15;
+      for (let i = 0; i < workspaceTeamIds.length; i += chunkSize) {
+        const chunk = workspaceTeamIds.slice(i, i + chunkSize);
+        await Promise.all(chunk.map((teamId) => recomputeOperationalProgress(teamId, { broadcast: false })));
+        teamsRecomputed += chunk.length;
+      }
+
+      clearAnalyticsCache();
+
+      const deleted = {
+        repositories: repoResult.deletedCount || 0,
+        commits: commitResult.deletedCount || 0,
+        activities: activityResult.deletedCount || 0,
+        syncLogs: syncLogResult.deletedCount || 0,
+        identities: identityResult.deletedCount || 0
+      };
+      const workspacesReset = workspaceResult.modifiedCount ?? workspaceResult.nModified ?? 0;
+
+      await recordAudit({
+        action: 'ADMIN_GITHUB_RESET_ALL',
+        details: `Superadmin reset all GitHub data: ${deleted.repositories} repos, ${deleted.commits} commits, ${deleted.activities} activities, ${deleted.syncLogs} syncLogs, ${deleted.identities} identities; reset ${workspacesReset} workspaces, recomputed ${teamsRecomputed} teams`,
+        actor: req.user.username,
+        actorRole: req.user.role,
+        ip: req.ip
+      });
+
+      res.json({
+        ok: true,
+        deleted,
+        workspacesReset,
+        teamsRecomputed
+      });
     } catch (err) {
       next(err);
     }
