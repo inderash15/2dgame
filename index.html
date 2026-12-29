@@ -19,89 +19,68 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.395.0/dist/umd/lucide.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261228-12" />
+  <link rel="stylesheet" href="styles.css?v=20261229-1" />
 </head>
-<body class="has-icon-rail">
+<body>
 
-  <!-- COLLAPSIBLE VERTICAL ICON RAIL (DESKTOP / TABLET) -->
-  <aside class="icon-rail no-print" id="mainIconRail" aria-label="Primary Sidebar Navigation">
-    <div class="rail-header">
-      <button type="button" class="rail-brand-btn" onclick="App.navigate('home')" data-tooltip="SoISDS GameHub" aria-label="SoISDS GameHub Home">
-        <span class="rail-brand-mark"><i data-lucide="gamepad-2" width="18"></i></span>
-        <span class="rail-label rail-brand-text"><strong>GameHub</strong></span>
-      </button>
-    </div>
-
-    <nav class="rail-nav" id="mainNavLinks">
-      <div class="rail-group-label rail-label">Navigate</div>
-      <button type="button" class="rail-btn nav-btn active" data-nav="home" data-tooltip="Home" onclick="App.navigate('home')">
-        <i data-lucide="home" width="18"></i><span class="rail-label">Home</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="lookup" data-tooltip="Team Lookup" onclick="App.navigate('lookup')">
-        <i data-lucide="compass" width="18"></i><span class="rail-label">Team Lookup</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="team-auth" id="navTeamAuthBtn" data-tooltip="Workspace Login" onclick="App.navigate('team-auth')">
-        <i data-lucide="folder-kanban" width="18"></i><span class="rail-label">Workspace</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="team-workspace" id="navTeamWorkspaceBtn" style="display:none;" data-tooltip="My Workspace" onclick="App.navigate('team-workspace')">
-        <i data-lucide="folder-kanban" width="18"></i><span class="rail-label">My Workspace</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="library" data-tooltip="Game Catalog (1,750)" onclick="App.navigate('library')">
-        <i data-lucide="library" width="18"></i><span class="rail-label">Catalog</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="faq" data-tooltip="FAQ &amp; Help Center" onclick="App.navigate('faq')">
-        <i data-lucide="help-circle" width="18"></i><span class="rail-label">FAQ &amp; Help Center</span>
-      </button>
-
-      <div class="rail-divider" role="separator"></div>
-      <div class="rail-group-label rail-label">Portals</div>
-
-      <button type="button" class="rail-btn nav-btn" data-nav="mentor-login" id="navMentorBtn" data-tooltip="Mentor Portal" onclick="App.navigate('mentor-login')">
-        <i data-lucide="graduation-cap" width="18"></i><span class="rail-label">Mentor Portal</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="mentor-dashboard" id="navMentorDashBtn" style="display:none;" data-tooltip="Mentor Dashboard" onclick="App.navigate('mentor-dashboard')">
-        <i data-lucide="graduation-cap" width="18"></i><span class="rail-label">Mentor Dashboard</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="hod-login" id="navHodBtn" data-tooltip="HOD Portal" onclick="App.navigate('hod-login')">
-        <i data-lucide="building-2" width="18"></i><span class="rail-label">HOD Portal</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="hod-dashboard" id="navHodDashBtn" style="display:none;" data-tooltip="HOD Dashboard" onclick="App.navigate('hod-dashboard')">
-        <i data-lucide="building-2" width="18"></i><span class="rail-label">HOD Dashboard</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="observer-login" id="navObserverBtn" data-tooltip="Observer Portal" onclick="App.navigate('observer-login')">
-        <i data-lucide="eye" width="18"></i><span class="rail-label">Observer</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="observer-dashboard" id="navObserverDashBtn" style="display:none;" data-tooltip="Observer Monitoring" onclick="App.navigate('observer-dashboard')">
-        <i data-lucide="eye" width="18"></i><span class="rail-label">Observer</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="admin-login" id="navLoginBtn" data-tooltip="Admin Portal" onclick="App.navigate('admin-login')">
-        <i data-lucide="shield" width="18"></i><span class="rail-label">Admin</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="admin-dashboard" id="navDashboardBtn" style="display:none;" data-tooltip="Admin Dashboard" onclick="App.navigate('admin-dashboard')">
-        <i data-lucide="layout-dashboard" width="18"></i><span class="rail-label">Admin</span>
-      </button>
-    </nav>
-
-    <div class="rail-footer">
-      <button type="button" class="rail-btn rail-toggle-btn" id="railToggleBtn" onclick="NavResponsive.toggleRail()" aria-expanded="false" data-tooltip="Expand Sidebar" title="Expand Sidebar">
-        <i data-lucide="panel-left-open" width="18" class="rail-icon-expand"></i>
-        <i data-lucide="panel-left-close" width="18" class="rail-icon-collapse"></i>
-        <span class="rail-label">Collapse</span>
-      </button>
-    </div>
-  </aside>
-
-  <!-- COMPACT TOP HEADER -->
+  <!-- TOP NAVIGATION BAR -->
   <header class="navbar top-header no-print">
     <div class="container navbar-inner">
       <div class="topbar-left">
         <div class="brand" onclick="App.navigate('home')">
+          <span class="rail-brand-mark"><i data-lucide="gamepad-2" width="16"></i></span>
           <span class="brand-wordmark"><span class="brand-light">SoISDS</span> <strong id="brandPlatformName">GameHub</strong></span>
         </div>
         <span class="nav-pill-meta" id="brandAcadYear">2026–27</span>
-        <span class="topbar-sep" aria-hidden="true">/</span>
-        <span class="topbar-breadcrumb" id="topbarBreadcrumb">Home</span>
       </div>
+
+      <nav class="nav-pill-center" id="mainNavLinks" aria-label="Primary Navigation">
+        <button type="button" class="nav-btn active" data-nav="home" data-tooltip="Home" onclick="App.navigate('home')">
+          <i data-lucide="home" width="16"></i><span class="nav-btn-label">Home</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="lookup" data-tooltip="Team Lookup" onclick="App.navigate('lookup')">
+          <i data-lucide="compass" width="16"></i><span class="nav-btn-label"><span class="nav-label-full">Team Lookup</span><span class="nav-label-short">Lookup</span></span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="team-auth" id="navTeamAuthBtn" data-tooltip="Workspace Login" onclick="App.navigate('team-auth')">
+          <i data-lucide="folder-kanban" width="16"></i><span class="nav-btn-label">Workspace</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="team-workspace" id="navTeamWorkspaceBtn" style="display:none;" data-tooltip="My Workspace" onclick="App.navigate('team-workspace')">
+          <i data-lucide="folder-kanban" width="16"></i><span class="nav-btn-label"><span class="nav-label-full">My Workspace</span><span class="nav-label-short">Workspace</span></span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="library" data-tooltip="Game Catalog (1,750)" onclick="App.navigate('library')">
+          <i data-lucide="library" width="16"></i><span class="nav-btn-label">Catalog</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="faq" data-tooltip="FAQ &amp; Help Center" onclick="App.navigate('faq')">
+          <i data-lucide="help-circle" width="16"></i><span class="nav-btn-label">FAQ</span>
+        </button>
+
+        <span class="top-nav-divider" role="separator" aria-hidden="true"></span>
+
+        <button type="button" class="nav-btn" data-nav="mentor-login" id="navMentorBtn" data-tooltip="Mentor Portal" onclick="App.navigate('mentor-login')">
+          <i data-lucide="graduation-cap" width="16"></i><span class="nav-btn-label">Mentor</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="mentor-dashboard" id="navMentorDashBtn" style="display:none;" data-tooltip="Mentor Dashboard" onclick="App.navigate('mentor-dashboard')">
+          <i data-lucide="graduation-cap" width="16"></i><span class="nav-btn-label">Mentor</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="hod-login" id="navHodBtn" data-tooltip="HOD Portal" onclick="App.navigate('hod-login')">
+          <i data-lucide="building-2" width="16"></i><span class="nav-btn-label">HOD</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="hod-dashboard" id="navHodDashBtn" style="display:none;" data-tooltip="HOD Dashboard" onclick="App.navigate('hod-dashboard')">
+          <i data-lucide="building-2" width="16"></i><span class="nav-btn-label">HOD</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="observer-login" id="navObserverBtn" data-tooltip="Observer Portal" onclick="App.navigate('observer-login')">
+          <i data-lucide="eye" width="16"></i><span class="nav-btn-label">Observer</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="observer-dashboard" id="navObserverDashBtn" style="display:none;" data-tooltip="Observer Monitoring" onclick="App.navigate('observer-dashboard')">
+          <i data-lucide="eye" width="16"></i><span class="nav-btn-label">Observer</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="admin-login" id="navLoginBtn" data-tooltip="Admin Portal" onclick="App.navigate('admin-login')">
+          <i data-lucide="shield" width="16"></i><span class="nav-btn-label">Admin</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="admin-dashboard" id="navDashboardBtn" style="display:none;" data-tooltip="Admin Dashboard" onclick="App.navigate('admin-dashboard')">
+          <i data-lucide="layout-dashboard" width="16"></i><span class="nav-btn-label">Admin</span>
+        </button>
+      </nav>
 
       <span class="mobile-page-title" id="mobilePageTitle">Home</span>
 
@@ -1546,7 +1525,7 @@
   <script src="modules/faq-data-4.js?v=20261228-1"></script>
   <script src="modules/faq-data-5.js?v=20261228-1"></script>
   <script src="modules/faq-center.js?v=20261228-1"></script>
-  <script src="modules/nav-responsive.js?v=20261228-2"></script>
+  <script src="modules/nav-responsive.js?v=20261229-1"></script>
   <script src="app.js?v=20261228-2"></script>
 </body>
 </html>
