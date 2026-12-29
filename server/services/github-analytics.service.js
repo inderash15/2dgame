@@ -57,6 +57,26 @@ async function syncRepositoryCommits(repoDoc, { mode = 'incremental', triggeredB
   });
 
   try {
+    const ws = await TeamWorkspace.findOne({ teamId: repoDoc.teamId }).select('disconnectedInstallations').lean();
+    const disconnectedSet = new Set((ws?.disconnectedInstallations || []).map(Number));
+    if (!repoDoc.installationId || disconnectedSet.has(Number(repoDoc.installationId))) {
+      const finishedAt = new Date();
+      const msg = `GitHub account installation #${repoDoc.installationId || 0} (@${repoDoc.accountLogin || 'unknown'}) is disconnected for Team ${repoDoc.teamId}. Reconnect the account to sync.`;
+      log.status = 'Failed';
+      log.errorMessage = msg;
+      log.finishedAt = finishedAt;
+      log.durationMs = finishedAt.getTime() - startedAt.getTime();
+      await log.save().catch(() => {});
+      return {
+        ok: false,
+        disconnected: true,
+        status: 409,
+        code: 'INSTALLATION_DISCONNECTED',
+        error: msg,
+        repositoryId: repoDoc.repositoryId
+      };
+    }
+
     const since = mode === 'incremental' && repoDoc.syncCursor?.lastSyncedAt
       ? new Date(repoDoc.syncCursor.lastSyncedAt.getTime() - 60000) // 1 min overlap safety
       : null;
@@ -186,7 +206,14 @@ async function syncRepositoryCommits(repoDoc, { mode = 'incremental', triggeredB
     log.durationMs = finishedAt.getTime() - startedAt.getTime();
     await log.save().catch(() => {});
 
-    return { ok: false, error: err.message, repositoryId: repoDoc.repositoryId };
+    return {
+      ok: false,
+      error: err.message,
+      isRateLimit: Boolean(err.isRateLimit),
+      status: err.isRateLimit ? 429 : (err.status || 502),
+      rateLimitResetAt: err.rateLimitResetAt || null,
+      repositoryId: repoDoc.repositoryId
+    };
   } finally {
     activeSyncJobs.delete(repoKey);
   }

@@ -125,6 +125,95 @@ async function migrateGitHubRepositories({ teamGamesMap = null, gameMap = null }
   return { migratedRepos };
 }
 
+async function migrateWorkspaceGitHubInstallations({ logger = console } = {}) {
+  const workspaces = await TeamWorkspace.find({});
+  const activeRepos = await GitHubRepository.find({
+    isActive: true,
+    installationId: { $gt: 0 }
+  }).select('teamId installationId accountLogin accountType connectedAt createdAt').lean();
+
+  const reposByTeam = new Map();
+  for (const r of activeRepos) {
+    const tid = String(r.teamId || '').toUpperCase().trim();
+    if (!reposByTeam.has(tid)) reposByTeam.set(tid, []);
+    reposByTeam.get(tid).push(r);
+  }
+
+  let workspacesScanned = 0;
+  let workspacesMigrated = 0;
+  let installationsAdded = 0;
+  let alreadyMigrated = 0;
+
+  for (const ws of workspaces) {
+    workspacesScanned++;
+    const tid = String(ws.teamId || '').toUpperCase().trim();
+    const existingList = Array.isArray(ws.githubInstallations) ? ws.githubInstallations : [];
+    const seen = new Set(existingList.map(i => Number(i.installationId)).filter(Boolean));
+    const disconnectedSet = new Set((ws.disconnectedInstallations || []).map(Number).filter(Boolean));
+
+    const toAdd = [];
+    const legacyId = Number(ws.githubInstallation?.installationId || 0);
+    if (legacyId > 0 && !seen.has(legacyId) && !disconnectedSet.has(legacyId)) {
+      seen.add(legacyId);
+      toAdd.push({
+        installationId: legacyId,
+        accountLogin: ws.githubInstallation.accountLogin || '',
+        accountId: 0,
+        accountType: ws.githubInstallation.accountType || '',
+        avatarUrl: '',
+        connectedBy: null,
+        addedBy: 'migration',
+        connectedAt: ws.githubInstallation.linkedAt || ws.createdAt || new Date(),
+        linkedAt: ws.githubInstallation.linkedAt || ws.createdAt || new Date(),
+        updatedAt: new Date()
+      });
+    }
+
+    // Backfill any additional active repo installations only when workspace was not yet populated
+    if (existingList.length === 0) {
+      for (const r of (reposByTeam.get(tid) || [])) {
+        const rid = Number(r.installationId || 0);
+        if (rid > 0 && !seen.has(rid) && !disconnectedSet.has(rid)) {
+          seen.add(rid);
+          toAdd.push({
+            installationId: rid,
+            accountLogin: r.accountLogin || '',
+            accountId: 0,
+            accountType: r.accountType || '',
+            avatarUrl: '',
+            connectedBy: null,
+            addedBy: 'migration',
+            connectedAt: r.connectedAt || r.createdAt || new Date(),
+            linkedAt: r.connectedAt || r.createdAt || new Date(),
+            updatedAt: new Date()
+          });
+        }
+      }
+    }
+
+    if (toAdd.length > 0) {
+      ws.githubInstallations = [...existingList, ...toAdd];
+      if (!legacyId && toAdd[0]) {
+        ws.githubInstallation = {
+          installationId: toAdd[0].installationId,
+          accountLogin: toAdd[0].accountLogin,
+          accountType: toAdd[0].accountType,
+          linkedAt: toAdd[0].linkedAt
+        };
+      }
+      await ws.save();
+      workspacesMigrated++;
+      installationsAdded += toAdd.length;
+    } else if (existingList.length > 0) {
+      alreadyMigrated++;
+    }
+  }
+
+  const summary = { workspacesScanned, workspacesMigrated, installationsAdded, alreadyMigrated };
+  if (logger?.log) logger.log('Workspace githubInstallations migration (idempotent):', summary);
+  return summary;
+}
+
 async function runMigration({ disconnect = true } = {}) {
   if (!process.env.MONGODB_URI) {
     throw new Error('MONGODB_URI is not set');
@@ -220,6 +309,7 @@ async function runMigration({ disconnect = true } = {}) {
   }
 
   const ghMigration = await migrateGitHubRepositories({ teamGamesMap, gameMap });
+  const wsInstallMigration = await migrateWorkspaceGitHubInstallations();
 
   const summary = {
     teamsScanned: teams.length,
@@ -227,7 +317,8 @@ async function runMigration({ disconnect = true } = {}) {
     totalWorkspaces: await TeamWorkspace.countDocuments(),
     leaderAccountsCreated,
     totalLeaderAccounts: await TeamLeaderAccount.countDocuments(),
-    migratedGitHubRepos: ghMigration.migratedRepos
+    migratedGitHubRepos: ghMigration.migratedRepos,
+    migratedWorkspaceInstallations: wsInstallMigration.installationsAdded
   };
 
   console.log('Migration complete (idempotent):', summary);
@@ -242,4 +333,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runMigration, ensureDefaultRubric, migrateGitHubRepositories, DEFAULT_RUBRIC_CRITERIA };
+module.exports = { runMigration, ensureDefaultRubric, migrateGitHubRepositories, migrateWorkspaceGitHubInstallations, DEFAULT_RUBRIC_CRITERIA };

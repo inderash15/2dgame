@@ -85,6 +85,7 @@ async function ghFetch(url, token, options = {}, attempt = 0) {
     const msg = json?.message || text || `GitHub API error (${res.status})`;
     const err = new Error(msg);
     err.status = res.status;
+    err.isRateLimit = res.status === 429 || (res.status === 403 && remaining === '0') || /rate limit/i.test(String(msg || ''));
     if (remaining !== null) err.rateLimitRemaining = Number(remaining);
     if (reset) err.rateLimitResetAt = new Date(Number(reset) * 1000);
     throw err;
@@ -107,8 +108,20 @@ async function getInstallationDetails(installationId) {
 
 async function listInstallationRepositories(installationId) {
   const token = await getInstallationToken(installationId);
-  const data = await ghFetch('https://api.github.com/installation/repositories?per_page=100', token);
-  return { token, repositories: data.repositories || [] };
+  const repositories = [];
+  const seenIds = new Set();
+  for (let page = 1; page <= 10; page++) {
+    const data = await ghFetch(`https://api.github.com/installation/repositories?per_page=100&page=${page}`, token);
+    const batch = Array.isArray(data?.repositories) ? data.repositories : [];
+    for (const r of batch) {
+      if (r && r.id && !seenIds.has(r.id)) {
+        seenIds.add(r.id);
+        repositories.push(r);
+      }
+    }
+    if (batch.length < 100) break;
+  }
+  return { token, repositories };
 }
 
 async function fetchTotalCommitCount(base, token, fallbackCount = 0) {
@@ -161,6 +174,7 @@ async function fetchPaginatedCommits(installationId, owner, repo, { since = null
       const errText = await res.text().catch(() => '');
       const err = new Error(`GitHub commits fetch failed (${res.status}): ${errText.slice(0, 200)}`);
       err.status = res.status;
+      err.isRateLimit = res.status === 429 || (res.status === 403 && rem === '0') || /rate limit/i.test(String(errText || ''));
       err.rateLimitRemaining = rateLimitRemaining;
       err.rateLimitResetAt = rateLimitResetAt;
       throw err;

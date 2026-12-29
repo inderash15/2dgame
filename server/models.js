@@ -232,10 +232,19 @@ const TeamWorkspaceSchema = new mongoose.Schema({
     type: [{
       installationId: { type: Number, required: true },
       accountLogin: { type: String, default: '' },
+      accountId: { type: Number, default: 0 },
       accountType: { type: String, default: '' },
+      avatarUrl: { type: String, default: '' },
+      connectedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'TeamLeaderAccount', default: null },
+      addedBy: { type: String, default: '' },
+      connectedAt: { type: Date, default: Date.now },
       linkedAt: { type: Date, default: Date.now },
-      addedBy: { type: String, default: '' }
+      updatedAt: { type: Date, default: Date.now }
     }],
+    default: []
+  },
+  disconnectedInstallations: {
+    type: [Number],
     default: []
   },
   operationalProgress: {

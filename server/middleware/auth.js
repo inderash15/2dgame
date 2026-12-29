@@ -140,12 +140,12 @@ async function resolveVerifiedUser(req) {
   if (!user) return null;
   if (user.role === 'team_leader') {
     const acct = await TeamLeaderAccount.findOne({ teamId: user.teamId })
-      .select('active activated tokenVersion teamId username leaderName')
+      .select('_id active activated tokenVersion teamId username leaderName')
       .lean();
     if (!acct || !acct.active || !acct.activated || (acct.tokenVersion || 0) !== (user.tokenVersion || 0)) {
       return null;
     }
-    return { ...user, teamId: acct.teamId, leaderName: acct.leaderName, username: acct.username };
+    return { ...user, userId: acct._id, teamId: acct.teamId, leaderName: acct.leaderName, username: acct.username };
   }
   if (user.role === 'faculty_mentor') {
     const mentor = await Mentor.findOne({ username: user.username }).select('active displayName username').lean();
