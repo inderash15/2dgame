@@ -196,27 +196,64 @@ window.WorkspaceModule = (() => {
         </div>
       </div>
 
-      ${(allocatedGames || []).length ? `
-        <div class="surface-card mb-2" style="padding:1.2rem;">
-          <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
-            <h3 class="text-sm" style="margin:0;">Allocated Games (${allocatedGames.length}) — Development Prompts</h3>
-            <span class="badge badge-blue mono">20 prompts / game</span>
-          </div>
-          <div class="prompt-alloc-grid">
-            ${allocatedGames.map(g => `
-              <div class="prompt-alloc-card">
-                <div class="flex-between mb-1">
-                  <span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span>
-                  <span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span>
-                </div>
-                <div class="text-sm"><strong>${Utils.escapeHtml(g.title)}</strong></div>
-                <div class="text-xs text-muted mb-1">${Utils.escapeHtml(g.genre)}</div>
-                <button type="button" class="btn btn-secondary btn-sm" style="width:100%;" onclick="WorkspaceModule.openPrompts('${Utils.escapeHtml(g.gameId)}')">View Development Prompts</button>
+      ${(() => {
+        const allAlloc = allocatedGames || [];
+        const origList = (state.originalGames && state.originalGames.length)
+          ? state.originalGames
+          : allAlloc.filter(g => g.allocationType !== 'ADDITIONAL');
+        const addList = (state.additionalGames && state.additionalGames.length)
+          ? state.additionalGames
+          : allAlloc.filter(g => g.allocationType === 'ADDITIONAL');
+        const totalCount = origList.length + addList.length;
+
+        const renderGameCard = (g, isAdditional) => `
+          <div class="prompt-alloc-card">
+            <div class="flex-between mb-1" style="gap:0.3rem; flex-wrap:wrap;">
+              <div class="flex-center" style="gap:0.3rem;">
+                <span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span>
+                ${isAdditional ? '<span class="badge badge-additional">ADDITIONAL</span>' : ''}
               </div>
-            `).join('')}
+              <span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span>
+            </div>
+            <div class="text-sm"><strong>${Utils.escapeHtml(g.title)}</strong></div>
+            <div class="text-xs text-muted mb-1">${Utils.escapeHtml(g.genre)}</div>
+            ${isAdditional ? `
+              <div class="text-xs text-muted mb-1" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${Utils.escapeHtml(g.description || g.coreMechanic || '')}</div>
+            ` : ''}
+            <div class="flex-center" style="gap:0.35rem; margin-top:auto; flex-wrap:wrap;">
+              ${isAdditional ? `<button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="WorkspaceModule.openGameDetail('${Utils.escapeHtml(g.gameId)}')">View Details</button>` : ''}
+              <button type="button" class="btn ${isAdditional ? 'btn-primary' : 'btn-secondary'} btn-sm" style="flex:1;" onclick="WorkspaceModule.openPrompts('${Utils.escapeHtml(g.gameId)}')">View Development Prompts</button>
+            </div>
           </div>
-        </div>
-      ` : ''}
+        `;
+
+        if (!totalCount) return '';
+        return `
+          <div class="surface-card mb-2" style="padding:1.2rem;">
+            <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
+              <h3 class="text-sm" style="margin:0;">Existing Games (${origList.length}) — Development Prompts</h3>
+              <span class="badge ${totalCount === 10 ? 'badge-green' : 'badge-blue'} mono">Total Allocated Games: ${totalCount}/10</span>
+            </div>
+            <div class="prompt-alloc-grid">
+              ${origList.map(g => renderGameCard(g, false)).join('')}
+            </div>
+          </div>
+          ${addList.length ? `
+            <div class="surface-card mb-2" style="padding:1.2rem; border-left:3px solid #d4af37;">
+              <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
+                <div class="flex-center" style="gap:0.5rem;">
+                  <h3 class="text-sm" style="margin:0;">Additional Games (${addList.length})</h3>
+                  <span class="badge badge-additional">ADDITIONAL</span>
+                </div>
+                <span class="badge badge-green mono">Total Allocated Games: ${totalCount}/10</span>
+              </div>
+              <div class="prompt-alloc-grid">
+                ${addList.map(g => renderGameCard(g, true)).join('')}
+              </div>
+            </div>
+          ` : ''}
+        `;
+      })()}
 
       <div class="grid-2">
         <div class="surface-card" style="padding:1.2rem;">
@@ -476,12 +513,33 @@ window.WorkspaceModule = (() => {
     }
   }
 
+  function openGameDetail(gameId) {
+    const g = (state?.allocatedGames || []).find(x => x.gameId === gameId);
+    if (!g) return;
+    const isAdd = g.allocationType === 'ADDITIONAL';
+    ModalUI.openCustom(`${g.gameId} — ${g.title}`, `
+      <div class="flex-center mb-2" style="gap:0.4rem; flex-wrap:wrap;">
+        <span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span>
+        ${isAdd ? '<span class="badge badge-additional">ADDITIONAL</span>' : '<span class="badge badge-slate">ORIGINAL</span>'}
+        <span class="badge badge-blue">${Utils.escapeHtml(g.genre)}</span>
+        <span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span>
+      </div>
+      <p class="text-sm mb-1"><strong>Description:</strong> ${Utils.escapeHtml(g.description || '—')}</p>
+      <p class="text-sm mb-1"><strong>Core Mechanic:</strong> ${Utils.escapeHtml(g.coreMechanic || '—')}</p>
+      <p class="text-sm mb-1"><strong>Gameplay Objective:</strong> ${Utils.escapeHtml(g.objective || '—')}</p>
+      <p class="text-sm mb-1"><strong>Level 1 Focus:</strong> ${Utils.escapeHtml(g.level1Focus || '—')}</p>
+      <p class="text-sm mb-2"><strong>Level 2 Focus:</strong> ${Utils.escapeHtml(g.level2Focus || '—')}</p>
+      <button type="button" class="btn btn-primary btn-sm" onclick="ModalUI.close(); WorkspaceModule.openPrompts('${Utils.escapeHtml(g.gameId)}')">View Development Prompts</button>
+    `);
+  }
+
   return {
     getState,
     getCurrentTab: () => currentTab,
     toggleSidebar,
     switchTab,
     openPrompts,
+    openGameDetail,
     loadWorkspace,
     renderOverview,
     saveMetadata,

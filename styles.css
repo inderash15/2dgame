@@ -3571,3 +3571,39 @@ html.dark .footer-link:hover {
     align-items: flex-start;
   }
 }
+
+/* ============================================================================
+   ADDITIONAL GAMES ALLOCATION SYSTEM & EXTRAS (ADMIN)
+   ============================================================================ */
+.badge-additional {
+  background: rgba(212, 175, 55, 0.16);
+  color: #926d06;
+  border: 1px solid rgba(212, 175, 55, 0.48);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+html.dark .badge-additional {
+  background: rgba(212, 175, 55, 0.2);
+  color: #fde68a;
+}
+.ag-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 0.65rem;
+}
+.ag-kpi-card {
+  padding: 0.85rem 0.95rem;
+}
+.ag-kpi-val {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin-top: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.ag-kpi-val.tone-gold { color: #b8860b; }
+html.dark .ag-kpi-val.tone-gold { color: #f5d07a; }
+.ag-kpi-val.tone-emerald { color: #10b981; }
+.ag-kpi-val.tone-amber { color: #f59e0b; }
+.ag-kpi-val.tone-purple { color: #8b5cf6; }
+.ag-kpi-val.tone-rose { color: #ef4444; }
+.ag-kpi-val.tone-badge-blue { color: #3b82f6; }

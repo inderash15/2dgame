@@ -8,7 +8,7 @@ const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const mongoose = require('mongoose');
 const {
-  Game, Team, TeamLeaderAccount, Mentor, ProgressUpdate, Allocation, AdminUser, Announcement, AuditLog
+  Game, Team, TeamLeaderAccount, Mentor, ProgressUpdate, Allocation, AdditionalGameAllocation, AdminUser, Announcement, AuditLog
 } = require('./models');
 const {
   hashPassword,
@@ -35,6 +35,7 @@ const { createHodRouter, syncHodsFromTeams } = require('./routes/hod.routes');
 const { createObserverRouter, syncDefaultObserver } = require('./routes/observer.routes');
 const { createAssistantRouter } = require('./routes/assistant.routes');
 const { createPromptsRouter } = require('./routes/prompts.routes');
+const { createAdditionalGamesRouter } = require('./routes/additional-games.routes');
 const { getDatasetInfo } = require('./services/prompts.service');
 
 const app = express();
@@ -160,6 +161,7 @@ app.use('/api/', csrfProtection(allowedOrigins));
 // Protect sensitive backend/test/backup paths and private Excel/credential files from static serving
 const PRIVATE_STATIC_FILES = new Set([
   '/gamehub_final_35000_prompts.xlsx',
+  '/1250_extra_2d_games_g1751-g3000.xlsx',
   '/soisds_2d_game_team_wise_1750_games.xlsx',
   '/faculty_mentor_login_credentials.pdf',
   '/csda_final_teams_and_credentials.md',
@@ -485,13 +487,20 @@ app.get('/api/mentor/teams', requireMentor, rlDashboard, asyncHandler(async (req
 
   const teams = await Team.find({ facultyMentor: mentor.displayName }).select('-leaderContact -mentorMobile -accessCodeHash').sort({ teamId: 1 }).lean();
   const teamIdSet = new Set(teams.map(t => t.teamId));
-  const assignments = fetchedAlloc ? fetchedAlloc.assignments.filter(a => teamIdSet.has(normalizeTeamId(a.teamId))) : [];
-  const gameIds = [...new Set(assignments.map(a => a.gameId))];
-  const [games, progressHistory] = await Promise.all([
-    gameIds.length ? Game.find({ gameId: { $in: gameIds } }).lean() : Promise.resolve([]),
+  const assignments = fetchedAlloc ? fetchedAlloc.assignments.filter(a => teamIdSet.has(normalizeTeamId(a.teamId))).map(a => ({ ...a, allocationType: 'ORIGINAL' })) : [];
+  const addAllocs = teams.length ? await AdditionalGameAllocation.find({ teamId: { $in: [...teamIdSet] } }).sort({ slotOrder: 1, gameId: 1 }).lean() : [];
+  const combinedAssignments = [
+    ...assignments,
+    ...addAllocs.map(a => ({ gameId: a.gameId, teamId: a.teamId, allocationType: 'ADDITIONAL', source: a.source, slotOrder: a.slotOrder }))
+  ];
+  const gameIds = [...new Set(combinedAssignments.map(a => a.gameId))];
+  const [gamesRaw, progressHistory] = await Promise.all([
+    gameIds.length ? Game.find({ gameId: { $in: gameIds }, archived: false }).lean() : Promise.resolve([]),
     teams.length ? ProgressUpdate.find({ teamId: { $in: [...teamIdSet] } }).sort({ createdAt: -1 }).limit(100).lean() : Promise.resolve([])
   ]);
-  const payload = { ok: true, mentor: { username: mentor.username, displayName: mentor.displayName, mustChangePassword: mentor.mustChangePassword }, teams, assignments, games, progressHistory };
+  const addIdSet = new Set(addAllocs.map(a => String(a.gameId || '').toUpperCase().trim()));
+  const games = gamesRaw.map(g => ({ ...g, allocationType: addIdSet.has(String(g.gameId || '').toUpperCase().trim()) ? 'ADDITIONAL' : 'ORIGINAL' }));
+  const payload = { ok: true, mentor: { username: mentor.username, displayName: mentor.displayName, mustChangePassword: mentor.mustChangePassword }, teams, assignments: combinedAssignments, games, progressHistory };
   MemCache.set(cacheKey, payload, 30000);
   res.json(payload);
 }));
@@ -569,9 +578,17 @@ app.get('/api/portal/team/:teamId', rlSearch, asyncHandler(async (req, res) => {
     MemCache.set(`portal:${teamId}`, p0, 15000);
     return res.json(p0);
   }
-  const myIds = published.assignments.filter(a => normalizeTeamId(a.teamId) === teamId).map(a => a.gameId);
-  const games = await Game.find({ gameId: { $in: myIds } }).lean();
-  const payload = { team, published: true, games, announcements, progressHistory };
+  const myOrigIds = published.assignments.filter(a => normalizeTeamId(a.teamId) === teamId).map(a => String(a.gameId || '').toUpperCase().trim());
+  const addAllocs = await AdditionalGameAllocation.find({ teamId }).sort({ slotOrder: 1, gameId: 1 }).lean();
+  const myAddIds = addAllocs.map(a => String(a.gameId || '').toUpperCase().trim());
+  const allIds = [...new Set([...myOrigIds, ...myAddIds])];
+  const gameDocs = allIds.length ? await Game.find({ gameId: { $in: allIds }, archived: false }).lean() : [];
+  const gameMap = new Map(gameDocs.map(g => [String(g.gameId || '').toUpperCase().trim(), g]));
+  const origSet = new Set(myOrigIds);
+  const originalGames = myOrigIds.map(id => gameMap.get(id)).filter(Boolean).map(g => ({ ...g, allocationType: 'ORIGINAL' }));
+  const additionalGames = myAddIds.filter(id => !origSet.has(id)).map(id => gameMap.get(id)).filter(Boolean).map(g => ({ ...g, allocationType: 'ADDITIONAL' }));
+  const games = [...originalGames, ...additionalGames];
+  const payload = { team, published: true, games, originalGames, additionalGames, announcements, progressHistory };
   MemCache.set(`portal:${teamId}`, payload, 30000);
   res.json(payload);
 }));
@@ -687,6 +704,7 @@ app.use(createHodRouter({ rlAuth, rlPassReset, rlAdminSensitive, rlDashboard }))
 app.use(createObserverRouter({ rlAuth, rlDashboard }));
 app.use(createAssistantRouter());
 app.use(createPromptsRouter());
+app.use(createAdditionalGamesRouter({ rlAdminSensitive, rlDashboard, rlImport, memCache: MemCache }));
 
 // Centralized Error Handler (never leaks stack traces in production)
 app.use((err, req, res, _next) => {

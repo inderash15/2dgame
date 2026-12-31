@@ -1017,6 +1017,7 @@ const AdminUI = {
     if (tab === 'overview') this.renderOverview();
     if (tab === 'games') GameManager.render(1);
     if (tab === 'teams') TeamManager.render(1);
+    if (tab === 'additional-games' && window.AdditionalGamesModule) AdditionalGamesModule.load();
     if (tab === 'mentors') MentorAdminModule.render();
     if (tab === 'alloc-control') AllocationUI.render();
     if (tab === 'alloc-history') AllocationHistoryModule.render();

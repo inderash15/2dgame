@@ -82,6 +82,11 @@ models.Allocation.findOne = () => ({
     lean: async () => fakeAlloc
   })
 });
+models.AdditionalGameAllocation.find = () => ({
+  sort: () => ({
+    lean: async () => []
+  })
+});
 models.Game.find = (q) => ({
   lean: async () => {
     const ids = new Set(q?.gameId?.$in || []);

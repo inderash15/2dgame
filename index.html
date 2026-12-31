@@ -471,6 +471,7 @@
             <div class="sidebar-group-label">Core</div>
             <button type="button" class="sidebar-btn active" data-tab="overview" onclick="AdminUI.switchTab('overview')"><i data-lucide="layout-dashboard" width="16"></i><span class="sidebar-label">Dashboard</span></button>
             <button type="button" class="sidebar-btn" data-tab="teams" onclick="AdminUI.switchTab('teams')"><i data-lucide="users" width="16"></i><span class="sidebar-label">Team Management</span></button>
+            <button type="button" class="sidebar-btn" data-tab="additional-games" onclick="AdminUI.switchTab('additional-games')"><i data-lucide="layers" width="16"></i><span class="sidebar-label">Additional Game Mgmt</span></button>
             <button type="button" class="sidebar-btn" data-tab="mentors" onclick="AdminUI.switchTab('mentors')"><i data-lucide="graduation-cap" width="16"></i><span class="sidebar-label">Faculty Mentors</span></button>
 
             <div class="sidebar-group-label">GitHub &amp; Monitoring</div>
@@ -957,6 +958,9 @@
             </div>
 
             <!-- H. REPORTS & EXPORT CENTRE -->
+            <div id="admin-tab-additional-games" class="admin-tab">
+              <div id="adminAdditionalGamesContent"></div>
+            </div>
             <div id="admin-tab-reports-export" class="admin-tab">
               <div class="flex-between mb-2">
                 <div><h2 style="font-size:1.5rem;">Reports & Export Centre (ExcelJS + jsPDF)</h2><p class="text-muted text-sm">Download institutional Excel workbooks and PDF reports.</p></div>
@@ -1554,6 +1558,7 @@
   <script src="modules/observer-portal.js?v=20261218-1"></script>
   <script src="modules/team-intelligence.js?v=20261211-1"></script>
   <script src="modules/admin-dashboard.js?v=20261204-1"></script>
+  <script src="modules/additional-games.js?v=20270101-1"></script>
   <script src="modules/assistant-chat.js?v=20261204-1"></script>
   <script src="modules/pdf-report.js?v=20261228-1"></script>
   <script src="modules/faq-data-1.js?v=20261228-1"></script>

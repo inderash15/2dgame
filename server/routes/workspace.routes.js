@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const {
-  Team, Allocation, Game, TeamWorkspace, TeamTask, Milestone, ProgressUpdate, Announcement
+  Team, Allocation, AdditionalGameAllocation, Game, TeamWorkspace, TeamTask, Milestone, ProgressUpdate, Announcement
 } = require('../models');
 const { requireAuth, requireTeamLeader, requireAdmin, authorizeTeamAccess } = require('../middleware/auth');
 const { normalizeTeamId, cleanString, validateEnum, parseOptionalDate } = require('../middleware/validate');
@@ -26,13 +26,42 @@ async function ensureWorkspaceForTeam(teamId) {
 }
 
 async function getAllocatedGamesForTeam(teamId) {
-  const latestAlloc = await Allocation.findOne({ status: { $in: ['Published', 'Locked'] } }).sort({ createdAt: -1 }).lean();
-  if (!latestAlloc) return { published: false, games: [] };
-  const gameIds = (latestAlloc.assignments || [])
-    .filter(a => normalizeTeamId(a.teamId) === teamId)
-    .map(a => a.gameId);
-  const games = await Game.find({ gameId: { $in: gameIds } }).lean();
-  return { published: true, version: latestAlloc.version, games };
+  const normTid = normalizeTeamId(teamId);
+  const [latestAlloc, additionalAllocs] = await Promise.all([
+    Allocation.findOne({ status: { $in: ['Published', 'Locked'] } }).sort({ createdAt: -1 }).lean(),
+    AdditionalGameAllocation.find({ teamId: normTid }).sort({ slotOrder: 1, gameId: 1 }).lean()
+  ]);
+  if (!latestAlloc && additionalAllocs.length === 0) {
+    return { published: false, games: [], originalGames: [], additionalGames: [] };
+  }
+  const origIds = (latestAlloc?.assignments || [])
+    .filter(a => normalizeTeamId(a.teamId) === normTid)
+    .map(a => String(a.gameId || '').toUpperCase().trim());
+  const addIds = additionalAllocs.map(a => String(a.gameId || '').toUpperCase().trim());
+  const allIds = [...new Set([...origIds, ...addIds])];
+
+  const gameDocs = allIds.length ? await Game.find({ gameId: { $in: allIds }, archived: false }).lean() : [];
+  const gameMap = new Map(gameDocs.map(g => [String(g.gameId || '').toUpperCase().trim(), g]));
+
+  const originalGames = origIds
+    .map(id => gameMap.get(id))
+    .filter(Boolean)
+    .map(g => ({ ...g, allocationType: 'ORIGINAL' }));
+
+  const addSet = new Set(origIds);
+  const additionalGames = addIds
+    .filter(id => !addSet.has(id))
+    .map(id => gameMap.get(id))
+    .filter(Boolean)
+    .map(g => ({ ...g, allocationType: 'ADDITIONAL' }));
+
+  return {
+    published: Boolean(latestAlloc),
+    version: latestAlloc?.version || null,
+    games: [...originalGames, ...additionalGames],
+    originalGames,
+    additionalGames
+  };
 }
 
 async function buildWorkspacePayload(teamId) {
@@ -51,6 +80,8 @@ async function buildWorkspacePayload(teamId) {
     team,
     workspace: ws,
     allocatedGames: allocData.games,
+    originalGames: allocData.originalGames || [],
+    additionalGames: allocData.additionalGames || [],
     allocationPublished: allocData.published,
     selectedGame,
     tasks,
