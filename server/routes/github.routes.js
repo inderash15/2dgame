@@ -640,6 +640,7 @@ function createGitHubRouter() {
           difficulty: g.difficulty,
           coreMechanic: g.coreMechanic,
           description: g.description,
+          allocationType: g.allocationType || 'ORIGINAL',
           linked: Boolean(linkedRepo),
           repository: linkedRepo
         };
