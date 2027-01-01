@@ -50,6 +50,24 @@ window.PromptsModule = (() => {
     if (window.CopyProtectionModule) CopyProtectionModule.sync();
 
     loading = true;
+    if (typeof Utils !== 'undefined' && Utils.getApiBase && Utils.getApiBase() === null) {
+      loading = false;
+      const wsState = window.WorkspaceModule?.getState?.();
+      const games = wsState?.allocatedGames || [];
+      el.innerHTML = `
+        <div class="surface-card" style="padding:1.25rem;">
+          <div class="alert-box alert-info mb-2"><div><strong>Local Demo Mode:</strong> Protected 15-step Development Prompt decks are served from the backend dataset when MongoDB is connected.</div></div>
+          <h3 class="text-sm mb-1">Allocated Games (${games.length})</h3>
+          <div style="display:grid; gap:0.5rem;">
+            ${games.map(g => `
+              <div class="flex-between" style="padding:0.65rem 0.85rem; border:1px solid var(--fx-border, var(--border-subtle)); border-radius:12px;">
+                <div><span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span> <strong>${Utils.escapeHtml(g.title)}</strong> <span class="badge badge-blue">${Utils.escapeHtml(g.genre)}</span></div>
+                <span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span>
+              </div>`).join('') || '<div class="text-xs text-muted">No allocated games found.</div>'}
+          </div>
+        </div>`;
+      return;
+    }
     el.innerHTML = `<div class="surface-card" style="padding:1.5rem;"><div class="text-sm text-muted">Loading allocated game prompts…</div></div>`;
 
     try {

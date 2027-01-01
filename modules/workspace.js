@@ -29,7 +29,16 @@ window.WorkspaceModule = (() => {
     if (resolvedTab === 'prompts' && window.PromptsModule) PromptsModule.loadPrompts(pendingPromptGameId);
     pendingPromptGameId = '';
     if (resolvedTab === 'tasks' && window.TaskManagerModule) TaskManagerModule.render();
-    if (resolvedTab === 'github' && window.GitHubModule) GitHubModule.loadTeamGitHub();
+    if (resolvedTab === 'github') {
+      if (Utils.getApiBase() === null) {
+        const ghEl = document.getElementById('wsGitHubContent');
+        if (ghEl) {
+          ghEl.innerHTML = `<div class="alert-box alert-info"><div><strong>Local Demo Mode:</strong> GitHub App OAuth &amp; live commit webhooks require a connected backend database. Use the <strong>Overview</strong> tab to view your assigned games and team details.</div></div>`;
+        }
+      } else if (window.GitHubModule) {
+        GitHubModule.loadTeamGitHub();
+      }
+    }
     if (window.lucide) lucide.createIcons();
   }
 
@@ -46,6 +55,44 @@ window.WorkspaceModule = (() => {
   async function loadWorkspace() {
     if (!TeamAuthModule.isAuthenticated()) {
       App.navigate('team-auth');
+      return;
+    }
+    if (typeof Utils !== 'undefined' && Utils.getApiBase && Utils.getApiBase() === null) {
+      const sess = TeamAuthModule.getSession();
+      const tid = sess?.teamId;
+      const team = (AppState.teams || []).find(t => (t.teamId || t.teamNumber) === tid) || {
+        teamId: tid,
+        leaderName: sess?.leaderName || tid,
+        department: '—',
+        facultyMentor: '—',
+        completionPct: 0
+      };
+      const gameMap = new Map((AppState.games || []).map(g => [g.gameId, g]));
+      const allocList = (AppState.publishedAllocations?.length ? AppState.publishedAllocations : AppState.allocations) || [];
+      const allocatedGames = allocList
+        .filter(a => (a.teamId || a.teamNumber) === tid)
+        .map(a => gameMap.get(a.gameId))
+        .filter(Boolean);
+      const prog = (AppState.teamProgress && AppState.teamProgress[tid]) || { pct: team.completionPct || 0, status: team.progressStatus || 'Not Started' };
+      const anns = (AppState.announcements || []).filter(a => a.target === 'ALL' || a.target === tid);
+      state = {
+        team: { ...team, teamId: tid, completionPct: Number(prog.pct || 0) },
+        allocatedGames,
+        selectedGame: allocatedGames[0] || null,
+        workspace: {
+          selectedGameId: allocatedGames[0]?.gameId || '',
+          projectObjectives: [],
+          deadlines: [],
+          operationalProgress: { completionPct: Number(prog.pct || 0) }
+        },
+        tasks: [],
+        milestones: [],
+        announcements: anns
+      };
+      renderOverview();
+      if (window.TaskManagerModule) TaskManagerModule.setData([], []);
+      switchTab('overview');
+      if (window.lucide) lucide.createIcons();
       return;
     }
     try {
@@ -105,13 +152,97 @@ window.WorkspaceModule = (() => {
         <span class="text-muted"> · ${Utils.escapeHtml(a.actor)} (${new Date(a.createdAt).toLocaleString()})</span>
       </div>`).join('') || '<div class="text-xs text-muted">No workspace activity yet.</div>';
 
+    const totalGames = Math.max(1, (allocatedGames || []).length);
+    const ghRepos = Number(state.githubReposCount ?? workspace.githubReposCount ?? (state.repositories?.length || 0));
+    const ghCommits = Number(state.githubCommitCount ?? state.githubEventCount ?? workspace.githubEventCount ?? 0);
+    const tasksDone = (tasks || []).filter(t => t.status === 'Completed').length;
+    const tasksTotal = (tasks || []).length;
+    const msDone = (milestones || []).filter(m => m.status === 'Completed').length;
+    const msTotal = (milestones || []).length;
+    const subStatus = state.latestSubmission?.status || '';
+    const opPct = Number(op.completionPct || team.completionPct || 0);
+    const completionRatio = subStatus === 'Approved' || opPct >= 100
+      ? 1
+      : opPct > 0
+        ? Math.min(1, opPct / 100)
+        : (tasksTotal + msTotal > 0 ? Math.min(1, (tasksDone + msDone) / (tasksTotal + msTotal)) : 0);
+    const repoRatio = Math.min(1, ghRepos / totalGames);
+    const commitTarget = totalGames * 20;
+    const commitRatio = Math.min(1, ghCommits / commitTarget);
+    const overallScore = Math.max(0, Math.min(100, Math.round((completionRatio * 50) + (repoRatio * 25) + (commitRatio * 25))));
+    const litSegments = Math.round(overallScore / 10);
+
+    const ringSegmentsHtml = Array.from({ length: 10 }, (_, idx) => {
+      const startDeg = -90 + idx * 36 + 3;
+      const endDeg = -90 + (idx + 1) * 36 - 3;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const r = 46;
+      const cx = 60, cy = 60;
+      const x1 = (cx + r * Math.cos(toRad(startDeg))).toFixed(2);
+      const y1 = (cy + r * Math.sin(toRad(startDeg))).toFixed(2);
+      const x2 = (cx + r * Math.cos(toRad(endDeg))).toFixed(2);
+      const y2 = (cy + r * Math.sin(toRad(endDeg))).toFixed(2);
+      const isLit = idx < litSegments;
+      return `<path d="M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}" fill="none" stroke="${isLit ? '#F5CE75' : 'rgba(255,255,255,0.16)'}" stroke-width="10" stroke-linecap="butt" />`;
+    }).join('');
+
     container.innerHTML = `
       ${annHtml}
-      <div class="grid-4 mb-2">
-        <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">OPERATIONAL COMPLETION</div><div class="stat-value mt-1">${op.completionPct || 0}%</div><div class="text-xs text-muted">Tasks + Milestones + Activity + Submission</div></div>
-        <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">FACULTY ASSESSED</div><div class="stat-value mt-1" style="color:var(--accent-blue);">${team.completionPct || 0}%</div><div class="text-xs text-muted">${Utils.escapeHtml(team.progressStatus || 'Not Started')}</div></div>
-        <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TASKS COMPLETED</div><div class="stat-value mt-1" style="color:var(--accent-emerald);">${(tasks || []).filter(t => t.status === 'Completed').length} / ${(tasks || []).length}</div><div class="text-xs text-muted">Active workspace tasks</div></div>
-        <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">MILESTONES</div><div class="stat-value mt-1">${(milestones || []).filter(m => m.status === 'Completed').length} / ${(milestones || []).length}</div><div class="text-xs text-muted">${op.delayedMilestones || 0} delayed</div></div>
+      <div class="fx-hero-banner mb-2">
+        <div class="fx-hero-copy">
+          <div class="fx-hero-eyebrow">Welcome to GameHub</div>
+          <h2 class="fx-hero-title">Project <span>Overview</span></h2>
+          <p class="fx-hero-sub">Track your progress and manage your team projects efficiently.</p>
+          <div class="mt-1"><span class="badge badge-amber mono">${Utils.escapeHtml(team.teamId)}</span></div>
+        </div>
+        <div class="fx-hero-actions">
+          <div class="ws-score-ring-card" title="50% Game Completion + 25% Repo Connections + 25% (20+ Commits/Game)">
+            <svg class="ws-score-ring-svg" viewBox="0 0 120 120" aria-label="Overall Score ${overallScore} Percent">
+              <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
+              ${ringSegmentsHtml}
+              <circle cx="60" cy="60" r="35" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="3" stroke-dasharray="1.8 4.4" />
+              <circle cx="60" cy="60" r="29" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+              <text x="60" y="59" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800" font-family="Inter, system-ui, sans-serif">${overallScore}</text>
+              <text x="60" y="72" text-anchor="middle" fill="#E7DEC9" font-size="7.5" font-weight="700" letter-spacing="1.2" font-family="Inter, system-ui, sans-serif">PERCENT</text>
+            </svg>
+            <div class="ws-score-ring-meta mono">${ghRepos}/${totalGames} Repos · ${ghCommits}/${commitTarget} Commits</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ws-kpi-grid">
+        <div class="ws-kpi-card">
+          <div>
+            <div class="text-xs text-muted">OPERATIONAL COMPLETION</div>
+            <div class="stat-value mt-1">${op.completionPct || 0}%</div>
+            <div class="text-xs text-muted">Tasks + Milestones + Activity + Submission</div>
+          </div>
+          <div class="ws-kpi-icon" style="background:rgba(16,185,129,0.14); color:#059669;"><i data-lucide="check-circle-2" width="18"></i></div>
+        </div>
+        <div class="ws-kpi-card">
+          <div>
+            <div class="text-xs text-muted">FACULTY ASSESSED</div>
+            <div class="stat-value mt-1" style="color:var(--accent-blue);">${team.completionPct || 0}%</div>
+            <div class="text-xs text-muted">${Utils.escapeHtml(team.progressStatus || 'Not Started')}</div>
+          </div>
+          <div class="ws-kpi-icon" style="background:rgba(99,102,241,0.14); color:#4F46E5;"><i data-lucide="graduation-cap" width="18"></i></div>
+        </div>
+        <div class="ws-kpi-card">
+          <div>
+            <div class="text-xs text-muted">TASKS COMPLETED</div>
+            <div class="stat-value mt-1" style="color:var(--accent-emerald);">${(tasks || []).filter(t => t.status === 'Completed').length} / ${(tasks || []).length}</div>
+            <div class="text-xs text-muted">Active workspace tasks</div>
+          </div>
+          <div class="ws-kpi-icon" style="background:rgba(20,184,166,0.14); color:#0D9488;"><i data-lucide="check-square" width="18"></i></div>
+        </div>
+        <div class="ws-kpi-card">
+          <div>
+            <div class="text-xs text-muted">MILESTONES</div>
+            <div class="stat-value mt-1">${(milestones || []).filter(m => m.status === 'Completed').length} / ${(milestones || []).length}</div>
+            <div class="text-xs text-muted">${op.delayedMilestones || 0} delayed</div>
+          </div>
+          <div class="ws-kpi-icon" style="background:rgba(245,158,11,0.16); color:#D97706;"><i data-lucide="flag" width="18"></i></div>
+        </div>
       </div>
 
       ${(() => {
@@ -124,27 +255,42 @@ window.WorkspaceModule = (() => {
         const feedbackList = workspace.mentorFeedback || state.feedback || [];
         const latestFb = feedbackList.length ? feedbackList[feedbackList.length - 1] : null;
         return `
-          <div class="surface-card mb-2" style="padding:1rem;">
+          <div class="surface-card mb-2" style="padding:1.1rem 1.2rem;">
             <div class="flex-between mb-2">
-              <h3 class="text-sm" style="margin:0;">Team Leader Overview</h3>
-              <button type="button" class="btn btn-primary btn-sm" onclick="TeamIntelligenceModule.open('${Utils.escapeHtml(team.teamId)}', { roleHint: 'team_leader' })">Team Intelligence</button>
+              <div class="flex-center" style="gap:0.5rem;">
+                <i data-lucide="users" width="16" style="color:var(--fx-orange);"></i>
+                <h3 class="text-sm" style="margin:0;">Team Leader Overview</h3>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" style="background:var(--fx-gold-grad); color:#141311; border:none; border-radius:999px;" onclick="TeamIntelligenceModule.open('${Utils.escapeHtml(team.teamId)}', { roleHint: 'team_leader' })"><i data-lucide="bar-chart-2" width="14"></i> Team Intelligence</button>
             </div>
             <div class="grid-4" style="gap:0.75rem;">
-              <div style="padding:0.65rem;border:1px solid var(--border-subtle);border-radius:8px;">
-                <div class="text-xs text-muted">PENDING WORK</div>
-                <div class="text-sm mt-1"><strong>${pendingTasks}</strong> tasks · <strong>${pendingMilestones}</strong> milestones</div>
+              <div class="ws-summary-tile">
+                <div class="ws-summary-icon" style="background:rgba(59,130,246,0.14); color:#2563EB;"><i data-lucide="hourglass" width="16"></i></div>
+                <div>
+                  <div class="text-xs text-muted">PENDING WORK</div>
+                  <div class="text-sm mt-1"><strong>${pendingTasks}</strong> tasks · <strong>${pendingMilestones}</strong> milestones</div>
+                </div>
               </div>
-              <div style="padding:0.65rem;border:1px solid var(--border-subtle);border-radius:8px;">
-                <div class="text-xs text-muted">GITHUB STATS</div>
-                <div class="text-sm mt-1"><strong>${ghRepos}</strong> repos · <strong>${ghEvents}</strong> events</div>
+              <div class="ws-summary-tile">
+                <div class="ws-summary-icon" style="background:rgba(16,185,129,0.14); color:#059669;"><i data-lucide="git-branch" width="16"></i></div>
+                <div>
+                  <div class="text-xs text-muted">GITHUB STATS</div>
+                  <div class="text-sm mt-1"><strong>${ghRepos}</strong> repos · <strong>${ghEvents}</strong> events</div>
+                </div>
               </div>
-              <div style="padding:0.65rem;border:1px solid var(--border-subtle);border-radius:8px;">
-                <div class="text-xs text-muted">SUBMISSION & EVAL</div>
-                <div class="text-sm mt-1"><strong>${Utils.escapeHtml(latestSub?.status || 'Not Submitted')}</strong>${latestEval ? ` · Score: ${Utils.escapeHtml(latestEval.totalScore ?? latestEval.score ?? '—')}` : ''}</div>
+              <div class="ws-summary-tile">
+                <div class="ws-summary-icon" style="background:rgba(139,92,246,0.14); color:#7C3AED;"><i data-lucide="upload-cloud" width="16"></i></div>
+                <div>
+                  <div class="text-xs text-muted">SUBMISSION &amp; EVAL</div>
+                  <div class="text-sm mt-1"><strong>${Utils.escapeHtml(latestSub?.status || 'Not Submitted')}</strong>${latestEval ? ` · Score: ${Utils.escapeHtml(latestEval.totalScore ?? latestEval.score ?? '—')}` : ''}</div>
+                </div>
               </div>
-              <div style="padding:0.65rem;border:1px solid var(--border-subtle);border-radius:8px;">
-                <div class="text-xs text-muted">MENTOR FEEDBACK</div>
-                <div class="text-xs mt-1 text-muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${latestFb ? Utils.escapeHtml(latestFb.comment || latestFb.message || 'Feedback received') : 'No feedback yet'}</div>
+              <div class="ws-summary-tile">
+                <div class="ws-summary-icon" style="background:rgba(245,158,11,0.16); color:#D97706;"><i data-lucide="message-square" width="16"></i></div>
+                <div style="min-width:0;">
+                  <div class="text-xs text-muted">MENTOR FEEDBACK</div>
+                  <div class="text-xs mt-1 text-muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${latestFb ? Utils.escapeHtml(latestFb.comment || latestFb.message || 'Feedback received') : 'No feedback yet'}</div>
+                </div>
               </div>
             </div>
           </div>
@@ -161,7 +307,7 @@ window.WorkspaceModule = (() => {
             <div><div class="text-xs text-muted">FACULTY MENTOR</div><strong>${Utils.escapeHtml(team.facultyMentor)}</strong></div>
           </div>
           ${selectedGame ? `
-            <div style="padding:0.85rem; background:var(--bg-elevated); border-radius:10px; border:1px solid var(--border-subtle);">
+            <div class="ws-game-highlight">
               <div class="flex-between mb-1">
                 <span class="badge badge-purple mono">${Utils.escapeHtml(selectedGame.gameId)}</span>
                 <span class="badge ${Utils.diffBadgeClass(selectedGame.difficulty)}">${Utils.escapeHtml(selectedGame.difficulty)}</span>

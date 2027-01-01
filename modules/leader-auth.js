@@ -71,6 +71,34 @@ window.TeamAuthModule = (() => {
     e.preventDefault();
     const teamId = document.getElementById('teamLoginId').value.trim();
     const password = document.getElementById('teamLoginPassword').value;
+
+    if (typeof Utils !== 'undefined' && Utils.getApiBase && Utils.getApiBase() === null) {
+      const normId = Utils.normalizeTeamNumber(teamId);
+      if ((!AppState.teams || AppState.teams.length === 0) && window.location.protocol.startsWith('http') && window.App?.autoHydrateRoster) {
+        await App.autoHydrateRoster();
+      }
+      const team = (AppState.teams || []).find(t => (t.teamId || t.teamNumber) === normId);
+      if (!team) {
+        Utils.toast(`Team ${normId || teamId} not found in demo roster.`, 'error');
+        return;
+      }
+      const reg = String(team.registerNumber || '').trim();
+      if (!reg || String(password || '').trim().toUpperCase() !== reg.toUpperCase()) {
+        Utils.toast('Invalid Team ID or Register Number.', 'error');
+        return;
+      }
+      setSession({
+        teamId: team.teamId || team.teamNumber,
+        username: team.teamId || team.teamNumber,
+        leaderName: team.leaderName,
+        token: 'local-demo-team'
+      });
+      syncNav();
+      Utils.toast(`Welcome, ${team.leaderName} (${team.teamId || team.teamNumber}) — Local Demo Mode`, 'success');
+      App.navigate('team-workspace');
+      return;
+    }
+
     try {
       const data = await ApiClient.post('/api/team/auth/login', { teamId, password }, { roleHint: 'team_leader' });
       setSession(data);
