@@ -357,42 +357,43 @@ window.WorkspaceModule = (() => {
         const totalCount = origList.length + addList.length;
 
         const renderGameCard = (g, isAdditional) => `
-          <div class="prompt-alloc-card">
-            <div class="flex-between mb-1" style="gap:0.3rem; flex-wrap:wrap;">
-              <div class="flex-center" style="gap:0.3rem;">
-                <span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span>
-                ${isAdditional ? '<span class="badge badge-additional">ADDITIONAL</span>' : ''}
+          <div class="surface-card interactive game-card portal-game-card"${isAdditional ? ' style="border-left:3px solid #d4af37;"' : ''}>
+            <div>
+              <div class="flex-between" style="gap:0.35rem; flex-wrap:wrap;">
+                <div class="flex-center" style="gap:0.3rem;">
+                  <span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span>
+                  ${isAdditional ? '<span class="badge badge-additional">ADDITIONAL</span>' : ''}
+                </div>
+                <span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span>
               </div>
-              <span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span>
+              <h3 class="game-card-title">${Utils.escapeHtml(g.title)}</h3>
+              <span class="badge badge-blue mb-1">${Utils.escapeHtml(g.genre)}</span>
+              <div class="text-xs text-muted mt-1"><strong>Mechanic:</strong> ${Utils.escapeHtml(g.coreMechanic || '—')}</div>
+              <p class="game-card-desc">${Utils.escapeHtml(g.description || '')}</p>
             </div>
-            <div class="text-sm"><strong>${Utils.escapeHtml(g.title)}</strong></div>
-            <div class="text-xs text-muted mb-1">${Utils.escapeHtml(g.genre)}</div>
-            ${isAdditional ? `
-              <div class="text-xs text-muted mb-1" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${Utils.escapeHtml(g.description || g.coreMechanic || '')}</div>
-            ` : ''}
-            <div class="flex-center" style="gap:0.35rem; margin-top:auto; flex-wrap:wrap;">
-              ${isAdditional ? `<button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="WorkspaceModule.openGameDetail('${Utils.escapeHtml(g.gameId)}')">View Details</button>` : ''}
-              <button type="button" class="btn ${isAdditional ? 'btn-primary' : 'btn-secondary'} btn-sm" style="flex:1;" onclick="WorkspaceModule.openPrompts('${Utils.escapeHtml(g.gameId)}')">View Development Prompts</button>
+            <div style="display:grid; gap:0.4rem;">
+              <button type="button" class="btn team-card-pill-btn" onclick="WorkspaceModule.openGameDetail('${Utils.escapeHtml(g.gameId)}')">View Full Details →</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="width:100%;" onclick="WorkspaceModule.openPrompts('${Utils.escapeHtml(g.gameId)}')">View Development Prompts</button>
             </div>
           </div>
         `;
 
         if (!totalCount) return '';
         return `
-          <div class="surface-card mb-2" style="padding:1.2rem;">
-            <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
-              <h3 class="text-sm" style="margin:0;">Existing Games (${origList.length}) — Development Prompts</h3>
+          <div class="mb-2">
+            <div class="flex-between mb-1" style="flex-wrap:wrap; gap:0.5rem;">
+              <strong class="text-sm">Existing Games (${origList.length})</strong>
               <span class="badge ${totalCount === 10 ? 'badge-green' : 'badge-blue'} mono">Total Allocated Games: ${totalCount}/10</span>
             </div>
-            <div class="prompt-alloc-grid">
+            <div class="portal-games-grid">
               ${origList.map(g => renderGameCard(g, false)).join('')}
             </div>
           </div>
           ${addList.length ? `
-            <div class="surface-card mb-2" style="padding:1.2rem; border-left:3px solid #d4af37;">
+            <div class="mt-3 mb-2" style="padding-top:1rem; border-top:2px solid rgba(212,175,55,0.4);">
               <div class="flex-between mb-1" style="flex-wrap:wrap; gap:0.5rem;">
-                <div class="flex-center" style="gap:0.5rem;">
-                  <h3 class="text-sm" style="margin:0;">Additional Games (${addList.length})</h3>
+                <div class="flex-center" style="gap:0.45rem;">
+                  <strong class="text-sm">Additional Games (${addList.length})</strong>
                   <span class="badge badge-additional">ADDITIONAL</span>
                 </div>
                 <span class="badge badge-green mono">Total Allocated Games: ${totalCount}/10</span>
@@ -400,7 +401,7 @@ window.WorkspaceModule = (() => {
               <div class="alert-box alert-warn mb-2" style="padding:0.65rem 0.85rem; font-size:0.8rem;">
                 <strong>Purely Additional:</strong> Complete your original <strong>${origList.length}</strong> allocated games first before starting these ${addList.length} additional games.
               </div>
-              <div class="prompt-alloc-grid">
+              <div class="portal-games-grid">
                 ${addList.map(g => renderGameCard(g, true)).join('')}
               </div>
             </div>

@@ -49,6 +49,9 @@
         <button type="button" class="nav-btn" data-nav="library" data-tooltip="Game Catalog (1,750)" onclick="App.navigate('library')">
           <i data-lucide="library" width="15"></i><span class="nav-btn-label">Catalog</span>
         </button>
+        <button type="button" class="nav-btn" data-nav="extras" data-tooltip="Remaining Unallocated Games" onclick="App.navigate('extras')">
+          <i data-lucide="package-open" width="15"></i><span class="nav-btn-label">Extras</span>
+        </button>
         <button type="button" class="nav-btn" data-nav="faq" data-tooltip="FAQ &amp; Help Center" onclick="App.navigate('faq')">
           <i data-lucide="help-circle" width="15"></i><span class="nav-btn-label">FAQ</span>
         </button>
@@ -136,6 +139,7 @@
       <button class="drawer-btn" data-nav="observer-login" id="drawerObserverBtn" onclick="App.navigate('observer-login')"><i data-lucide="eye" width="18"></i> Observer Portal</button>
       <button class="drawer-btn" data-nav="observer-dashboard" id="drawerObserverDashBtn" style="display:none;" onclick="App.navigate('observer-dashboard')"><i data-lucide="eye" width="18"></i> Observer Monitoring</button>
       <button class="drawer-btn" data-nav="library" onclick="App.navigate('library')"><i data-lucide="library" width="18"></i> Game Catalog (1,750)</button>
+      <button class="drawer-btn" data-nav="extras" onclick="App.navigate('extras')"><i data-lucide="package-open" width="18"></i> Remaining Games (Extras)</button>
       <button class="drawer-btn" data-nav="faq" onclick="App.navigate('faq')"><i data-lucide="help-circle" width="18"></i> FAQ &amp; Help Center</button>
       <button class="drawer-btn" data-nav="admin-login" id="drawerLoginBtn" onclick="App.navigate('admin-login')"><i data-lucide="shield" width="18"></i> Admin Portal</button>
       <button class="drawer-btn" data-nav="admin-dashboard" id="drawerDashboardBtn" style="display:none;" onclick="App.navigate('admin-dashboard')"><i data-lucide="layout-dashboard" width="18"></i> Admin Dashboard</button>
@@ -1482,6 +1486,15 @@
         <div id="faqCenterRoot"></div>
       </div>
     </section>
+
+    <!-- ====================================================================
+         SECTION 11: OPEN EXTRAS / REMAINING UNALLOCATED GAMES PORTAL
+         ==================================================================== -->
+    <section id="section-extras" class="page-section">
+      <div class="container" style="padding-top:1.8rem; padding-bottom:2.5rem;">
+        <div id="extrasPublicRoot"></div>
+      </div>
+    </section>
   </main>
 
   <!-- FOOTER -->
@@ -1559,6 +1572,7 @@
   <script src="modules/team-intelligence.js?v=20261211-1"></script>
   <script src="modules/admin-dashboard.js?v=20261204-1"></script>
   <script src="modules/additional-games.js?v=20270101-2"></script>
+  <script src="modules/extras-public.js?v=20270101-1"></script>
   <script src="modules/assistant-chat.js?v=20261204-1"></script>
   <script src="modules/pdf-report.js?v=20261229-1"></script>
   <script src="modules/faq-data-1.js?v=20261228-1"></script>

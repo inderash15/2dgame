@@ -283,6 +283,60 @@ function createAdditionalGamesRouter({ rlAdminSensitive, rlDashboard, rlImport, 
   });
 
   // ==========================================================================
+  // PUBLIC / OPEN PORTAL: Remaining unallocated reserve games (read-only)
+  // ==========================================================================
+  router.get('/api/portal/extras', dash, async (req, res, next) => {
+    try {
+      const snapshot = await getAllocationSnapshot();
+      const q = String(req.query.q || '').trim().toLowerCase();
+      const genre = String(req.query.genre || '').trim();
+      const difficulty = String(req.query.difficulty || '').trim();
+      const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+      const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 60));
+
+      let list = snapshot.extras.map(g => ({
+        gameId: g.gameId,
+        title: g.title,
+        genre: g.genre || 'General',
+        difficulty: g.difficulty || 'Medium',
+        coreMechanic: g.coreMechanic || '',
+        description: g.description || '',
+        objective: g.objective || '',
+        level1Focus: g.level1Focus || '',
+        level2Focus: g.level2Focus || '',
+        allocationType: 'EXTRA'
+      }));
+      const genres = [...new Set(list.map(g => g.genre).filter(Boolean))].sort();
+      if (genre) list = list.filter(g => g.genre === genre);
+      if (difficulty) list = list.filter(g => g.difficulty === difficulty);
+      if (q) {
+        list = list.filter(g =>
+          String(g.gameId || '').toLowerCase().includes(q) ||
+          String(g.title || '').toLowerCase().includes(q) ||
+          String(g.genre || '').toLowerCase().includes(q) ||
+          String(g.coreMechanic || '').toLowerCase().includes(q) ||
+          String(g.description || '').toLowerCase().includes(q)
+        );
+      }
+
+      const total = list.length;
+      const items = list.slice((page - 1) * limit, page * limit);
+      res.json({
+        ok: true,
+        total,
+        totalRemaining: snapshot.extras.length,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+        genres,
+        items
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ==========================================================================
   // OBSERVER: Read-only statistics only (NO Extras list)
   // ==========================================================================
   router.get('/api/observer/additional-games/stats', requireObserver, dash, async (_req, res, next) => {
