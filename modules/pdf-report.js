@@ -647,7 +647,7 @@ window.PdfReportModule = (() => {
       return exportHodSubpage(tab);
     }
     if (activeSec === 'section-team-workspace') {
-      const tab = document.querySelector('#section-team-workspace .sidebar-btn.active')?.dataset?.wsTab || 'overview';
+      const tab = document.querySelector('#section-team-workspace .sidebar-btn.active')?.dataset?.wsTab || 'github';
       return exportWorkspaceSubpage(tab);
     }
     if (activeSec === 'section-team-lookup' && window.ExportModule?.exportTeamPDF) {

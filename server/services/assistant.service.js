@@ -159,7 +159,7 @@ async function gatherLiveContext(question, user) {
         .filter(a => normalizeTeamId(a.teamId) === t.teamId)
         .map(a => a.gameId);
       const [ws, tasks, milestones, subs, evals, teamGames] = await Promise.all([
-        TeamWorkspace.findOne({ teamId: t.teamId }).select('selectedGameId projectTitle operationalProgress githubInstallation').lean(),
+        TeamWorkspace.findOne({ teamId: t.teamId }).select('selectedGameId projectTitle operationalProgress githubInstallation githubInstallations').lean(),
         TeamTask.find({ teamId: t.teamId }).select('title status priority deadline').limit(15).lean(),
         Milestone.find({ teamId: t.teamId }).select('title status dueDate').limit(10).lean(),
         ProjectSubmission.find({ teamId: t.teamId, isLatest: true }).select('version projectTitle status submittedAt').lean(),
@@ -174,6 +174,11 @@ async function gatherLiveContext(question, user) {
         totalCommits: teamRepos.reduce((s, r) => s + (r.commitCount || 0), 0),
         operationalProgress: ws?.operationalProgress || null,
         githubInstallation: ws?.githubInstallation?.installationId ? ws.githubInstallation : null,
+        githubInstallations: Array.isArray(ws?.githubInstallations) ? ws.githubInstallations.map(i => ({
+          installationId: i.installationId,
+          accountLogin: i.accountLogin,
+          accountType: i.accountType
+        })) : [],
         tasksCount: tasks.length,
         tasks: tasks.slice(0, 8),
         milestones,

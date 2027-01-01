@@ -19,89 +19,67 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.395.0/dist/umd/lucide.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=20261228-12" />
+  <link rel="stylesheet" href="styles.css?v=20261229-3" />
 </head>
-<body class="has-icon-rail">
+<body>
 
-  <!-- COLLAPSIBLE VERTICAL ICON RAIL (DESKTOP / TABLET) -->
-  <aside class="icon-rail no-print" id="mainIconRail" aria-label="Primary Sidebar Navigation">
-    <div class="rail-header">
-      <button type="button" class="rail-brand-btn" onclick="App.navigate('home')" data-tooltip="SoISDS GameHub" aria-label="SoISDS GameHub Home">
-        <span class="rail-brand-mark"><i data-lucide="gamepad-2" width="18"></i></span>
-        <span class="rail-label rail-brand-text"><strong>GameHub</strong></span>
-      </button>
-    </div>
-
-    <nav class="rail-nav" id="mainNavLinks">
-      <div class="rail-group-label rail-label">Navigate</div>
-      <button type="button" class="rail-btn nav-btn active" data-nav="home" data-tooltip="Home" onclick="App.navigate('home')">
-        <i data-lucide="home" width="18"></i><span class="rail-label">Home</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="lookup" data-tooltip="Team Lookup" onclick="App.navigate('lookup')">
-        <i data-lucide="compass" width="18"></i><span class="rail-label">Team Lookup</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="team-auth" id="navTeamAuthBtn" data-tooltip="Workspace Login" onclick="App.navigate('team-auth')">
-        <i data-lucide="folder-kanban" width="18"></i><span class="rail-label">Workspace</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="team-workspace" id="navTeamWorkspaceBtn" style="display:none;" data-tooltip="My Workspace" onclick="App.navigate('team-workspace')">
-        <i data-lucide="folder-kanban" width="18"></i><span class="rail-label">My Workspace</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="library" data-tooltip="Game Catalog (1,750)" onclick="App.navigate('library')">
-        <i data-lucide="library" width="18"></i><span class="rail-label">Catalog</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="faq" data-tooltip="FAQ &amp; Help Center" onclick="App.navigate('faq')">
-        <i data-lucide="help-circle" width="18"></i><span class="rail-label">FAQ &amp; Help Center</span>
-      </button>
-
-      <div class="rail-divider" role="separator"></div>
-      <div class="rail-group-label rail-label">Portals</div>
-
-      <button type="button" class="rail-btn nav-btn" data-nav="mentor-login" id="navMentorBtn" data-tooltip="Mentor Portal" onclick="App.navigate('mentor-login')">
-        <i data-lucide="graduation-cap" width="18"></i><span class="rail-label">Mentor Portal</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="mentor-dashboard" id="navMentorDashBtn" style="display:none;" data-tooltip="Mentor Dashboard" onclick="App.navigate('mentor-dashboard')">
-        <i data-lucide="graduation-cap" width="18"></i><span class="rail-label">Mentor Dashboard</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="hod-login" id="navHodBtn" data-tooltip="HOD Portal" onclick="App.navigate('hod-login')">
-        <i data-lucide="building-2" width="18"></i><span class="rail-label">HOD Portal</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="hod-dashboard" id="navHodDashBtn" style="display:none;" data-tooltip="HOD Dashboard" onclick="App.navigate('hod-dashboard')">
-        <i data-lucide="building-2" width="18"></i><span class="rail-label">HOD Dashboard</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="observer-login" id="navObserverBtn" data-tooltip="Observer Portal" onclick="App.navigate('observer-login')">
-        <i data-lucide="eye" width="18"></i><span class="rail-label">Observer</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="observer-dashboard" id="navObserverDashBtn" style="display:none;" data-tooltip="Observer Monitoring" onclick="App.navigate('observer-dashboard')">
-        <i data-lucide="eye" width="18"></i><span class="rail-label">Observer</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="admin-login" id="navLoginBtn" data-tooltip="Admin Portal" onclick="App.navigate('admin-login')">
-        <i data-lucide="shield" width="18"></i><span class="rail-label">Admin</span>
-      </button>
-      <button type="button" class="rail-btn nav-btn" data-nav="admin-dashboard" id="navDashboardBtn" style="display:none;" data-tooltip="Admin Dashboard" onclick="App.navigate('admin-dashboard')">
-        <i data-lucide="layout-dashboard" width="18"></i><span class="rail-label">Admin</span>
-      </button>
-    </nav>
-
-    <div class="rail-footer">
-      <button type="button" class="rail-btn rail-toggle-btn" id="railToggleBtn" onclick="NavResponsive.toggleRail()" aria-expanded="false" data-tooltip="Expand Sidebar" title="Expand Sidebar">
-        <i data-lucide="panel-left-open" width="18" class="rail-icon-expand"></i>
-        <i data-lucide="panel-left-close" width="18" class="rail-icon-collapse"></i>
-        <span class="rail-label">Collapse</span>
-      </button>
-    </div>
-  </aside>
-
-  <!-- COMPACT TOP HEADER -->
+  <!-- TOP NAVIGATION BAR -->
   <header class="navbar top-header no-print">
     <div class="container navbar-inner">
       <div class="topbar-left">
         <div class="brand" onclick="App.navigate('home')">
+          <span class="rail-brand-mark"><i data-lucide="gamepad-2" width="16"></i></span>
           <span class="brand-wordmark"><span class="brand-light">SoISDS</span> <strong id="brandPlatformName">GameHub</strong></span>
         </div>
-        <span class="nav-pill-meta" id="brandAcadYear">2026–27</span>
-        <span class="topbar-sep" aria-hidden="true">/</span>
-        <span class="topbar-breadcrumb" id="topbarBreadcrumb">Home</span>
       </div>
+
+      <nav class="nav-pill-center" id="mainNavLinks" aria-label="Primary Navigation">
+        <button type="button" class="nav-btn active" data-nav="home" data-tooltip="Home" onclick="App.navigate('home')">
+          <i data-lucide="home" width="15"></i><span class="nav-btn-label">Home</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="lookup" data-tooltip="Team Lookup" onclick="App.navigate('lookup')">
+          <i data-lucide="compass" width="15"></i><span class="nav-btn-label">Lookup</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="team-auth" id="navTeamAuthBtn" data-tooltip="Workspace Login" onclick="App.navigate('team-auth')">
+          <i data-lucide="folder-kanban" width="15"></i><span class="nav-btn-label">Workspace</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="team-workspace" id="navTeamWorkspaceBtn" style="display:none;" data-tooltip="My Workspace" onclick="App.navigate('team-workspace')">
+          <i data-lucide="folder-kanban" width="15"></i><span class="nav-btn-label">Workspace</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="library" data-tooltip="Game Catalog (1,750)" onclick="App.navigate('library')">
+          <i data-lucide="library" width="15"></i><span class="nav-btn-label">Catalog</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="faq" data-tooltip="FAQ &amp; Help Center" onclick="App.navigate('faq')">
+          <i data-lucide="help-circle" width="15"></i><span class="nav-btn-label">FAQ</span>
+        </button>
+
+        <span class="top-nav-divider" role="separator" aria-hidden="true"></span>
+
+        <button type="button" class="nav-btn" data-nav="mentor-login" id="navMentorBtn" data-tooltip="Mentor Portal" onclick="App.navigate('mentor-login')">
+          <i data-lucide="graduation-cap" width="15"></i><span class="nav-btn-label">Mentor</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="mentor-dashboard" id="navMentorDashBtn" style="display:none;" data-tooltip="Mentor Dashboard" onclick="App.navigate('mentor-dashboard')">
+          <i data-lucide="graduation-cap" width="15"></i><span class="nav-btn-label">Mentor</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="hod-login" id="navHodBtn" data-tooltip="HOD Portal" onclick="App.navigate('hod-login')">
+          <i data-lucide="building-2" width="15"></i><span class="nav-btn-label">HOD</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="hod-dashboard" id="navHodDashBtn" style="display:none;" data-tooltip="HOD Dashboard" onclick="App.navigate('hod-dashboard')">
+          <i data-lucide="building-2" width="15"></i><span class="nav-btn-label">HOD</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="observer-login" id="navObserverBtn" data-tooltip="Observer Portal" onclick="App.navigate('observer-login')">
+          <i data-lucide="eye" width="15"></i><span class="nav-btn-label">Observer</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="observer-dashboard" id="navObserverDashBtn" style="display:none;" data-tooltip="Observer Monitoring" onclick="App.navigate('observer-dashboard')">
+          <i data-lucide="eye" width="15"></i><span class="nav-btn-label">Observer</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="admin-login" id="navLoginBtn" data-tooltip="Admin Portal" onclick="App.navigate('admin-login')">
+          <i data-lucide="shield" width="15"></i><span class="nav-btn-label">Admin</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="admin-dashboard" id="navDashboardBtn" style="display:none;" data-tooltip="Admin Dashboard" onclick="App.navigate('admin-dashboard')">
+          <i data-lucide="layout-dashboard" width="15"></i><span class="nav-btn-label">Admin</span>
+        </button>
+      </nav>
 
       <span class="mobile-page-title" id="mobilePageTitle">Home</span>
 
@@ -116,10 +94,6 @@
           <span class="theme-switch-knob"></span>
         </button>
         <button type="button" class="btn btn-secondary btn-pill nav-cta-desktop" onclick="PdfReportModule.exportCurrentView()" title="Export current page as formatted PDF report"><i data-lucide="file-text" width="14"></i> Export PDF</button>
-        <button type="button" class="btn btn-primary btn-pill nav-cta-desktop" onclick="App.navigate('lookup')">Find My Games</button>
-        <button class="mobile-menu-btn" id="mobileMenuToggle" aria-label="Open Navigation Menu" aria-expanded="false" onclick="App.openMobileDrawer()">
-          <i data-lucide="menu" width="20"></i>
-        </button>
       </div>
     </div>
   </header>
@@ -148,9 +122,7 @@
   <aside class="mobile-drawer no-print" id="mobileDrawer" aria-label="Mobile Navigation" aria-hidden="true">
     <div class="mobile-drawer-header">
       <span class="brand-wordmark"><span class="brand-light">SoISDS</span> <strong>GameHub</strong></span>
-      <button class="btn btn-icon-ghost" id="mobileDrawerClose" aria-label="Close Navigation Menu" onclick="App.closeMobileDrawer()">
-        <i data-lucide="x" width="18"></i>
-      </button>
+      <button type="button" class="btn btn-icon-ghost" id="mobileDrawerClose" aria-label="Close Navigation Menu" onclick="App.closeMobileDrawer()">✕</button>
     </div>
     <nav class="mobile-drawer-links">
       <button class="drawer-btn" data-nav="home" onclick="App.navigate('home')"><i data-lucide="home" width="18"></i> Home</button>
@@ -168,11 +140,6 @@
       <button class="drawer-btn" data-nav="admin-login" id="drawerLoginBtn" onclick="App.navigate('admin-login')"><i data-lucide="shield" width="18"></i> Admin Portal</button>
       <button class="drawer-btn" data-nav="admin-dashboard" id="drawerDashboardBtn" style="display:none;" onclick="App.navigate('admin-dashboard')"><i data-lucide="layout-dashboard" width="18"></i> Admin Dashboard</button>
     </nav>
-    <div class="mobile-drawer-footer">
-      <button class="btn btn-secondary" style="width:100%;" onclick="App.toggleTheme(); App.closeMobileDrawer();">
-        <i data-lucide="sun-moon" width="16"></i> Switch Light / Dark Theme
-      </button>
-    </div>
   </aside>
 
   <main>
@@ -344,38 +311,36 @@
     <!-- SECTION 2: TEAM LEADER PORTAL -->
     <section id="section-lookup" class="page-section">
       <div class="container" style="padding-top:1.8rem;">
-        <div class="flex-between mb-2 no-print">
-          <div>
-            <h1 style="font-size:1.9rem;">Team Leader Portal</h1>
-            <p class="text-muted text-sm">Enter your Team ID (e.g., T050) to view your published game allocation, announcements, and progress status.</p>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="App.navigate('faq')"><i data-lucide="help-circle" width="15"></i> FAQ &amp; Help Center</button>
-        </div>
+        <div id="lookupSearchHeader" class="no-print" style="max-width:500px; margin:2.2rem auto 1.25rem;">
+          <div class="glass-card" style="padding:2rem;">
+            <div class="flex-center mb-2">
+              <div class="brand-icon"><i data-lucide="crosshair"></i></div>
+              <div>
+                <h1 style="font-size:1.45rem; margin:0;">Team Leader Portal</h1>
+                <p class="text-muted text-xs" style="margin:0.15rem 0 0;">Enter your Team ID (e.g., T050) to view your published game allocation, announcements, and progress status.</p>
+              </div>
+            </div>
 
-        <div class="surface-card mb-3 no-print" style="padding:1.15rem;">
-          <form class="grid-3" onsubmit="UserPortal.handleLookupSubmit(event)" style="align-items:end;">
-            <div>
-              <label class="form-label">Team ID (e.g., T001)</label>
-              <input type="text" id="lookupTeamInput" class="form-control" autocomplete="username" placeholder="e.g., T050" required />
-            </div>
-            <div>
-              <label class="form-label">Team Access Code (Optional in Local Demo)</label>
-              <input type="password" id="lookupAccessCode" class="form-control" autocomplete="current-password" placeholder="Required if enforced in Settings" />
-            </div>
-            <div class="flex-center">
-              <button type="submit" class="btn btn-primary"><i data-lucide="search" width="16"></i> Find My Games</button>
-              <button type="button" class="btn btn-secondary" onclick="UserPortal.clearLookup()">Reset</button>
-            </div>
-          </form>
-        </div>
+            <form onsubmit="UserPortal.handleLookupSubmit(event)">
+              <div class="form-group">
+                <label class="form-label">Team ID (e.g., T001)</label>
+                <input type="text" id="lookupTeamInput" class="form-control" autocomplete="username" placeholder="e.g., T050" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Team Access Code (Optional in Local Demo)</label>
+                <input type="password" id="lookupAccessCode" class="form-control" autocomplete="current-password" placeholder="Required if enforced in Settings" />
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;"><i data-lucide="search" width="16"></i> Find My Games</button>
+            </form>
 
-        <div id="lookupResultArea">
-          <div class="empty-state">
-            <div class="empty-icon"><i data-lucide="crosshair" width="26"></i></div>
-            <h3>Enter Your Team ID</h3>
-            <p class="text-muted text-sm mt-1">Enter your Team ID (e.g., <strong>T050</strong>) to view your team profile, announcements, and assigned 2D games.</p>
+            <div class="flex-between mt-2 text-xs text-muted">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="UserPortal.clearLookup()">Reset</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="App.navigate('faq')"><i data-lucide="help-circle" width="14"></i> FAQ &amp; Help Center</button>
+            </div>
           </div>
         </div>
+
+        <div id="lookupResultArea"></div>
       </div>
     </section>
 
@@ -398,7 +363,7 @@
               <option value="">All Difficulties</option><option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option>
             </select>
             <select id="libSortSelect" class="form-control" onchange="LibraryModule.render(1)">
-              <option value="id_asc">Sort: Game ID (G0001→)</option><option value="title_asc">Sort: Title (A→Z)</option><option value="title_desc">Sort: Title (Z→A)</option>
+              <option value="id_asc">Sort: Game ID (G0001→G1750)</option><option value="title_asc">Sort: Title (A→Z)</option><option value="title_desc">Sort: Title (Z→A)</option>
             </select>
           </div>
         </div>
@@ -569,6 +534,32 @@
 
             <!-- A. DASHBOARD OVERVIEW -->
             <div id="admin-tab-overview" class="admin-tab active">
+              <!-- Obsidian & Gold Hero Banner -->
+              <div class="fx-hero-banner">
+                <div class="fx-hero-copy">
+                  <div class="fx-hero-eyebrow">Welcome back, <span id="adminHeroUser">admin</span></div>
+                  <h2 class="fx-hero-title">GameHub <span>Dashboard</span></h2>
+                  <p class="fx-hero-sub">Monitor event activity, track contributions and manage the platform efficiently.</p>
+                </div>
+                <div class="fx-hero-actions">
+                  <button type="button" class="btn btn-sm btn-hero-glass" onclick="PdfReportModule.exportCurrentView()"><i data-lucide="file-text" width="15"></i> Export PDF</button>
+                </div>
+              </div>
+
+              <!-- Filter & Status Pill Bar -->
+              <div class="fx-filter-bar">
+                <div class="fx-pill-group">
+                  <button type="button" class="fx-pill-tab active" onclick="AdminUI.switchTab('overview')"><i data-lucide="bar-chart-2" width="14"></i> Dashboard</button>
+                  <button type="button" class="fx-pill-tab" onclick="AdminUI.switchTab('alloc-control')"><i data-lucide="check-circle-2" width="14"></i> Published</button>
+                  <button type="button" class="fx-pill-tab" onclick="AdminUI.switchTab('teams')"><i data-lucide="unlock" width="14"></i> Unlocked</button>
+                  <button type="button" class="fx-pill-tab" onclick="AdminUI.switchTab('games')"><i data-lucide="layout-grid" width="14"></i> All</button>
+                </div>
+                <div class="flex-center" style="gap:0.5rem;">
+                  <button type="button" class="fx-icon-btn" onclick="AdminDashboardModule.refreshLive(true)" title="Sync Dashboard"><i data-lucide="refresh-cw" width="15"></i></button>
+                  <span class="fx-year-chip"><i data-lucide="calendar" width="14" style="color:var(--fx-orange);"></i> Academic Year: <strong>2026-27</strong></span>
+                </div>
+              </div>
+
               <!-- Automated Risk Alerts Panel -->
               <div class="surface-card fx-risk-panel mb-2" id="adminRiskAlertsPanel">
                 <div class="flex-between mb-1">
@@ -581,6 +572,31 @@
                 </div>
                 <div id="adminRiskAlertsList" class="fx-risk-list">
                   <div class="text-xs text-muted">Loading risk alerts...</div>
+                </div>
+              </div>
+
+              <!-- Top Analytics Row (matching Executive Layout) -->
+              <div class="fx-analytics-grid">
+                <div class="fx-chart-card fx-span-6">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">Department-Wise Team Distribution</div>
+                      <div class="fx-chart-sub">Registered teams across academic departments</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="AdminUI.switchTab('teams')">View Details →</button>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartDeptTeams"></canvas></div>
+                </div>
+
+                <div class="fx-chart-card fx-span-6">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">Faculty Mentor-Wise Team Load</div>
+                      <div class="fx-chart-sub">Teams assigned per faculty mentor</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="AdminUI.switchTab('mentors')">View Details →</button>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartMentorTeams"></canvas></div>
                 </div>
               </div>
 
@@ -670,7 +686,7 @@
                 <span id="kpiValidationStatus">Pending</span>
               </div>
 
-              <!-- Analytics Visualizations -->
+              <!-- Bottom Analytics Row -->
               <div class="fx-analytics-grid">
                 <div class="fx-chart-card fx-span-4">
                   <div class="fx-chart-head">
@@ -692,26 +708,6 @@
                     <span class="badge badge-amber" id="badgeChartGitHub">Multi-Repo</span>
                   </div>
                   <div class="fx-chart-wrap"><canvas id="chartGitHubActivity"></canvas></div>
-                </div>
-
-                <div class="fx-chart-card fx-span-4">
-                  <div class="fx-chart-head">
-                    <div>
-                      <div class="fx-chart-title">Department-Wise Team Distribution</div>
-                      <div class="fx-chart-sub">Registered teams across academic departments</div>
-                    </div>
-                  </div>
-                  <div class="fx-chart-wrap"><canvas id="chartDeptTeams"></canvas></div>
-                </div>
-
-                <div class="fx-chart-card fx-span-8">
-                  <div class="fx-chart-head">
-                    <div>
-                      <div class="fx-chart-title">Faculty Mentor-Wise Team Load</div>
-                      <div class="fx-chart-sub">Teams assigned per faculty mentor</div>
-                    </div>
-                  </div>
-                  <div class="fx-chart-wrap"><canvas id="chartMentorTeams"></canvas></div>
                 </div>
               </div>
             </div>
@@ -749,7 +745,11 @@
             <div id="admin-tab-teams" class="admin-tab">
               <div class="flex-between mb-2">
                 <div><h2 style="font-size:1.5rem;">Team Management</h2><p class="text-muted text-sm">Admin-only contact info, edit team details, and manage Team Leader Workspace activation.</p></div>
-                <div class="flex-center">
+                <div class="flex-center" style="gap:0.5rem; flex-wrap:wrap;">
+                  <div class="fx-pill-group" role="group" aria-label="Team View Mode">
+                    <button type="button" class="fx-pill-tab active" id="btnTeamViewTable" onclick="TeamManager.setViewMode('table')"><i data-lucide="table-2" width="14"></i> Table</button>
+                    <button type="button" class="fx-pill-tab" id="btnTeamViewCards" onclick="TeamManager.setViewMode('cards')"><i data-lucide="layout-grid" width="14"></i> Cards</button>
+                  </div>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="PdfReportModule.exportAdminSubpage('teams')"><i data-lucide="file-text" width="15"></i> Export PDF Report</button>
                   <button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.openModal()"><i data-lucide="key-round" width="15"></i> Team Leader Activation</button>
                   <span class="badge badge-blue" id="adminTeamCountBadge">0 Teams</span>
@@ -766,12 +766,13 @@
                 </div>
               </div>
 
-              <div class="table-wrap">
+              <div class="table-wrap" id="adminTeamsTableWrap">
                 <table>
                   <thead><tr><th>Team ID</th><th>Dept</th><th>Leader</th><th>Register No</th><th>GitHub Status</th><th>Faculty Mentor</th><th>Mentor Mobile</th><th>Games</th><th>Actions</th></tr></thead>
                   <tbody id="adminTeamsTbody"></tbody>
                 </table>
               </div>
+              <div id="adminTeamsCards" class="team-cards-grid" style="display:none;"></div>
               <div id="adminTeamsPagination" class="flex-center mt-2" style="justify-content:center;"></div>
             </div>
 
@@ -891,7 +892,11 @@
             <div id="admin-tab-mentors" class="admin-tab">
               <div class="flex-between mb-2">
                 <div><h2 style="font-size:1.5rem;">Faculty Mentor Management</h2><p class="text-muted text-sm">Auto-synced from the team roster. Manage accounts, password resets, status, and team reassignments.</p></div>
-                <div class="flex-center">
+                <div class="flex-center" style="gap:0.5rem; flex-wrap:wrap;">
+                  <div class="fx-pill-group" role="group" aria-label="Mentor View Mode">
+                    <button type="button" class="fx-pill-tab active" id="btnMentorViewTable" onclick="MentorAdminModule.setViewMode('table')"><i data-lucide="table-2" width="14"></i> Table</button>
+                    <button type="button" class="fx-pill-tab" id="btnMentorViewCards" onclick="MentorAdminModule.setViewMode('cards')"><i data-lucide="layout-grid" width="14"></i> Cards</button>
+                  </div>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="PdfReportModule.exportAdminSubpage('mentors')"><i data-lucide="file-text" width="15"></i> Export PDF Report</button>
                   <button class="btn btn-secondary btn-sm" onclick="AdminHodAccounts.openModal()"><i data-lucide="building-2" width="15"></i> Department HOD Accounts</button>
                   <button class="btn btn-secondary btn-sm" onclick="MentorAdminModule.openReassignModal()">Reassign Team to Mentor</button>
@@ -901,12 +906,13 @@
               <div class="surface-card mb-2" style="padding:1rem;">
                 <input type="text" id="adminMentorSearch" class="form-control" placeholder="Search mentor name or username..." oninput="MentorAdminModule.render()" />
               </div>
-              <div class="table-wrap">
+              <div class="table-wrap" id="adminMentorsTableWrap">
                 <table>
                   <thead><tr><th>Mentor Name</th><th>Username</th><th>Teams</th><th>Progress Summary</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead>
                   <tbody id="adminMentorsTbody"></tbody>
                 </table>
               </div>
+              <div id="adminMentorsCards" class="team-cards-grid" style="display:none;"></div>
             </div>
 
             <!-- F. TEAM PROGRESS MANAGEMENT -->
@@ -1426,30 +1432,27 @@
             </div>
 
             <div class="sidebar-group-label">My Workspace</div>
-            <button class="sidebar-btn active" data-ws-tab="overview" onclick="WorkspaceModule.switchTab('overview')"><i data-lucide="layout-dashboard" width="16"></i><span class="sidebar-label">Project Overview</span></button>
+            <button class="sidebar-btn" data-ws-tab="overview" onclick="WorkspaceModule.switchTab('overview')"><i data-lucide="layout-dashboard" width="16"></i><span class="sidebar-label">Project Overview</span></button>
             <button class="sidebar-btn" data-ws-tab="prompts" onclick="WorkspaceModule.switchTab('prompts')"><i data-lucide="sparkles" width="16"></i><span class="sidebar-label">Development Prompts</span></button>
             <button class="sidebar-btn" data-ws-tab="tasks" onclick="WorkspaceModule.switchTab('tasks')"><i data-lucide="check-square" width="16"></i><span class="sidebar-label">Task Board</span></button>
-            <button class="sidebar-btn" data-ws-tab="milestones" onclick="WorkspaceModule.switchTab('milestones')"><i data-lucide="flag" width="16"></i><span class="sidebar-label">Milestones</span></button>
-            <button class="sidebar-btn" data-ws-tab="github" onclick="WorkspaceModule.switchTab('github')"><i data-lucide="git-branch" width="16"></i><span class="sidebar-label">GitHub Repository</span></button>
-            <button class="sidebar-btn" data-ws-tab="files" onclick="WorkspaceModule.switchTab('files')"><i data-lucide="folder" width="16"></i><span class="sidebar-label">Project Files</span></button>
-
-            <div class="sidebar-group-label">Delivery & Review</div>
-            <button class="sidebar-btn" data-ws-tab="submissions" onclick="WorkspaceModule.switchTab('submissions')"><i data-lucide="upload-cloud" width="16"></i><span class="sidebar-label">Submissions</span></button>
-            <button class="sidebar-btn" data-ws-tab="progress" onclick="WorkspaceModule.switchTab('progress')"><i data-lucide="radar" width="16"></i><span class="sidebar-label">Live Progress</span></button>
-            <button class="sidebar-btn" data-ws-tab="feedback" onclick="WorkspaceModule.switchTab('feedback')"><i data-lucide="message-square" width="16"></i><span class="sidebar-label">Faculty Feedback</span></button>
-            <button class="sidebar-btn" data-ws-tab="evaluations" onclick="WorkspaceModule.switchTab('evaluations')"><i data-lucide="award" width="16"></i><span class="sidebar-label">Evaluation Results</span></button>
-            <button class="sidebar-btn" data-ws-tab="faq" onclick="WorkspaceModule.switchTab('faq')"><i data-lucide="help-circle" width="16"></i><span class="sidebar-label">FAQ &amp; Help Center</span></button>
+            <button class="sidebar-btn active" data-ws-tab="github" onclick="WorkspaceModule.switchTab('github')"><i data-lucide="git-branch" width="16"></i><span class="sidebar-label">GitHub Repository</span></button>
 
             <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px solid var(--border-subtle); width:100%; display:grid; gap:0.4rem;">
               <button class="btn btn-secondary btn-sm" style="width:100%;" onclick="TeamAuthModule.openChangePasswordModal()"><i data-lucide="key" width="14"></i><span class="sidebar-label">Password</span></button>
               <button class="btn btn-danger btn-sm" style="width:100%;" onclick="TeamAuthModule.logout()"><i data-lucide="log-out" width="14"></i><span class="sidebar-label">Logout</span></button>
+            </div>
+
+            <div class="ws-sidebar-promo">
+              <div class="fx-promo-crown" style="background:rgba(200,138,30,0.18); color:#B87B14;"><i data-lucide="trophy" width="18"></i></div>
+              <strong style="display:block; font-size:0.8rem;">Build · Play · Learn</strong>
+              <span style="display:block; font-size:0.68rem; opacity:0.75; margin-top:0.15rem;">Together in GameHub</span>
             </div>
           </aside>
 
           <div class="admin-content">
             <div class="surface-card admin-topbar">
               <div class="breadcrumb">
-                <span>Workspace</span> <i data-lucide="chevron-right" width="14"></i> <strong id="wsBreadcrumb">Project Overview</strong>
+                <span>Workspace</span> <i data-lucide="chevron-right" width="14"></i> <strong id="wsBreadcrumb">GitHub Repository</strong>
               </div>
               <div class="flex-center">
                 <button type="button" class="btn btn-secondary btn-sm" onclick="PdfReportModule.exportCurrentView()"><i data-lucide="file-text" width="14"></i> Export PDF</button>
@@ -1458,17 +1461,10 @@
               </div>
             </div>
 
-            <div id="ws-tab-overview" class="ws-tab active"><div id="wsOverviewContent"></div></div>
+            <div id="ws-tab-overview" class="ws-tab"><div id="wsOverviewContent"></div></div>
             <div id="ws-tab-prompts" class="ws-tab"><div id="wsPromptsContent"></div></div>
             <div id="ws-tab-tasks" class="ws-tab"><div id="wsTasksContent"></div></div>
-            <div id="ws-tab-milestones" class="ws-tab"><div id="wsMilestonesContent"></div></div>
-            <div id="ws-tab-github" class="ws-tab"><div id="wsGitHubContent"></div></div>
-            <div id="ws-tab-files" class="ws-tab"><div id="wsFilesContent"></div></div>
-            <div id="ws-tab-submissions" class="ws-tab"><div id="wsSubmissionsContent"></div></div>
-            <div id="ws-tab-progress" class="ws-tab"><div id="wsProgressContent"></div></div>
-            <div id="ws-tab-feedback" class="ws-tab"><div id="wsFeedbackContent"></div></div>
-            <div id="ws-tab-evaluations" class="ws-tab"><div id="wsEvaluationsContent"></div></div>
-            <div id="ws-tab-faq" class="ws-tab"><div id="wsFaqContent"></div></div>
+            <div id="ws-tab-github" class="ws-tab active"><div id="wsGitHubContent"></div></div>
           </div>
         </div>
       </div>
@@ -1517,7 +1513,7 @@
 
         <div class="footer-col">
           <div class="footer-col-title">Event</div>
-          <div class="footer-meta">Academic Year: <strong>2026–27</strong></div>
+          <div class="footer-meta">Academic Year: <strong id="brandAcadYear">2026–27</strong></div>
           <div class="footer-meta">1,750 Games · 20 Prompts / Game</div>
           <button type="button" class="footer-link" onclick="PdfReportModule.exportCurrentView()">Export Current View PDF</button>
           <button type="button" class="footer-link" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })">Back to Top ↑</button>
@@ -1545,12 +1541,12 @@
   <div id="toastContainer" class="toast-container no-print"></div>
 
   <script src="modules/api-client.js?v=20261228-1"></script>
-  <script src="modules/leader-auth.js?v=20261130-2"></script>
-  <script src="modules/workspace.js?v=20261228-2"></script>
+  <script src="modules/leader-auth.js?v=20261229-1"></script>
+  <script src="modules/workspace.js?v=20261229-1"></script>
   <script src="modules/copy-protection.js?v=20261228-1"></script>
   <script src="modules/prompts.js?v=20261228-4"></script>
   <script src="modules/task-manager.js?v=20261130-2"></script>
-  <script src="modules/github-integration.js?v=20261223-1"></script>
+  <script src="modules/github-integration.js?v=20261229-2"></script>
   <script src="modules/submissions.js?v=20261130-3"></script>
   <script src="modules/monitoring.js?v=20261130-3"></script>
   <script src="modules/evaluation.js?v=20261130-2"></script>
@@ -1560,14 +1556,14 @@
   <script src="modules/admin-dashboard.js?v=20261204-1"></script>
   <script src="modules/additional-games.js?v=20270101-1"></script>
   <script src="modules/assistant-chat.js?v=20261204-1"></script>
-  <script src="modules/pdf-report.js?v=20261228-1"></script>
+  <script src="modules/pdf-report.js?v=20261229-1"></script>
   <script src="modules/faq-data-1.js?v=20261228-1"></script>
   <script src="modules/faq-data-2.js?v=20261228-1"></script>
   <script src="modules/faq-data-3.js?v=20261228-1"></script>
   <script src="modules/faq-data-4.js?v=20261228-1"></script>
   <script src="modules/faq-data-5.js?v=20261228-1"></script>
   <script src="modules/faq-center.js?v=20261228-1"></script>
-  <script src="modules/nav-responsive.js?v=20261228-2"></script>
+  <script src="modules/nav-responsive.js?v=20261229-1"></script>
   <script src="app.js?v=20261228-2"></script>
 </body>
 </html>

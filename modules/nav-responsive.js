@@ -1,8 +1,6 @@
 'use strict';
 
 window.NavResponsive = (() => {
-  const RAIL_KEY = 'gh_rail_expanded_v1';
-
   const PAGE_LABELS = {
     home: 'Home',
     lookup: 'Team Lookup',
@@ -20,27 +18,9 @@ window.NavResponsive = (() => {
     'admin-dashboard': 'Admin Portal'
   };
 
-  let expanded = false;
-  let bound = false;
-
-  function applyRailState() {
-    document.body?.classList.toggle('rail-expanded', expanded);
-    const btn = document.getElementById('railToggleBtn');
-    if (btn) {
-      btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-      btn.setAttribute('title', expanded ? 'Collapse Sidebar' : 'Expand Sidebar');
-    }
-  }
-
-  function toggleRail() {
-    expanded = !expanded;
-    try { localStorage.setItem(RAIL_KEY, expanded ? '1' : '0'); } catch { /* ignore */ }
-    applyRailState();
-  }
-
   function syncActive(sec) {
     const key = String(sec || 'home');
-    document.querySelectorAll('.rail-btn, .mobile-bottom-btn').forEach((btn) => {
+    document.querySelectorAll('.nav-btn, .mobile-bottom-btn, .drawer-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.nav === key);
     });
     const label = PAGE_LABELS[key] || 'GameHub';
@@ -52,29 +32,12 @@ window.NavResponsive = (() => {
 
   // Keep backwards-compatible stub methods for older callers
   function close() {}
-  function toggle() { toggleRail(); }
+  function toggleRail() {}
+  function toggle() {}
 
   function init() {
-    try {
-      expanded = localStorage.getItem(RAIL_KEY) === '1';
-    } catch {
-      expanded = false;
-    }
-    applyRailState();
     const activeSec = document.querySelector('.page-section.active')?.id?.replace(/^section-/, '') || 'home';
     syncActive(activeSec);
-
-    if (!bound) {
-      bound = true;
-      document.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b' && window.innerWidth > 1024) {
-          const tag = (document.activeElement?.tagName || '').toLowerCase();
-          if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-          e.preventDefault();
-          toggleRail();
-        }
-      });
-    }
   }
 
   if (document.readyState === 'loading') {
@@ -83,5 +46,5 @@ window.NavResponsive = (() => {
     init();
   }
 
-  return { init, toggleRail, toggle, close, syncActive, isExpanded: () => expanded };
+  return { init, toggleRail, toggle, close, syncActive, isExpanded: () => false };
 })();

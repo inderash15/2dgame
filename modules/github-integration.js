@@ -4,7 +4,11 @@ window.GitHubModule = (() => {
   const PENDING_TOKEN_KEY = 'gh_pending_install_token_v1';
   let pendingSelectionToken = null;
   let pendingNotice = null;
+  let pendingError = null;
   let availableReposCache = [];
+  let syncFeedback = null;
+  let repoSearchQuery = '';
+  let repoOwnerFilter = '';
 
   function checkCallbackParam() {
     try {
@@ -13,12 +17,14 @@ window.GitHubModule = (() => {
       const params = new URLSearchParams(window.location.search);
       const token = params.get('github_install');
       const pend = params.get('github_install_pending');
+      const errMsg = params.get('github_install_error');
       if (token) {
         pendingSelectionToken = token;
         sessionStorage.setItem(PENDING_TOKEN_KEY, token);
       }
       if (pend) pendingNotice = 'Installation request sent to your GitHub organization administrator. Return once approved.';
-      if (token || pend) {
+      if (errMsg) pendingError = errMsg;
+      if (token || pend || errMsg) {
         const cleanUrl = window.location.pathname + window.location.hash;
         window.history.replaceState({}, document.title, cleanUrl);
       }
@@ -30,19 +36,83 @@ window.GitHubModule = (() => {
     try { sessionStorage.removeItem(PENDING_TOKEN_KEY); } catch { /* ignore */ }
   }
 
+  function getFilteredAvailableRepos(availRepos = availableReposCache) {
+    const q = String(repoSearchQuery || '').trim().toLowerCase();
+    const ownerFilter = String(repoOwnerFilter || '').trim().toLowerCase();
+    return (availRepos || []).filter(r => {
+      const acct = String(r.accountLogin || r.owner?.login || r.owner || '').toLowerCase();
+      if (ownerFilter && acct !== ownerFilter) return false;
+      if (!q) return true;
+      const fullName = String(r.fullName || r.full_name || '').toLowerCase();
+      const name = String(r.name || r.repositoryName || '').toLowerCase();
+      return fullName.includes(q) || name.includes(q) || acct.includes(q);
+    });
+  }
+
   function renderRepoDropdownOptions(availRepos) {
     if (!availRepos.length) {
-      return '<option value="">No repositories accessible (click Install / Manage GitHub App)</option>';
+      const emptyMsg = availableReposCache.length > 0
+        ? 'No repositories match your current search/account filter'
+        : 'No repositories accessible (click + Add GitHub Account above)';
+      return `<option value="">${Utils.escapeHtml(emptyMsg)}</option>`;
     }
-    return '<option value="">Select a GitHub repository...</option>' + availRepos.map(r => {
+    const formatOpt = (r) => {
       const disabled = r.alreadyLinkedToThisTeam || r.linkedToOtherTeam;
+      const ownerLogin = r.accountLogin || r.owner?.login || r.owner || '';
+      const repoIdVal = r.repositoryId || r.id || 0;
+      const fullNameVal = r.fullName || r.full_name || '';
+      const isPriv = r.isPrivate ?? r.private;
+      const branch = r.defaultBranch || r.default_branch || 'main';
       const suffix = r.alreadyLinkedToThisTeam
         ? ` (Linked to ${r.linkedGameId})`
         : r.linkedToOtherTeam
           ? ' (Owned by another team)'
-          : ` (${r.isPrivate ? 'Private' : 'Public'} · ${r.defaultBranch})`;
-      return `<option value="${Utils.escapeHtml(r.fullName)}" data-repo-id="${r.repositoryId}" ${disabled ? 'disabled' : ''}>${Utils.escapeHtml(r.fullName)}${Utils.escapeHtml(suffix)}</option>`;
-    }).join('');
+          : ` (@${ownerLogin} · ${isPriv ? 'Private' : 'Public'} · ${branch})`;
+      return `<option value="${Utils.escapeHtml(fullNameVal)}" data-repo-id="${repoIdVal}" data-installation-id="${r.installationId || 0}" ${disabled ? 'disabled' : ''}>${Utils.escapeHtml(fullNameVal)}${Utils.escapeHtml(suffix)}</option>`;
+    };
+
+    const grouped = new Map();
+    for (const r of availRepos) {
+      const acct = r.accountLogin || r.owner?.login || r.owner || 'GitHub Account';
+      if (!grouped.has(acct)) grouped.set(acct, []);
+      grouped.get(acct).push(r);
+    }
+
+    if (grouped.size <= 1) {
+      return '<option value="">Select a GitHub repository...</option>' + availRepos.map(formatOpt).join('');
+    }
+    const optgroups = [...grouped.entries()].map(([acct, list]) =>
+      `<optgroup label="@${Utils.escapeHtml(acct)} (${list.length})">${list.map(formatOpt).join('')}</optgroup>`
+    ).join('');
+    return '<option value="">Select a repository from any linked member account...</option>' + optgroups;
+  }
+
+  function filterRepoDropdowns() {
+    const searchEl = document.getElementById('ghRepoSearchInput');
+    const ownerEl = document.getElementById('ghRepoOwnerFilter');
+    if (searchEl) repoSearchQuery = searchEl.value || '';
+    if (ownerEl) repoOwnerFilter = ownerEl.value || '';
+    const filtered = getFilteredAvailableRepos();
+    const optsHtml = renderRepoDropdownOptions(filtered);
+    document.querySelectorAll('select[id^="repoSelect_"]').forEach((sel) => {
+      const prev = sel.value;
+      sel.innerHTML = optsHtml;
+      if (prev && [...sel.options].some(o => o.value === prev && !o.disabled)) {
+        sel.value = prev;
+      }
+    });
+    const countEl = document.getElementById('ghRepoFilterCount');
+    if (countEl) {
+      countEl.textContent = `${filtered.length} of ${availableReposCache.length} repos shown`;
+    }
+  }
+
+  function prefillSyncUsername(username = '') {
+    const input = document.getElementById('ghSyncAccountInput');
+    if (!input) return;
+    input.value = String(username || '').replace(/^@/, '').trim();
+    input.focus();
+    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   async function loadTeamGitHub() {
@@ -58,6 +128,9 @@ window.GitHubModule = (() => {
       ]);
 
       const { configured, installation, summary } = reposData;
+      const installations = Array.isArray(reposData.installations) && reposData.installations.length
+        ? reposData.installations
+        : (installation?.installationId ? [installation] : []);
       const games = gamesData.games || [];
       const unlinkedGames = gamesData.unlinkedGames || [];
       const totalAllocated = gamesData.totalAllocated || 0;
@@ -67,11 +140,13 @@ window.GitHubModule = (() => {
 
       availableReposCache = [];
       let availError = '';
-      if (configured && (pendingSelectionToken || installation?.installationId)) {
+      let installationErrors = [];
+      if (configured && (pendingSelectionToken || installations.length > 0)) {
         try {
           const q = pendingSelectionToken ? `?selectionToken=${encodeURIComponent(pendingSelectionToken)}` : '';
           const availData = await ApiClient.get(`/api/github/me/available-repositories${q}`, { roleHint: 'team_leader' });
           availableReposCache = availData.repositories || [];
+          installationErrors = availData.installationErrors || [];
           if (pendingSelectionToken) clearPendingSelection();
         } catch (err) {
           availError = err.message;
@@ -84,6 +159,11 @@ window.GitHubModule = (() => {
         : '';
       pendingNotice = null;
 
+      const errorBanner = pendingError
+        ? `<div class="alert-box alert-danger mb-2">${Utils.escapeHtml(pendingError)}</div>`
+        : '';
+      pendingError = null;
+
       const configWarning = !configured
         ? `<div class="alert-box alert-warn mb-2"><strong>GitHub App Pending Configuration:</strong> Administrator must configure <code>GITHUB_APP_ID</code>, <code>GITHUB_APP_SLUG</code>, and <code>GITHUB_PRIVATE_KEY</code> on the server.</div>`
         : '';
@@ -92,22 +172,124 @@ window.GitHubModule = (() => {
         ? `<div class="alert-box alert-warn mb-2">${Utils.escapeHtml(availError)}</div>`
         : '';
 
-      const hasInstall = Boolean(installation?.installationId || availableReposCache.length > 0);
+      const errByInst = new Map((installationErrors || []).map(e => [Number(e.installationId), e]));
+      const partialErrBanner = installationErrors.length > 0
+        ? `<div class="alert-box alert-warn mb-2">${installationErrors.map(e => `Could not fetch repositories from <strong>@${Utils.escapeHtml(e.accountLogin || String(e.installationId))}</strong>: ${Utils.escapeHtml(e.error)}`).join('<br>')}</div>`
+        : '';
+
+      const hasInstall = Boolean(installations.length > 0 || availableReposCache.length > 0);
       const activityFilterId = document.getElementById('ghActivityGameFilter')?.value || '';
       const filteredActivities = activities.filter(a => !activityFilterId || a.gameId === activityFilterId);
 
+      const maxSlotTarget = Math.max(4, installations.length);
+      const syncBanner = syncFeedback
+        ? `<div class="alert-box ${syncFeedback.type === 'error' ? 'alert-danger' : 'alert-success'} mt-2" id="ghSyncFeedback">${Utils.escapeHtml(syncFeedback.message)}</div>`
+        : `<div id="ghSyncFeedback" style="display:none;"></div>`;
+
+      const connectionsSectionHtml = `
+        <div class="surface-card mb-2" style="padding:1.25rem;">
+          <div class="flex-between mb-2" style="gap:0.65rem; flex-wrap:wrap;">
+            <div>
+              <div class="text-xs text-muted" style="letter-spacing:0.06em; font-weight:700;">GITHUB CONNECTIONS</div>
+              <h3 class="text-sm" style="margin-top:0.15rem;">Team Member Personal GitHub Accounts</h3>
+              <p class="text-xs text-muted">Each team member can link their own personal GitHub account independently without overwriting other teammates.</p>
+            </div>
+            <div class="flex-center" style="gap:0.5rem; flex-wrap:wrap;">
+              <span class="badge ${installations.length >= 4 ? 'badge-green' : installations.length > 0 ? 'badge-blue' : 'badge-amber'}">Connected Accounts: ${installations.length}/${maxSlotTarget}</span>
+              ${configured ? `<button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.startInstall()">+ Add GitHub Account</button>` : ''}
+            </div>
+          </div>
+
+          ${(installations.length > 0 || configured) ? `
+            <div class="gh-accounts-grid">
+              ${installations.map((inst, idx) => {
+                const errInfo = errByInst.get(Number(inst.installationId));
+                const login = inst.accountLogin || String(inst.installationId);
+                const initials = login.slice(0, 2).toUpperCase();
+                const avatar = inst.avatarUrl
+                  ? `<img src="${Utils.escapeHtml(inst.avatarUrl)}" alt="@${Utils.escapeHtml(login)}" width="34" height="34" style="border-radius:10px; border:1px solid var(--border-subtle); flex-shrink:0; object-fit:cover;" />`
+                  : `<span style="width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; font-size:0.74rem; font-weight:700; background:var(--gold-soft); color:var(--gold-deep); border:1px solid var(--border-subtle); flex-shrink:0;">${Utils.escapeHtml(initials)}</span>`;
+                return `
+                  <div class="gh-account-card">
+                    <div class="gh-account-card-head">
+                      ${avatar}
+                      <span class="badge ${errInfo ? 'badge-rose' : 'badge-green'}" style="font-size:0.66rem;">Member ${idx + 1} · ${errInfo ? 'Check Access' : 'Connected'}</span>
+                    </div>
+                    <div style="min-width:0;">
+                      <div class="text-sm" style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@${Utils.escapeHtml(login)}</div>
+                      <div class="text-xs text-muted mono mt-1" title="Installation #${Utils.escapeHtml(inst.installationId)}">#${Utils.escapeHtml(inst.installationId)} · ${errInfo ? 'Error' : 'Active'}</div>
+                    </div>
+                    <button type="button" class="btn btn-danger btn-sm" style="width:100%; border-radius:999px;" onclick="GitHubModule.removeInstallation(${Number(inst.installationId)}, '${Utils.escapeHtml(login)}')" aria-label="Disconnect @${Utils.escapeHtml(login)}">Disconnect</button>
+                  </div>`;
+              }).join('')}
+              ${Array.from({ length: Math.max(0, maxSlotTarget - installations.length) }, (_, slotOffset) => {
+                const slotNum = installations.length + slotOffset + 1;
+                if (configured && slotOffset === 0) {
+                  return `
+                    <form onsubmit="GitHubModule.syncExistingInstallation(event)" class="gh-account-card">
+                      <div class="gh-account-card-head">
+                        <span style="width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; background:var(--gold-soft); color:var(--gold-deep); border:1px solid var(--border-subtle); flex-shrink:0;"><i data-lucide="user-plus" width="16"></i></span>
+                        <span class="badge badge-amber" style="font-size:0.66rem;">Member ${slotNum} · Sync</span>
+                      </div>
+                      <div>
+                        <label for="ghSyncAccountInput" class="text-xs" style="display:block; font-weight:700; margin-bottom:0.35rem;">Sync GitHub Account by Username</label>
+                        <input type="text" id="ghSyncAccountInput" class="form-control" style="width:100%;" placeholder="GitHub username (e.g., member2)" required />
+                      </div>
+                      <button type="submit" id="ghSyncAccountBtn" class="btn btn-secondary btn-sm" style="width:100%; border-radius:999px;">Sync Account</button>
+                      ${syncBanner}
+                    </form>`;
+                }
+                return `
+                  <div class="gh-account-card" style="border-style:dashed;">
+                    <div class="gh-account-card-head">
+                      <span style="width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; background:var(--bg-elevated); color:var(--text-muted); border:1px solid var(--border-subtle); flex-shrink:0;"><i data-lucide="user" width="16"></i></span>
+                      <span class="badge badge-slate" style="font-size:0.66rem;">Member ${slotNum} · Open</span>
+                    </div>
+                    <div>
+                      <div class="text-sm" style="font-weight:700;">Slot ${slotNum} Available</div>
+                      <div class="text-xs text-muted mt-1">Link teammate's personal GitHub account.</div>
+                    </div>
+                    ${configured
+                      ? `<button type="button" class="btn btn-secondary btn-sm" style="width:100%; border-radius:999px;" onclick="GitHubModule.startInstall()">+ Add GitHub Account</button>`
+                      : `<span class="text-xs text-muted">GitHub App not configured</span>`}
+                  </div>`;
+              }).join('')}
+            </div>` : `
+            <div class="text-xs text-muted" style="padding:0.65rem 0.75rem; border:1px dashed var(--border-subtle); border-radius:10px;">
+              No team member GitHub accounts connected yet.
+            </div>`}
+        </div>
+      `;
+
+      const uniqueOwners = [...new Set(availableReposCache.map(r => r.accountLogin || r.owner?.login || r.owner).filter(Boolean))].sort();
+      const filteredAvail = getFilteredAvailableRepos();
+      const repoFilterBarHtml = (hasInstall && unlinkedGames.length > 0 && configured)
+        ? `
+          <div class="surface-card mb-2" style="padding:0.9rem 1.15rem;">
+            <div class="flex-between" style="gap:0.65rem; flex-wrap:wrap;">
+              <div class="flex-center" style="gap:0.5rem; flex:1; flex-wrap:wrap; justify-content:flex-start;">
+                <input type="search" id="ghRepoSearchInput" class="form-control" style="min-width:210px; max-width:320px;" value="${Utils.escapeHtml(repoSearchQuery)}" placeholder="Search repositories (@owner or repo name)..." oninput="GitHubModule.filterRepoDropdowns()" aria-label="Search repositories" />
+                <select id="ghRepoOwnerFilter" class="form-control" style="max-width:220px;" onchange="GitHubModule.filterRepoDropdowns()" aria-label="Filter repositories by GitHub account">
+                  <option value="">All Connected Accounts (${uniqueOwners.length})</option>
+                  ${uniqueOwners.map(o => `<option value="${Utils.escapeHtml(o)}" ${repoOwnerFilter.toLowerCase() === o.toLowerCase() ? 'selected' : ''}>@${Utils.escapeHtml(o)}</option>`).join('')}
+                </select>
+              </div>
+              <span class="text-xs text-muted mono" id="ghRepoFilterCount">${filteredAvail.length} of ${availableReposCache.length} repos shown</span>
+            </div>
+          </div>`
+        : '';
+
       el.innerHTML = `
-        ${noticeBanner}${configWarning}${availBanner}
+        ${errorBanner}${noticeBanner}${configWarning}${availBanner}${partialErrBanner}
 
         <div class="surface-card mb-2" style="padding:1.25rem;">
-          <div class="flex-between mb-2">
+          <div class="flex-between mb-2" style="gap:0.65rem; flex-wrap:wrap;">
             <div>
               <h3 class="text-sm">Multi-Repository Connection Progress</h3>
-              <p class="text-xs text-muted">Connect one GitHub repository for each allocated 2D game via the institution GitHub App.</p>
+              <p class="text-xs text-muted">Link one repository per allocated 2D game from any connected member GitHub account.</p>
             </div>
             <div class="flex-center">
               <span class="badge ${connectedCount === totalAllocated && totalAllocated > 0 ? 'badge-green' : 'badge-blue'}">${connectedCount} / ${totalAllocated} Repositories Connected (${pct}%)</span>
-              ${configured ? `<button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.startInstall()">${hasInstall ? 'Manage GitHub App Access' : 'Install GitHub App'}</button>` : ''}
               <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.loadTeamGitHub()">Refresh</button>
             </div>
           </div>
@@ -120,29 +302,25 @@ window.GitHubModule = (() => {
             <div><div class="text-xs text-muted">TOTAL COMMITS</div><strong>${summary?.totalCommits || 0}</strong></div>
             <div><div class="text-xs text-muted">OPEN / MERGED PRs</div><strong>${summary?.totalOpenPRs || 0} / ${summary?.totalMergedPRs || 0}</strong></div>
           </div>
-          ${installation?.installationId
-            ? `<div class="text-xs text-muted mt-1">GitHub App Installation #${Utils.escapeHtml(installation.installationId)} (${Utils.escapeHtml(installation.accountLogin || 'Authorized')})</div>`
-            : (configured ? `
-              <form onsubmit="GitHubModule.syncExistingInstallation(event)" class="flex-center mt-2" style="gap:0.6rem; flex-wrap:wrap; width:100%;">
-                <span class="text-xs text-muted">Already clicked Save on GitHub?</span>
-                <input type="text" id="ghSyncAccountInput" class="form-control" style="flex:1; min-width:260px; max-width:380px;" placeholder="GitHub username (e.g., inderash15)" required />
-                <button type="submit" class="btn btn-secondary btn-sm">Sync Installation</button>
-              </form>` : '')}
         </div>
+
+        ${connectionsSectionHtml}
 
         ${unlinkedGames.length > 0 ? `
           <div class="surface-card mb-2" style="padding:1.15rem; border-left:3px solid var(--accent-amber);">
             <div class="flex-between mb-1">
               <h3 class="text-sm">Unlinked Allocated Games (${unlinkedGames.length})</h3>
-              <span class="text-xs text-muted">${hasInstall ? 'Select a repository below and click Connect Repository' : 'Click "Install GitHub App" above first to authorize repositories'}</span>
+              <span class="text-xs text-muted">${hasInstall ? 'Select a repository below and click Connect Repository' : 'Click "+ Add GitHub Account" above first to authorize repositories'}</span>
             </div>
             <div class="flex-center" style="gap:0.4rem;">
               ${unlinkedGames.map(g => `<span class="badge badge-amber mono">${Utils.escapeHtml(g.gameId)}: ${Utils.escapeHtml(g.title)}</span>`).join('')}
             </div>
           </div>` : (totalAllocated > 0 ? `<div class="alert-box alert-success mb-2">All ${totalAllocated} allocated games have linked GitHub repositories.</div>` : '')}
 
+        ${repoFilterBarHtml}
+
         <div style="display:grid; gap:0.85rem;" class="mb-3">
-          ${games.map(g => renderGameRepoCard(g, hasInstall, configured)).join('') || `<div class="empty-state">No allocated games published for your team yet.</div>`}
+          ${games.map(g => renderGameRepoCard(g, hasInstall, configured, filteredAvail)).join('') || `<div class="empty-state">No allocated games published for your team yet.</div>`}
         </div>
 
         <div class="surface-card" style="padding:1.25rem;">
@@ -171,7 +349,7 @@ window.GitHubModule = (() => {
     }
   }
 
-  function renderGameRepoCard(g, hasInstall, configured) {
+  function renderGameRepoCard(g, hasInstall, configured, filteredAvail = availableReposCache) {
     const r = g.repository;
     if (!r) {
       return `
@@ -186,40 +364,49 @@ window.GitHubModule = (() => {
             <span class="badge badge-amber">Unlinked</span>
           </div>
           ${configured && hasInstall ? `
-            <div class="flex-center">
+            <div class="flex-center" style="gap:0.5rem; flex-wrap:wrap;">
               <select id="repoSelect_${Utils.escapeHtml(g.gameId)}" class="form-control" style="flex:1; min-width:220px;">
-                ${renderRepoDropdownOptions(availableReposCache)}
+                ${renderRepoDropdownOptions(filteredAvail)}
               </select>
               <button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.connectGameRepo('${Utils.escapeHtml(g.gameId)}')">Connect Repository</button>
             </div>` : `
-            <div class="text-xs text-muted">${configured ? 'Click "Install GitHub App" above to authorize repositories for selection.' : 'Awaiting server GitHub App configuration.'}</div>`}
+            <div class="text-xs text-muted">${configured ? 'Click "+ Add GitHub Account" above first to authorize repositories for selection.' : 'Awaiting server GitHub App configuration.'}</div>`}
         </div>`;
     }
 
     const lc = r.latestCommit;
     const prs = r.pullRequestsSummary || { open: 0, closed: 0, merged: 0 };
     const repoKey = r._id || r.repositoryId;
+    const ownerAcct = r.accountLogin || r.owner || '';
+    const acctDisconnected = r.installationConnected === false;
     return `
-      <div class="surface-card" style="padding:1.15rem; border-left:3px solid var(--accent-emerald);">
-        <div class="flex-between mb-2">
+      <div class="surface-card" style="padding:1.15rem; border-left:3px solid ${acctDisconnected ? 'var(--accent-rose)' : 'var(--accent-emerald)'};">
+        <div class="flex-between mb-2" style="gap:0.5rem; flex-wrap:wrap;">
           <div>
             <span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span>
             <strong>${Utils.escapeHtml(g.title)}</strong>
-            <span class="badge badge-green">Linked</span>
+            <span class="badge ${acctDisconnected ? 'badge-rose' : 'badge-green'}">${acctDisconnected ? `Account @${Utils.escapeHtml(ownerAcct)} Disconnected` : 'Linked'}</span>
+            ${ownerAcct ? `<span class="badge badge-slate mono">@${Utils.escapeHtml(ownerAcct)}</span>` : ''}
             <span class="badge badge-blue mono">${Utils.escapeHtml(r.defaultBranch || 'main')}</span>
           </div>
-          <div class="flex-center">
+          <div class="flex-center" style="gap:0.4rem; flex-wrap:wrap;">
             <a href="${Utils.escapeHtml(r.htmlUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">${Utils.escapeHtml(r.fullName)} ↗</a>
-            <button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.syncRepo('${Utils.escapeHtml(repoKey)}')">Sync</button>
+            ${acctDisconnected
+              ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.prefillSyncUsername('${Utils.escapeHtml(ownerAcct)}')">Reconnect @${Utils.escapeHtml(ownerAcct)}</button>`
+              : `<button type="button" class="btn btn-primary btn-sm" onclick="GitHubModule.syncRepo('${Utils.escapeHtml(repoKey)}')">Sync</button>`}
             <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.openRepoActivityModal('${Utils.escapeHtml(repoKey)}', '${Utils.escapeHtml(g.gameId)}')">Activity</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="GitHubModule.disconnectRepo('${Utils.escapeHtml(repoKey)}', '${Utils.escapeHtml(g.gameId)}')">Disconnect</button>
           </div>
         </div>
+        ${acctDisconnected ? `
+          <div class="alert-box alert-warn mb-2" style="padding:0.5rem 0.75rem; font-size:0.78rem;">
+            Member account <strong>@${Utils.escapeHtml(ownerAcct)}</strong> is disconnected from this team workspace. Historical commits remain saved, and live syncing is paused until <strong>@${Utils.escapeHtml(ownerAcct)}</strong> is reconnected.
+          </div>` : ''}
         <div class="grid-5 mb-1">
           <div><div class="text-xs text-muted">REPOSITORY</div><strong class="text-xs mono">${Utils.escapeHtml(r.fullName)}</strong></div>
           <div><div class="text-xs text-muted">COMMITS</div><strong>${r.commitCount ?? (r.recentCommits?.length || 0)}</strong></div>
           <div><div class="text-xs text-muted">PULL REQUESTS</div><strong class="text-xs">${prs.open} Open · ${prs.merged} Merged · ${prs.closed} Closed</strong></div>
-          <div><div class="text-xs text-muted">SYNC STATUS</div><span class="badge ${r.syncStatus === 'Error' ? 'badge-rose' : 'badge-green'}">${Utils.escapeHtml(r.syncStatus || 'Synced')}</span></div>
+          <div><div class="text-xs text-muted">SYNC STATUS</div><span class="badge ${acctDisconnected || r.syncStatus === 'Error' ? 'badge-rose' : 'badge-green'}">${acctDisconnected ? 'Account Disconnected' : Utils.escapeHtml(r.syncStatus || 'Synced')}</span></div>
           <div><div class="text-xs text-muted">LAST SYNCED</div><strong class="text-xs">${r.lastSyncedAt ? new Date(r.lastSyncedAt).toLocaleString() : '—'}</strong></div>
         </div>
         ${lc ? `
@@ -246,12 +433,42 @@ window.GitHubModule = (() => {
 
   async function syncExistingInstallation(e) {
     e.preventDefault();
-    const val = (document.getElementById('ghSyncAccountInput')?.value || '').trim();
+    const inputEl = document.getElementById('ghSyncAccountInput');
+    const btnEl = document.getElementById('ghSyncAccountBtn');
+    const feedbackEl = document.getElementById('ghSyncFeedback');
+    const val = (inputEl?.value || '').trim();
     if (!val) return;
+
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Syncing...'; }
+    if (feedbackEl) { feedbackEl.style.display = 'none'; }
+
     try {
       const payload = /^\d+$/.test(val) ? { installationId: Number(val) } : { accountLogin: val };
       const data = await ApiClient.post('/api/github/me/installation', payload, { roleHint: 'team_leader' });
-      Utils.toast(`Synced GitHub installation #${data.installation?.installationId} (${data.installation?.accountLogin})`, 'success');
+      const msg = `Connected @${data.installation?.accountLogin || val} (Installation #${data.installation?.installationId}).`;
+      syncFeedback = { type: 'success', message: msg };
+      Utils.toast(msg, 'success');
+      await loadTeamGitHub();
+    } catch (err) {
+      syncFeedback = { type: 'error', message: err.message };
+      if (feedbackEl) {
+        feedbackEl.className = 'alert-box alert-danger mt-2';
+        feedbackEl.style.display = 'block';
+        feedbackEl.textContent = err.message;
+      }
+      Utils.toast(err.message, 'error');
+    } finally {
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Sync Account'; }
+    }
+  }
+
+  async function removeInstallation(installationId, accountLogin = '') {
+    const label = accountLogin ? `@${accountLogin}` : `#${installationId}`;
+    if (!confirm(`Disconnect GitHub account ${label} from this team workspace?\n\nAlready-linked repositories and historical commits stay preserved, and future syncing for ${label} will pause until reconnected.`)) return;
+    try {
+      await ApiClient.del(`/api/github/me/installations/${encodeURIComponent(installationId)}`, { roleHint: 'team_leader' });
+      syncFeedback = { type: 'success', message: `Disconnected GitHub account ${label}. Historical commits stay preserved.` };
+      Utils.toast(`Disconnected GitHub account ${label}.`, 'info');
       loadTeamGitHub();
     } catch (err) {
       Utils.toast(err.message, 'error');
@@ -265,12 +482,15 @@ window.GitHubModule = (() => {
       Utils.toast('Please select a repository from the dropdown.', 'warn');
       return;
     }
-    const repoIdAttr = sel.options[sel.selectedIndex]?.dataset?.repoId;
+    const opt = sel.options[sel.selectedIndex];
+    const repoIdAttr = opt?.dataset?.repoId;
+    const instIdAttr = opt?.dataset?.installationId;
     try {
       await ApiClient.post('/api/github/me/repositories', {
         gameId,
         fullName,
-        repositoryId: repoIdAttr ? Number(repoIdAttr) : 0
+        repositoryId: repoIdAttr ? Number(repoIdAttr) : 0,
+        installationId: instIdAttr ? Number(instIdAttr) : 0
       }, { roleHint: 'team_leader' });
       Utils.toast(`Linked ${fullName} to ${gameId}!`, 'success');
       loadTeamGitHub();
@@ -1072,10 +1292,13 @@ window.GitHubModule = (() => {
   checkCallbackParam();
 
   return {
-    hasPendingCallback: () => Boolean(pendingSelectionToken || pendingNotice),
+    hasPendingCallback: () => Boolean(pendingSelectionToken || pendingNotice || pendingError),
     loadTeamGitHub,
     startInstall,
     syncExistingInstallation,
+    removeInstallation,
+    filterRepoDropdowns,
+    prefillSyncUsername,
     connectGameRepo,
     syncRepo,
     disconnectRepo,

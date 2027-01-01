@@ -206,7 +206,12 @@ const DataRepository = {
    ======================================================================== */
 const AuthModule = {
   isAuthenticated() {
-    try { return Boolean(JSON.parse(sessionStorage.getItem(LS_KEYS.ADMIN_SESSION) || 'null')?.authenticated); } catch { return false; }
+    try {
+      const s = JSON.parse(sessionStorage.getItem(LS_KEYS.ADMIN_SESSION) || 'null');
+      if (!s || !s.authenticated) return false;
+      if (AppState.backendOnline && !s.token) return false;
+      return true;
+    } catch { return false; }
   },
   renderAuthView() {
     if (!localStorage.getItem(LS_KEYS.ADMIN_AUTH)) {
@@ -767,7 +772,18 @@ const UserPortal = {
     App.navigate('lookup'); this.lookupTeam(raw);
   },
   handleLookupSubmit(e) { e.preventDefault(); this.lookupTeam(document.getElementById('lookupTeamInput').value); },
-  clearLookup() { document.getElementById('lookupTeamInput').value = ''; this.currentTeam = null; this.currentGames = []; },
+  clearLookup() {
+    const inp = document.getElementById('lookupTeamInput');
+    const code = document.getElementById('lookupAccessCode');
+    if (inp) inp.value = '';
+    if (code) code.value = '';
+    this.currentTeam = null;
+    this.currentGames = [];
+    const hdr = document.getElementById('lookupSearchHeader');
+    if (hdr) hdr.style.display = '';
+    const area = document.getElementById('lookupResultArea');
+    if (area) area.innerHTML = '';
+  },
   async lookupTeam(raw) {
     const area = document.getElementById('lookupResultArea');
     if (!AppState.settings.publicPortalEnabled) {
@@ -843,27 +859,55 @@ const UserPortal = {
     const progHistory = (AppState.progressHistory || []).filter(h => h.teamId === displayId);
     const cats = [...new Set(assigned.map(g => g.genre))].sort();
 
+    const hdr = document.getElementById('lookupSearchHeader');
+    if (hdr) hdr.style.display = 'none';
+
     area.innerHTML = `
       ${anns.length ? `<div class="mb-2">${anns.map(a => `<div class="alert-box alert-info mb-1"><div><strong>[${Utils.escapeHtml(a.priority)}] ${Utils.escapeHtml(a.title)}:</strong> ${Utils.escapeHtml(a.body)}</div></div>`).join('')}</div>` : ''}
-      <div class="surface-card mb-3" style="padding:1.4rem;">
-        <div class="flex-between mb-2">
-          <div class="flex-center">
-            <span class="badge badge-purple">${Utils.escapeHtml(displayId)}</span>
+      <div class="surface-card lookup-profile-card mb-3">
+        <div class="flex-between mb-2" style="gap:0.75rem; flex-wrap:wrap;">
+          <div class="flex-center" style="gap:0.45rem; flex-wrap:wrap;">
+            <span class="badge badge-amber"><i data-lucide="trophy" width="12"></i> ${Utils.escapeHtml(displayId)}</span>
             <span class="badge ${isPub ? 'badge-green' : 'badge-amber'}">${isPub ? 'Published (' + assigned.length + ' Games)' : 'Pending Publication'}</span>
             <span class="badge badge-cyan">Progress: ${Utils.escapeHtml(prog.status)} (${prog.pct || 0}%)</span>
           </div>
-          <div class="flex-center no-print">
+          <div class="lookup-profile-actions no-print">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="UserPortal.clearLookup()"><i data-lucide="arrow-left" width="15"></i> Change Team</button>
             <button class="btn btn-secondary btn-sm" onclick="ExportModule.exportTeamPDF('${Utils.escapeHtml(displayId)}')"><i data-lucide="file-down" width="15"></i> Download Team PDF</button>
             <button class="btn btn-secondary btn-sm" onclick="window.print()"><i data-lucide="printer" width="15"></i> Print</button>
           </div>
         </div>
-        <div class="grid-3">
-          <div><div class="text-xs text-muted">TEAM ID</div><strong>${Utils.escapeHtml(displayId)}</strong></div>
-          <div><div class="text-xs text-muted">TEAM LEADER</div><strong>${Utils.escapeHtml(team.leaderName)}</strong></div>
-          <div><div class="text-xs text-muted">DEPARTMENT</div><strong>${Utils.escapeHtml(team.department)}</strong></div>
-          <div><div class="text-xs text-muted">CLASS</div><strong>${Utils.escapeHtml(team.leaderClass || team.classSheet)}</strong></div>
-          <div><div class="text-xs text-muted">FACULTY MENTOR</div><strong>${Utils.escapeHtml(team.facultyMentor)}</strong></div>
-          <div><div class="text-xs text-muted">TOTAL ASSIGNED GAMES</div><strong>${assigned.length}</strong></div>
+        <div class="lookup-info-list">
+          <div class="lookup-info-row">
+            <div class="lookup-info-icon"><i data-lucide="hash" width="17"></i></div>
+            <div><div class="text-xs text-muted">TEAM ID</div><strong class="mono">${Utils.escapeHtml(displayId)}</strong></div>
+          </div>
+          <div class="lookup-info-row">
+            <div class="lookup-info-icon"><i data-lucide="users" width="17"></i></div>
+            <div><div class="text-xs text-muted">TEAM LEADER</div><strong>${Utils.escapeHtml(team.leaderName)}</strong></div>
+          </div>
+          <div class="lookup-info-row">
+            <div class="lookup-info-icon"><i data-lucide="building-2" width="17"></i></div>
+            <div><div class="text-xs text-muted">DEPARTMENT</div><strong>${Utils.escapeHtml(team.department)}</strong></div>
+          </div>
+          <div class="lookup-info-row">
+            <div class="lookup-info-icon"><i data-lucide="graduation-cap" width="17"></i></div>
+            <div><div class="text-xs text-muted">CLASS</div><strong>${Utils.escapeHtml(team.leaderClass || team.classSheet)}</strong></div>
+          </div>
+          <div class="lookup-info-row">
+            <div class="lookup-info-icon"><i data-lucide="user-check" width="17"></i></div>
+            <div><div class="text-xs text-muted">FACULTY MENTOR</div><strong>${Utils.escapeHtml(team.facultyMentor)}</strong></div>
+          </div>
+        </div>
+        <div class="lookup-games-banner">
+          <div class="lookup-games-banner-left">
+            <div class="lookup-games-banner-icon"><i data-lucide="gamepad-2" width="22"></i></div>
+            <div>
+              <div class="text-xs" style="color:#D6CEBE; letter-spacing:0.06em;">TOTAL ASSIGNED GAMES</div>
+              <div class="lookup-games-banner-num mono">${assigned.length}</div>
+            </div>
+          </div>
+          <i data-lucide="gamepad-2" width="44" style="color:rgba(245,206,117,0.35); flex-shrink:0;"></i>
         </div>
         ${progHistory.length ? `
           <div class="mt-2" style="padding-top:0.85rem; border-top:1px solid var(--border-subtle);">
@@ -872,25 +916,69 @@ const UserPortal = {
           </div>` : ''}
       </div>
       ${!isPub ? `<div class="alert-box alert-warn">Roster verified for <strong>${Utils.escapeHtml(displayId)}</strong>. Game allocations are currently in Draft mode and have not been published by the Administrator yet.</div>` : `
-        <div class="surface-card mb-2 no-print" style="padding:1rem;">
-          <div class="grid-3">
-            <input type="text" id="portalSearchTitle" class="form-control" placeholder="Search assigned games..." oninput="UserPortal.renderGames()" />
-            <select id="portalFilterCat" class="form-control" onchange="UserPortal.renderGames()"><option value="">All Genres</option>${cats.map(c=>`<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('')}</select>
-            <select id="portalFilterDiff" class="form-control" onchange="UserPortal.renderGames()"><option value="">All Difficulties</option><option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option></select>
+        <div class="surface-card mb-2 no-print" style="padding:1rem 1.15rem;">
+          <div class="portal-games-toolbar">
+            <div class="flex-center" style="gap:0.5rem;">
+              <i data-lucide="gamepad-2" width="18"></i>
+              <strong>Assigned Games (${assigned.length})</strong>
+            </div>
+            <div class="portal-games-controls">
+              <input type="text" id="portalSearchTitle" class="form-control" style="max-width:220px;" placeholder="Search assigned games..." oninput="UserPortal.renderGames()" />
+              <select id="portalFilterCat" class="form-control" style="max-width:165px;" onchange="UserPortal.renderGames()"><option value="">All Genres</option>${cats.map(c=>`<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('')}</select>
+              <select id="portalFilterDiff" class="form-control" style="max-width:165px;" onchange="UserPortal.renderGames()"><option value="">All Difficulties</option><option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option></select>
+              <div class="fx-pill-group" role="group" aria-label="Game View Mode">
+                <button type="button" class="fx-pill-tab active" id="btnPortalViewGrid" onclick="UserPortal.setViewMode('grid')" title="Grid View"><i data-lucide="layout-grid" width="14"></i></button>
+                <button type="button" class="fx-pill-tab" id="btnPortalViewList" onclick="UserPortal.setViewMode('list')" title="List View"><i data-lucide="list" width="14"></i></button>
+              </div>
+            </div>
           </div>
         </div>
-        <div id="portalGamesGrid" class="games-grid"></div>
+        <div id="portalGamesGrid" class="portal-games-grid"></div>
+        <div id="portalGamesList" class="table-wrap" style="display:none;"></div>
       `}
     `;
     if (isPub) this.renderGames();
     lucide.createIcons();
+  },
+  viewMode: 'grid',
+  setViewMode(mode) {
+    this.viewMode = mode === 'list' ? 'list' : 'grid';
+    document.getElementById('btnPortalViewGrid')?.classList.toggle('active', this.viewMode === 'grid');
+    document.getElementById('btnPortalViewList')?.classList.toggle('active', this.viewMode === 'list');
+    const gEl = document.getElementById('portalGamesGrid');
+    const lEl = document.getElementById('portalGamesList');
+    if (gEl) gEl.style.display = this.viewMode === 'grid' ? 'grid' : 'none';
+    if (lEl) lEl.style.display = this.viewMode === 'list' ? 'block' : 'none';
+    this.renderGames();
   },
   renderGames() {
     const q = (document.getElementById('portalSearchTitle')?.value || '').toLowerCase();
     const cat = document.getElementById('portalFilterCat')?.value || '';
     const diff = document.getElementById('portalFilterDiff')?.value || '';
     const list = this.currentGames.filter(g => (!q || g.title.toLowerCase().includes(q) || g.gameId.toLowerCase().includes(q)) && (!cat || g.genre === cat) && (!diff || g.difficulty === diff));
-    document.getElementById('portalGamesGrid').innerHTML = list.map(g => GameCardHTML(g)).join('') || `<div class="empty-state">No games match filter.</div>`;
+    const tid = UserPortal.currentTeam?.teamId || UserPortal.currentTeam?.teamNumber || '';
+    const gEl = document.getElementById('portalGamesGrid');
+    const lEl = document.getElementById('portalGamesList');
+    if (gEl) {
+      gEl.innerHTML = list.map(g => GameCardHTML(g)).join('') || `<div class="empty-state" style="grid-column:1/-1;">No games match filter.</div>`;
+    }
+    if (lEl) {
+      lEl.innerHTML = `
+        <table>
+          <thead><tr><th>Game ID</th><th>Title</th><th>Genre</th><th>Difficulty</th><th>Mechanic</th><th>Details</th></tr></thead>
+          <tbody>
+            ${list.map(g => `
+              <tr>
+                <td class="mono"><strong>${Utils.escapeHtml(g.gameId)}</strong></td>
+                <td><strong>${Utils.escapeHtml(g.title)}</strong></td>
+                <td><span class="badge badge-blue">${Utils.escapeHtml(g.genre)}</span></td>
+                <td><span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span></td>
+                <td class="text-xs text-muted">${Utils.escapeHtml(g.coreMechanic)}</td>
+                <td><button type="button" class="btn btn-secondary btn-sm js-view-details" data-game-id="${Utils.escapeHtml(g.gameId)}" data-team-id="${Utils.escapeHtml(tid)}">View Full Details</button></td>
+              </tr>`).join('') || `<tr><td colspan="6" class="text-muted">No games match filter.</td></tr>`}
+          </tbody>
+        </table>`;
+    }
     lucide.createIcons();
   }
 };
@@ -898,15 +986,15 @@ const UserPortal = {
 function GameCardHTML(g) {
   const tid = UserPortal.currentTeam?.teamId || UserPortal.currentTeam?.teamNumber || '';
   return `
-    <div class="surface-card interactive game-card">
+    <div class="surface-card interactive game-card portal-game-card">
       <div>
         <div class="flex-between"><span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span><span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span></div>
         <h3 class="game-card-title">${Utils.escapeHtml(g.title)}</h3>
         <span class="badge badge-blue mb-1">${Utils.escapeHtml(g.genre)}</span>
-        <div class="text-xs text-muted mb-1"><strong>Mechanic:</strong> ${Utils.escapeHtml(g.coreMechanic)}</div>
+        <div class="text-xs text-muted mt-1"><strong>Mechanic:</strong> ${Utils.escapeHtml(g.coreMechanic)}</div>
         <p class="game-card-desc">${Utils.escapeHtml(g.description)}</p>
       </div>
-      <button type="button" class="btn btn-secondary btn-sm js-view-details" data-game-id="${Utils.escapeHtml(g.gameId)}" data-team-id="${Utils.escapeHtml(tid)}" style="width:100%;">View Full Details</button>
+      <button type="button" class="btn team-card-pill-btn js-view-details" data-game-id="${Utils.escapeHtml(g.gameId)}" data-team-id="${Utils.escapeHtml(tid)}">View Full Details →</button>
     </div>`;
 }
 
@@ -1199,8 +1287,18 @@ const GameManager = {
 };
 
 const TeamManager = {
-  pageSize: 30, debouncedRender: null, githubMap: null, githubLoading: false,
+  pageSize: 30, currentPage: 1, viewMode: 'table', debouncedRender: null, githubMap: null, githubLoading: false,
   init() { this.debouncedRender = Utils.debounce(() => this.render(1), 180); },
+  setViewMode(mode) {
+    this.viewMode = mode === 'cards' ? 'cards' : 'table';
+    document.getElementById('btnTeamViewTable')?.classList.toggle('active', this.viewMode === 'table');
+    document.getElementById('btnTeamViewCards')?.classList.toggle('active', this.viewMode === 'cards');
+    const tblWrap = document.getElementById('adminTeamsTableWrap');
+    const cardWrap = document.getElementById('adminTeamsCards');
+    if (tblWrap) tblWrap.style.display = this.viewMode === 'table' ? '' : 'none';
+    if (cardWrap) cardWrap.style.display = this.viewMode === 'cards' ? 'grid' : 'none';
+    this.render(this.currentPage || 1);
+  },
   async ensureGitHubStatus() {
     if (this.githubMap || this.githubLoading || !window.ApiClient || Utils.getApiBase() === null) return;
     this.githubLoading = true;
@@ -1244,14 +1342,22 @@ const TeamManager = {
     document.getElementById('adminTeamCountBadge').textContent = connCount !== null
       ? `${list.length} Teams · ${connCount} GitHub Connected · ${list.length - connCount} Not Connected`
       : `${list.length} Teams`;
-    const total = Math.max(1, Math.ceil(list.length / this.pageSize)); page = Math.min(Math.max(1, page), total);
-    document.getElementById('adminTeamsTbody').innerHTML = list.slice((page - 1) * this.pageSize, page * this.pageSize).map(t => {
+    const total = Math.max(1, Math.ceil(list.length / this.pageSize));
+    page = Math.min(Math.max(1, page), total);
+    this.currentPage = page;
+    const pageSlice = list.slice((page - 1) * this.pageSize, page * this.pageSize);
+    const isOffline = Utils.getApiBase() === null;
+    const getGhHtml = (t) => {
       const gh = this.githubMap?.get(t.teamNumber);
-      const ghHtml = !this.githubMap
-        ? '<span class="badge badge-slate">Loading...</span>'
-        : (gh && gh.connectedRepositories > 0)
-          ? `<span class="badge badge-green">Connected (${gh.connectedRepositories} repo${gh.connectedRepositories > 1 ? 's' : ''} · ${gh.totalCommits || 0} commits)</span>`
-          : '<span class="badge badge-slate">Not Connected</span>';
+      if (isOffline) return '<span class="badge badge-slate">Local Demo</span>';
+      if (!this.githubMap) return '<span class="badge badge-slate">Loading...</span>';
+      return (gh && gh.connectedRepositories > 0)
+        ? `<span class="badge badge-green">Connected (${gh.connectedRepositories} repo${gh.connectedRepositories > 1 ? 's' : ''} · ${gh.totalCommits || 0} commits)</span>`
+        : '<span class="badge badge-slate">Not Connected</span>';
+    };
+
+    document.getElementById('adminTeamsTbody').innerHTML = pageSlice.map(t => {
+      const ghHtml = getGhHtml(t);
       return `
       <tr>
         <td class="mono"><strong>${Utils.escapeHtml(t.teamNumber)}</strong></td>
@@ -1265,6 +1371,42 @@ const TeamManager = {
         <td><button class="btn btn-secondary btn-sm" onclick="TeamManager.openEdit('${Utils.escapeHtml(t.teamNumber)}')">Edit</button></td>
       </tr>`;
     }).join('') || `<tr><td colspan="9" class="text-muted">No teams loaded.</td></tr>`;
+
+    const cardsEl = document.getElementById('adminTeamsCards');
+    if (cardsEl) {
+      cardsEl.innerHTML = pageSlice.map(t => {
+        const ghHtml = getGhHtml(t);
+        const quota = AllocationEngine.getTeamQuota(t.teamNumber);
+        const assigned = counts[t.teamNumber] || 0;
+        return `
+        <div class="team-card-item">
+          <div class="team-card-head">
+            <span class="team-card-avatar mono">${Utils.escapeHtml(t.teamNumber)}</span>
+            <button type="button" class="team-card-circle-btn" title="Edit Team" onclick="TeamManager.openEdit('${Utils.escapeHtml(t.teamNumber)}')"><i data-lucide="pencil" width="14"></i></button>
+          </div>
+          <div>
+            <div class="team-card-title-row">
+              <h3 class="team-card-title">${Utils.escapeHtml(t.leaderName)}</h3>
+              <span class="badge badge-amber">${Utils.escapeHtml(t.department)}</span>
+            </div>
+            <div class="team-card-meta mt-1">
+              <div>Reg No: <strong class="mono">${Utils.escapeHtml(t.registerNumber)}</strong></div>
+              <div>Mentor: <strong>${Utils.escapeHtml(t.facultyMentor)}</strong></div>
+              <div>Mobile: <span class="mono">${Utils.escapeHtml(t.mentorMobile)}</span></div>
+            </div>
+          </div>
+          <div class="team-card-foot">
+            <div class="team-card-badges">
+              ${ghHtml}
+              <span class="badge badge-blue">${assigned}/${quota} Games</span>
+            </div>
+            <button type="button" class="btn team-card-pill-btn" onclick="TeamManager.openEdit('${Utils.escapeHtml(t.teamNumber)}')">Edit</button>
+          </div>
+        </div>`;
+      }).join('') || `<div class="surface-card" style="padding:1.5rem; grid-column:1/-1;"><span class="text-muted">No teams loaded.</span></div>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
     document.getElementById('adminTeamsPagination').innerHTML = `<button class="btn btn-secondary btn-sm" ${page<=1?'disabled':''} onclick="TeamManager.render(${page-1})">Prev</button><span class="text-sm text-muted">Page ${page}/${total}</span><button class="btn btn-secondary btn-sm" ${page>=total?'disabled':''} onclick="TeamManager.render(${page+1})">Next</button>`;
   },
   openEdit(tNo) {
@@ -1481,6 +1623,17 @@ const AllocationHistoryModule = {
 
 const MentorAdminModule = {
   _syncing: false,
+  viewMode: 'table',
+  setViewMode(mode) {
+    this.viewMode = mode === 'cards' ? 'cards' : 'table';
+    document.getElementById('btnMentorViewTable')?.classList.toggle('active', this.viewMode === 'table');
+    document.getElementById('btnMentorViewCards')?.classList.toggle('active', this.viewMode === 'cards');
+    const tblWrap = document.getElementById('adminMentorsTableWrap');
+    const cardWrap = document.getElementById('adminMentorsCards');
+    if (tblWrap) tblWrap.style.display = this.viewMode === 'table' ? '' : 'none';
+    if (cardWrap) cardWrap.style.display = this.viewMode === 'cards' ? 'grid' : 'none';
+    this._renderTable();
+  },
   async syncFromBackend() {
     if (!AppState.backendOnline || this._syncing) return;
     this._syncing = true;
@@ -1535,6 +1688,42 @@ const MentorAdminModule = {
         </td>
       </tr>`;
     }).join('') || `<tr><td colspan="7" class="text-muted">No mentors found.</td></tr>`;
+
+    const cardsEl = document.getElementById('adminMentorsCards');
+    if (cardsEl) {
+      cardsEl.innerHTML = list.map(m => {
+        const myTeams = AppState.teams.filter(t => t.facultyMentor === m.displayName);
+        const comp = myTeams.filter(t => ['Completed','Submitted'].includes(AppState.teamProgress[t.teamId]?.status)).length;
+        const inProg = myTeams.filter(t => ['Planning','Development In Progress','Testing'].includes(AppState.teamProgress[t.teamId]?.status)).length;
+        const initials = (m.displayName || 'M').replace(/^(Dr|Mr|Mrs|Ms|Prof)\.?\s*/i, '').trim().slice(0, 2).toUpperCase() || 'M';
+        return `
+        <div class="team-card-item">
+          <div class="team-card-head">
+            <span class="team-card-avatar">${Utils.escapeHtml(initials)}</span>
+            <button type="button" class="team-card-circle-btn" title="View Assigned Teams" onclick="MentorAdminModule.viewTeams('${Utils.escapeHtml(m.displayName)}')"><i data-lucide="users" width="14"></i></button>
+          </div>
+          <div>
+            <div class="team-card-title-row">
+              <h3 class="team-card-title">${Utils.escapeHtml(m.displayName)}</h3>
+              <span class="badge ${m.active ? 'badge-green' : 'badge-rose'}">${m.active ? 'Active' : 'Inactive'}</span>
+            </div>
+            <div class="team-card-meta mt-1">
+              <div>Username: <strong class="mono">${Utils.escapeHtml(m.username)}</strong></div>
+              <div>Progress: <strong>${comp} Completed · ${inProg} In Progress</strong></div>
+              <div>Last Login: ${m.lastLoginAt ? new Date(m.lastLoginAt).toLocaleString() : 'Never'} (${m.loginCount || 0})</div>
+            </div>
+          </div>
+          <div class="team-card-foot">
+            <button type="button" class="btn team-card-pill-btn" onclick="MentorAdminModule.viewTeams('${Utils.escapeHtml(m.displayName)}')">${myTeams.length} Teams</button>
+            <div class="team-card-foot-row">
+              <button type="button" class="btn btn-secondary btn-sm" style="border-radius:999px;" onclick="MentorAdminModule.toggleActive('${Utils.escapeHtml(m.username)}')">${m.active ? 'Deactivate' : 'Activate'}</button>
+              <button type="button" class="btn btn-warning btn-sm" style="border-radius:999px;" onclick="MentorAdminModule.resetPass('${Utils.escapeHtml(m.username)}')">Reset Pass</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('') || `<div class="surface-card" style="padding:1.5rem; grid-column:1/-1;"><span class="text-muted">No mentors found.</span></div>`;
+      if (window.lucide) lucide.createIcons();
+    }
   },
   viewTeams(mentorName) {
     const myTeams = AppState.teams.filter(t => t.facultyMentor === mentorName);
@@ -2560,7 +2749,10 @@ const App = {
     if (probeBase || window.location.protocol.startsWith('http')) {
       try {
         const hRes = await fetch(`${probeBase}/api/health`, { cache: 'no-store' });
-        if (hRes.ok) AppState.backendOnline = true;
+        if (hRes.ok) {
+          const hData = await hRes.json().catch(() => ({}));
+          AppState.backendOnline = Boolean(hData.dbConnected);
+        }
       } catch { AppState.backendOnline = false; }
     }
     if (window.location.protocol.startsWith('http')) {
@@ -2603,10 +2795,14 @@ const App = {
     document.body.classList.add('drawer-open');
   },
   closeMobileDrawer() {
-    document.getElementById('mobileDrawer')?.classList.remove('open');
+    const drawer = document.getElementById('mobileDrawer');
+    if (drawer && document.activeElement && drawer.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+    drawer?.classList.remove('open');
     document.getElementById('mobileDrawerBackdrop')?.classList.remove('open');
     document.getElementById('mobileMenuToggle')?.setAttribute('aria-expanded', 'false');
-    document.getElementById('mobileDrawer')?.setAttribute('aria-hidden', 'true');
+    drawer?.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('drawer-open');
   },
   toggleTheme() {
@@ -2647,6 +2843,7 @@ const App = {
     if (window.AssistantChat) AssistantChat.syncVisibility();
     if (window.CopyProtectionModule) CopyProtectionModule.sync();
     if (window.NavResponsive) NavResponsive.syncActive(sec);
+    window.scrollTo(0, 0);
     lucide.createIcons();
   },
   refreshAllUI() {
