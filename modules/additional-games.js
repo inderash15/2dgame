@@ -79,10 +79,13 @@ window.AdditionalGamesModule = (() => {
             <h3 class="text-sm" style="margin:0;">Additional Game Controls</h3>
             <div class="text-xs text-muted">Original allocations remain completely unchanged. Every team targets 10/10 games.</div>
           </div>
-          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
-            <i data-lucide="upload" width="14"></i> Import Additional Games (.xlsx)
-            <input type="file" accept=".xlsx,.xls" style="display:none;" onchange="AdditionalGamesModule.handleExcelImport(event)" />
-          </label>
+          <div class="flex-center" style="gap:0.45rem; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="AdditionalGamesModule.importBundled()">Import 1,250 Games (Server)</button>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              <i data-lucide="upload" width="14"></i> Upload .xlsx
+              <input type="file" accept=".xlsx,.xls" style="display:none;" onchange="AdditionalGamesModule.handleExcelImport(event)" />
+            </label>
+          </div>
         </div>
         <div class="flex-center" style="flex-wrap:wrap; gap:0.5rem; margin-top:0.65rem;">
           <button type="button" class="btn btn-secondary btn-sm" onclick="AdditionalGamesModule.previewAllocation()">Preview Allocation</button>
@@ -260,6 +263,18 @@ window.AdditionalGamesModule = (() => {
     if (window.lucide) lucide.createIcons();
   }
 
+  async function importBundled() {
+    if (!confirm('Import all 1,250 additional games (G1751–G3000) from the validated server bundle into this database? Existing original games will NOT be modified.')) return;
+    try {
+      const res = await ApiClient.post('/api/admin/additional-games/import', { useBundled: true }, { roleHint: 'admin' });
+      stats = res.stats;
+      Utils.toast(`Imported ${res.importedCount} additional games (G1751–G3000)! Now click Preview Allocation or Automatically Allocate Games.`, 'success');
+      render();
+    } catch (err) {
+      Utils.toast(err.message || 'Bundled import failed', 'error');
+    }
+  }
+
   async function handleExcelImport(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -373,11 +388,52 @@ window.AdditionalGamesModule = (() => {
     await load('teams');
   }
 
+  async function loadExtrasPortal() {
+    const portalEl = document.getElementById('adminExtrasPortalContent');
+    if (!portalEl) return;
+    portalEl.innerHTML = '<div class="surface-card" style="padding:1.25rem;"><div class="text-sm text-muted">Loading Extras Portal…</div></div>';
+    try {
+      const [sData, eData] = await Promise.all([
+        ApiClient.get('/api/admin/additional-games/stats', { roleHint: 'admin' }),
+        ApiClient.get(`/api/admin/additional-games/extras?limit=100&q=${encodeURIComponent(extrasFilterQ)}&genre=${encodeURIComponent(extrasFilterGenre)}&difficulty=${encodeURIComponent(extrasFilterDiff)}`, { roleHint: 'admin' })
+      ]);
+      stats = sData.stats;
+      extrasCache = eData.items || [];
+      extrasGenres = eData.genres || [];
+      activeSubTab = 'extras';
+      portalEl.innerHTML = `
+        <div class="surface-card mb-2" style="padding:1.1rem 1.25rem; border-left:3px solid #8b5cf6;">
+          <div class="flex-between" style="flex-wrap:wrap; gap:0.75rem;">
+            <div>
+              <div class="text-xs text-muted">ADMIN-ONLY RESERVE CATALOG</div>
+              <h2 style="margin:0.15rem 0; font-size:1.25rem;">Extras Games Portal</h2>
+              <div class="text-xs text-muted">Unallocated reserve games from <code>1250_Extra_2D_Games_G1751-G3000.xlsx</code>. Hidden from Students, Team Leaders, Mentors, HODs, and Observers.</div>
+            </div>
+            <div class="flex-center" style="gap:0.5rem; flex-wrap:wrap;">
+              <span class="badge badge-purple mono" style="font-size:0.85rem; padding:0.4rem 0.75rem;">Remaining: ${stats?.remainingExtras ?? 0}</span>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="AdditionalGamesModule.exportReport()">Export Excel</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="AdditionalGamesModule.loadExtrasPortal()">Refresh</button>
+            </div>
+          </div>
+        </div>
+        ${renderExtrasSection()}
+      `;
+      if (window.lucide) lucide.createIcons();
+    } catch (err) {
+      portalEl.innerHTML = `<div class="alert-box alert-danger">${esc(err.message || 'Failed to load Extras Portal.')}</div>`;
+    }
+  }
+
   async function setExtrasFilter(q, genre, diff) {
     if (q !== null) extrasFilterQ = q;
     if (genre !== null) extrasFilterGenre = genre;
     if (diff !== null) extrasFilterDiff = diff;
-    await load('extras');
+    const portalTab = document.getElementById('admin-tab-extras-portal');
+    if (portalTab && portalTab.classList.contains('active')) {
+      await loadExtrasPortal();
+    } else {
+      await load('extras');
+    }
   }
 
   function viewExtraDetail(gameId) {
@@ -419,7 +475,12 @@ window.AdditionalGamesModule = (() => {
       stats = res.stats;
       ModalUI.close();
       Utils.toast(`Assigned ${gameId} to Team ${teamId}.`, 'success');
-      await load('extras');
+      const portalTab = document.getElementById('admin-tab-extras-portal');
+      if (portalTab && portalTab.classList.contains('active')) {
+        await loadExtrasPortal();
+      } else {
+        await load('extras');
+      }
     } catch (err) {
       Utils.toast(err.message, 'error');
     }
@@ -455,9 +516,11 @@ window.AdditionalGamesModule = (() => {
 
   return {
     load,
+    loadExtrasPortal,
     previewAllocation,
     runAutoAllocation,
     verifyIntegrity,
+    importBundled,
     handleExcelImport,
     setTeamFilter,
     setExtrasFilter,

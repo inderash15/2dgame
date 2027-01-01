@@ -960,22 +960,52 @@ const UserPortal = {
     const gEl = document.getElementById('portalGamesGrid');
     const lEl = document.getElementById('portalGamesList');
     if (gEl) {
-      gEl.innerHTML = list.map(g => GameCardHTML(g)).join('') || `<div class="empty-state" style="grid-column:1/-1;">No games match filter.</div>`;
+      const origList = list.filter(g => g.allocationType !== 'ADDITIONAL');
+      const addList = list.filter(g => g.allocationType === 'ADDITIONAL');
+      if (addList.length > 0) {
+        gEl.style.display = 'block';
+        gEl.innerHTML = `
+          <div class="mb-2">
+            <div class="flex-between mb-1" style="flex-wrap:wrap; gap:0.5rem;">
+              <strong class="text-sm">Existing Games (${origList.length})</strong>
+              <span class="badge ${this.currentGames.length === 10 ? 'badge-green' : 'badge-blue'} mono">Total Allocated Games: ${this.currentGames.length}/10</span>
+            </div>
+            <div class="portal-games-grid">${origList.map(g => GameCardHTML(g)).join('') || `<div class="empty-state" style="grid-column:1/-1;">No existing games match filter.</div>`}</div>
+          </div>
+          <div class="mt-3" style="padding-top:1rem; border-top:2px solid rgba(212,175,55,0.4);">
+            <div class="flex-between mb-1" style="flex-wrap:wrap; gap:0.5rem;">
+              <div class="flex-center" style="gap:0.45rem;">
+                <strong class="text-sm">Additional Games (${addList.length})</strong>
+                <span class="badge badge-additional">ADDITIONAL</span>
+              </div>
+              <span class="badge badge-green mono">Total Allocated Games: ${this.currentGames.length}/10</span>
+            </div>
+            <div class="portal-games-grid">${addList.map(g => GameCardHTML(g)).join('')}</div>
+          </div>
+        `;
+      } else {
+        gEl.style.display = this.viewMode === 'list' ? 'none' : 'grid';
+        gEl.innerHTML = list.map(g => GameCardHTML(g)).join('') || `<div class="empty-state" style="grid-column:1/-1;">No games match filter.</div>`;
+      }
     }
     if (lEl) {
       lEl.innerHTML = `
         <table>
-          <thead><tr><th>Game ID</th><th>Title</th><th>Genre</th><th>Difficulty</th><th>Mechanic</th><th>Details</th></tr></thead>
+          <thead><tr><th>Game ID</th><th>Type</th><th>Title</th><th>Genre</th><th>Difficulty</th><th>Mechanic</th><th>Details</th></tr></thead>
           <tbody>
-            ${list.map(g => `
+            ${list.map(g => {
+              const isAdd = g.allocationType === 'ADDITIONAL';
+              return `
               <tr>
                 <td class="mono"><strong>${Utils.escapeHtml(g.gameId)}</strong></td>
+                <td>${isAdd ? '<span class="badge badge-additional">ADDITIONAL</span>' : '<span class="badge badge-slate">EXISTING</span>'}</td>
                 <td><strong>${Utils.escapeHtml(g.title)}</strong></td>
                 <td><span class="badge badge-blue">${Utils.escapeHtml(g.genre)}</span></td>
                 <td><span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span></td>
                 <td class="text-xs text-muted">${Utils.escapeHtml(g.coreMechanic)}</td>
                 <td><button type="button" class="btn btn-secondary btn-sm js-view-details" data-game-id="${Utils.escapeHtml(g.gameId)}" data-team-id="${Utils.escapeHtml(tid)}">View Full Details</button></td>
-              </tr>`).join('') || `<tr><td colspan="6" class="text-muted">No games match filter.</td></tr>`}
+              </tr>`;
+            }).join('') || `<tr><td colspan="7" class="text-muted">No games match filter.</td></tr>`}
           </tbody>
         </table>`;
     }
@@ -985,10 +1015,17 @@ const UserPortal = {
 
 function GameCardHTML(g) {
   const tid = UserPortal.currentTeam?.teamId || UserPortal.currentTeam?.teamNumber || '';
+  const isAdd = g.allocationType === 'ADDITIONAL';
   return `
-    <div class="surface-card interactive game-card portal-game-card">
+    <div class="surface-card interactive game-card portal-game-card"${isAdd ? ' style="border-left:3px solid #d4af37;"' : ''}>
       <div>
-        <div class="flex-between"><span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span><span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span></div>
+        <div class="flex-between" style="gap:0.35rem; flex-wrap:wrap;">
+          <div class="flex-center" style="gap:0.3rem;">
+            <span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span>
+            ${isAdd ? '<span class="badge badge-additional">ADDITIONAL</span>' : ''}
+          </div>
+          <span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span>
+        </div>
         <h3 class="game-card-title">${Utils.escapeHtml(g.title)}</h3>
         <span class="badge badge-blue mb-1">${Utils.escapeHtml(g.genre)}</span>
         <div class="text-xs text-muted mt-1"><strong>Mechanic:</strong> ${Utils.escapeHtml(g.coreMechanic)}</div>
@@ -1105,7 +1142,8 @@ const AdminUI = {
     if (tab === 'overview') this.renderOverview();
     if (tab === 'games') GameManager.render(1);
     if (tab === 'teams') TeamManager.render(1);
-    if (tab === 'additional-games' && window.AdditionalGamesModule) AdditionalGamesModule.load();
+    if (tab === 'additional-games' && window.AdditionalGamesModule) AdditionalGamesModule.load('overview');
+    if (tab === 'extras-portal' && window.AdditionalGamesModule) AdditionalGamesModule.loadExtrasPortal();
     if (tab === 'mentors') MentorAdminModule.render();
     if (tab === 'alloc-control') AllocationUI.render();
     if (tab === 'alloc-history') AllocationHistoryModule.render();

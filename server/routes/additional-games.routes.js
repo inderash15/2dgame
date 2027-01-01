@@ -1,3 +1,6 @@
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
 const express = require('express');
 const { requireAdmin, requireHod, requireMentor, requireObserver } = require('../middleware/auth');
 const {
@@ -36,7 +39,21 @@ function createAdditionalGamesRouter({ rlAdminSensitive, rlDashboard, rlImport, 
 
   router.post('/api/admin/additional-games/import', requireAdmin, imp, async (req, res, next) => {
     try {
-      const games = Array.isArray(req.body?.games) ? req.body.games : [];
+      let games = Array.isArray(req.body?.games) ? req.body.games : [];
+      if (games.length === 0 && req.body?.useBundled === true) {
+        const candidates = [
+          path.resolve(__dirname, '../private_storage/additional_games_1250.json'),
+          path.resolve(__dirname, '../data/additional_games_1250.json.gz')
+        ];
+        const found = candidates.find(p => fs.existsSync(p));
+        if (!found) {
+          return res.status(503).json({ ok: false, error: 'Bundled additional games dataset not found on server.' });
+        }
+        const buf = fs.readFileSync(found);
+        const text = found.endsWith('.gz') ? zlib.gunzipSync(buf).toString('utf8') : buf.toString('utf8');
+        const parsed = JSON.parse(text);
+        games = Array.isArray(parsed.games) ? parsed.games : [];
+      }
       const result = await importAdditionalGames(games, {
         actor: req.user.username,
         actorRole: req.user.role,
