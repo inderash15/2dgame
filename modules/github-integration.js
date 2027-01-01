@@ -201,27 +201,25 @@ window.GitHubModule = (() => {
           </div>
 
           ${installations.length > 0 ? `
-            <div style="display:grid; gap:0.6rem; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));" class="mb-2">
+            <div class="gh-accounts-grid mb-2">
               ${installations.map(inst => {
                 const errInfo = errByInst.get(Number(inst.installationId));
                 const login = inst.accountLogin || String(inst.installationId);
                 const initials = login.slice(0, 2).toUpperCase();
                 const avatar = inst.avatarUrl
-                  ? `<img src="${Utils.escapeHtml(inst.avatarUrl)}" alt="@${Utils.escapeHtml(login)}" width="32" height="32" style="border-radius:999px; border:1px solid var(--border-subtle); flex-shrink:0; object-fit:cover;" />`
-                  : `<span style="width:32px; height:32px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; font-size:0.72rem; font-weight:700; background:var(--gold-soft); color:var(--gold-deep); border:1px solid var(--border-subtle); flex-shrink:0;">${Utils.escapeHtml(initials)}</span>`;
+                  ? `<img src="${Utils.escapeHtml(inst.avatarUrl)}" alt="@${Utils.escapeHtml(login)}" width="34" height="34" style="border-radius:10px; border:1px solid var(--border-subtle); flex-shrink:0; object-fit:cover;" />`
+                  : `<span style="width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; font-size:0.74rem; font-weight:700; background:var(--gold-soft); color:var(--gold-deep); border:1px solid var(--border-subtle); flex-shrink:0;">${Utils.escapeHtml(initials)}</span>`;
                 return `
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:0.6rem; padding:0.65rem 0.75rem; border:1px solid var(--border-subtle); border-radius:10px; background:var(--bg-elevated);">
-                    <div style="display:flex; align-items:center; gap:0.6rem; min-width:0;">
+                  <div class="gh-account-card">
+                    <div class="gh-account-card-head">
                       ${avatar}
-                      <div style="min-width:0;">
-                        <div class="text-xs" style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@${Utils.escapeHtml(login)}</div>
-                        <div style="display:flex; align-items:center; gap:0.3rem; flex-wrap:wrap; margin-top:0.15rem;">
-                          <span class="badge ${errInfo ? 'badge-rose' : 'badge-green'}" style="font-size:0.65rem; padding:0.1rem 0.42rem;">${errInfo ? 'Check Access' : 'Connected'}</span>
-                          <span class="text-xs text-muted mono" title="Installation #${Utils.escapeHtml(inst.installationId)}">#${Utils.escapeHtml(inst.installationId)} · ${errInfo ? 'Error' : 'Active'}</span>
-                        </div>
-                      </div>
+                      <span class="badge ${errInfo ? 'badge-rose' : 'badge-green'}" style="font-size:0.66rem;">${errInfo ? 'Check Access' : 'Connected'}</span>
                     </div>
-                    <button type="button" class="btn btn-danger btn-sm" onclick="GitHubModule.removeInstallation(${Number(inst.installationId)}, '${Utils.escapeHtml(login)}')" aria-label="Disconnect @${Utils.escapeHtml(login)}">Disconnect</button>
+                    <div style="min-width:0;">
+                      <div class="text-sm" style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@${Utils.escapeHtml(login)}</div>
+                      <div class="text-xs text-muted mono mt-1" title="Installation #${Utils.escapeHtml(inst.installationId)}">#${Utils.escapeHtml(inst.installationId)} · ${errInfo ? 'Error' : 'Active'}</div>
+                    </div>
+                    <button type="button" class="btn btn-danger btn-sm" style="width:100%; border-radius:999px;" onclick="GitHubModule.removeInstallation(${Number(inst.installationId)}, '${Utils.escapeHtml(login)}')" aria-label="Disconnect @${Utils.escapeHtml(login)}">Disconnect</button>
                   </div>`;
               }).join('')}
             </div>` : `
