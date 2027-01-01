@@ -132,7 +132,7 @@ window.WorkspaceModule = (() => {
       : '';
 
     const gameOptions = (allocatedGames || []).map(g =>
-      `<option value="${Utils.escapeHtml(g.gameId)}" ${workspace.selectedGameId === g.gameId ? 'selected' : ''}>${Utils.escapeHtml(g.gameId)}: ${Utils.escapeHtml(g.title)} (${Utils.escapeHtml(g.genre)} · ${Utils.escapeHtml(g.difficulty)})</option>`
+      `<option value="${Utils.escapeHtml(g.gameId)}" ${workspace.selectedGameId === g.gameId ? 'selected' : ''}>${g.allocationType === 'ADDITIONAL' ? '[ADDITIONAL] ' : ''}${Utils.escapeHtml(g.gameId)}: ${Utils.escapeHtml(g.title)} (${Utils.escapeHtml(g.genre)} · ${Utils.escapeHtml(g.difficulty)})</option>`
     ).join('');
 
     const objectivesVal = (workspace.projectObjectives || []).join('\n');
@@ -390,12 +390,15 @@ window.WorkspaceModule = (() => {
           </div>
           ${addList.length ? `
             <div class="surface-card mb-2" style="padding:1.2rem; border-left:3px solid #d4af37;">
-              <div class="flex-between mb-2" style="flex-wrap:wrap; gap:0.5rem;">
+              <div class="flex-between mb-1" style="flex-wrap:wrap; gap:0.5rem;">
                 <div class="flex-center" style="gap:0.5rem;">
                   <h3 class="text-sm" style="margin:0;">Additional Games (${addList.length})</h3>
                   <span class="badge badge-additional">ADDITIONAL</span>
                 </div>
                 <span class="badge badge-green mono">Total Allocated Games: ${totalCount}/10</span>
+              </div>
+              <div class="alert-box alert-warn mb-2" style="padding:0.65rem 0.85rem; font-size:0.8rem;">
+                <strong>Purely Additional:</strong> Complete your original <strong>${origList.length}</strong> allocated games first before starting these ${addList.length} additional games.
               </div>
               <div class="prompt-alloc-grid">
                 ${addList.map(g => renderGameCard(g, true)).join('')}
