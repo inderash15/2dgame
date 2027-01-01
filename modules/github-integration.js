@@ -200,9 +200,9 @@ window.GitHubModule = (() => {
             </div>
           </div>
 
-          ${installations.length > 0 ? `
-            <div class="gh-accounts-grid mb-2">
-              ${installations.map(inst => {
+          ${(installations.length > 0 || configured) ? `
+            <div class="gh-accounts-grid">
+              ${installations.map((inst, idx) => {
                 const errInfo = errByInst.get(Number(inst.installationId));
                 const login = inst.accountLogin || String(inst.installationId);
                 const initials = login.slice(0, 2).toUpperCase();
@@ -213,7 +213,7 @@ window.GitHubModule = (() => {
                   <div class="gh-account-card">
                     <div class="gh-account-card-head">
                       ${avatar}
-                      <span class="badge ${errInfo ? 'badge-rose' : 'badge-green'}" style="font-size:0.66rem;">${errInfo ? 'Check Access' : 'Connected'}</span>
+                      <span class="badge ${errInfo ? 'badge-rose' : 'badge-green'}" style="font-size:0.66rem;">Member ${idx + 1} · ${errInfo ? 'Check Access' : 'Connected'}</span>
                     </div>
                     <div style="min-width:0;">
                       <div class="text-sm" style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@${Utils.escapeHtml(login)}</div>
@@ -222,20 +222,42 @@ window.GitHubModule = (() => {
                     <button type="button" class="btn btn-danger btn-sm" style="width:100%; border-radius:999px;" onclick="GitHubModule.removeInstallation(${Number(inst.installationId)}, '${Utils.escapeHtml(login)}')" aria-label="Disconnect @${Utils.escapeHtml(login)}">Disconnect</button>
                   </div>`;
               }).join('')}
+              ${Array.from({ length: Math.max(0, maxSlotTarget - installations.length) }, (_, slotOffset) => {
+                const slotNum = installations.length + slotOffset + 1;
+                if (configured && slotOffset === 0) {
+                  return `
+                    <form onsubmit="GitHubModule.syncExistingInstallation(event)" class="gh-account-card">
+                      <div class="gh-account-card-head">
+                        <span style="width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; background:var(--gold-soft); color:var(--gold-deep); border:1px solid var(--border-subtle); flex-shrink:0;"><i data-lucide="user-plus" width="16"></i></span>
+                        <span class="badge badge-amber" style="font-size:0.66rem;">Member ${slotNum} · Sync</span>
+                      </div>
+                      <div>
+                        <label for="ghSyncAccountInput" class="text-xs" style="display:block; font-weight:700; margin-bottom:0.35rem;">Sync GitHub Account by Username</label>
+                        <input type="text" id="ghSyncAccountInput" class="form-control" style="width:100%;" placeholder="GitHub username (e.g., member2)" required />
+                      </div>
+                      <button type="submit" id="ghSyncAccountBtn" class="btn btn-secondary btn-sm" style="width:100%; border-radius:999px;">Sync Account</button>
+                      ${syncBanner}
+                    </form>`;
+                }
+                return `
+                  <div class="gh-account-card" style="border-style:dashed;">
+                    <div class="gh-account-card-head">
+                      <span style="width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; background:var(--bg-elevated); color:var(--text-muted); border:1px solid var(--border-subtle); flex-shrink:0;"><i data-lucide="user" width="16"></i></span>
+                      <span class="badge badge-slate" style="font-size:0.66rem;">Member ${slotNum} · Open</span>
+                    </div>
+                    <div>
+                      <div class="text-sm" style="font-weight:700;">Slot ${slotNum} Available</div>
+                      <div class="text-xs text-muted mt-1">Link teammate's personal GitHub account.</div>
+                    </div>
+                    ${configured
+                      ? `<button type="button" class="btn btn-secondary btn-sm" style="width:100%; border-radius:999px;" onclick="GitHubModule.startInstall()">+ Add GitHub Account</button>`
+                      : `<span class="text-xs text-muted">GitHub App not configured</span>`}
+                  </div>`;
+              }).join('')}
             </div>` : `
-            <div class="text-xs text-muted mb-2" style="padding:0.65rem 0.75rem; border:1px dashed var(--border-subtle); border-radius:10px;">
-              No team member GitHub accounts connected yet. Click <strong>+ Add GitHub Account</strong> or sync an installed username below.
+            <div class="text-xs text-muted" style="padding:0.65rem 0.75rem; border:1px dashed var(--border-subtle); border-radius:10px;">
+              No team member GitHub accounts connected yet.
             </div>`}
-
-          ${configured ? `
-            <form onsubmit="GitHubModule.syncExistingInstallation(event)" style="padding-top:0.75rem; border-top:1px solid var(--border-subtle);">
-              <label for="ghSyncAccountInput" class="text-xs" style="display:block; font-weight:600; margin-bottom:0.4rem;">Sync GitHub Account by Username</label>
-              <div class="flex-center" style="gap:0.6rem; flex-wrap:wrap; width:100%; justify-content:flex-start;">
-                <input type="text" id="ghSyncAccountInput" class="form-control" style="flex:1; min-width:240px; max-width:360px;" placeholder="GitHub username (e.g., member2)" required />
-                <button type="submit" id="ghSyncAccountBtn" class="btn btn-secondary btn-sm">Sync Account</button>
-              </div>
-              ${syncBanner}
-            </form>` : ''}
         </div>
       `;
 
