@@ -94,9 +94,6 @@
           <span class="theme-switch-knob"></span>
         </button>
         <button type="button" class="btn btn-secondary btn-pill nav-cta-desktop" onclick="PdfReportModule.exportCurrentView()" title="Export current page as formatted PDF report"><i data-lucide="file-text" width="14"></i> Export PDF</button>
-        <button class="mobile-menu-btn" id="mobileMenuToggle" aria-label="Open Navigation Menu" aria-expanded="false" onclick="App.openMobileDrawer()">
-          <i data-lucide="menu" width="20"></i>
-        </button>
       </div>
     </div>
   </header>
@@ -125,9 +122,7 @@
   <aside class="mobile-drawer no-print" id="mobileDrawer" aria-label="Mobile Navigation" aria-hidden="true">
     <div class="mobile-drawer-header">
       <span class="brand-wordmark"><span class="brand-light">SoISDS</span> <strong>GameHub</strong></span>
-      <button class="btn btn-icon-ghost" id="mobileDrawerClose" aria-label="Close Navigation Menu" onclick="App.closeMobileDrawer()">
-        <i data-lucide="x" width="18"></i>
-      </button>
+      <button type="button" class="btn btn-icon-ghost" id="mobileDrawerClose" aria-label="Close Navigation Menu" onclick="App.closeMobileDrawer()">✕</button>
     </div>
     <nav class="mobile-drawer-links">
       <button class="drawer-btn" data-nav="home" onclick="App.navigate('home')"><i data-lucide="home" width="18"></i> Home</button>
@@ -145,11 +140,6 @@
       <button class="drawer-btn" data-nav="admin-login" id="drawerLoginBtn" onclick="App.navigate('admin-login')"><i data-lucide="shield" width="18"></i> Admin Portal</button>
       <button class="drawer-btn" data-nav="admin-dashboard" id="drawerDashboardBtn" style="display:none;" onclick="App.navigate('admin-dashboard')"><i data-lucide="layout-dashboard" width="18"></i> Admin Dashboard</button>
     </nav>
-    <div class="mobile-drawer-footer">
-      <button class="btn btn-secondary" style="width:100%;" onclick="App.toggleTheme(); App.closeMobileDrawer();">
-        <i data-lucide="sun-moon" width="16"></i> Switch Light / Dark Theme
-      </button>
-    </div>
   </aside>
 
   <main>
@@ -321,38 +311,36 @@
     <!-- SECTION 2: TEAM LEADER PORTAL -->
     <section id="section-lookup" class="page-section">
       <div class="container" style="padding-top:1.8rem;">
-        <div class="flex-between mb-2 no-print">
-          <div>
-            <h1 style="font-size:1.9rem;">Team Leader Portal</h1>
-            <p class="text-muted text-sm">Enter your Team ID (e.g., T050) to view your published game allocation, announcements, and progress status.</p>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="App.navigate('faq')"><i data-lucide="help-circle" width="15"></i> FAQ &amp; Help Center</button>
-        </div>
+        <div id="lookupSearchHeader" class="no-print" style="max-width:500px; margin:2.2rem auto 1.25rem;">
+          <div class="glass-card" style="padding:2rem;">
+            <div class="flex-center mb-2">
+              <div class="brand-icon"><i data-lucide="crosshair"></i></div>
+              <div>
+                <h1 style="font-size:1.45rem; margin:0;">Team Leader Portal</h1>
+                <p class="text-muted text-xs" style="margin:0.15rem 0 0;">Enter your Team ID (e.g., T050) to view your published game allocation, announcements, and progress status.</p>
+              </div>
+            </div>
 
-        <div class="surface-card mb-3 no-print" style="padding:1.15rem;">
-          <form class="grid-3" onsubmit="UserPortal.handleLookupSubmit(event)" style="align-items:end;">
-            <div>
-              <label class="form-label">Team ID (e.g., T001)</label>
-              <input type="text" id="lookupTeamInput" class="form-control" autocomplete="username" placeholder="e.g., T050" required />
-            </div>
-            <div>
-              <label class="form-label">Team Access Code (Optional in Local Demo)</label>
-              <input type="password" id="lookupAccessCode" class="form-control" autocomplete="current-password" placeholder="Required if enforced in Settings" />
-            </div>
-            <div class="flex-center">
-              <button type="submit" class="btn btn-primary"><i data-lucide="search" width="16"></i> Find My Games</button>
-              <button type="button" class="btn btn-secondary" onclick="UserPortal.clearLookup()">Reset</button>
-            </div>
-          </form>
-        </div>
+            <form onsubmit="UserPortal.handleLookupSubmit(event)">
+              <div class="form-group">
+                <label class="form-label">Team ID (e.g., T001)</label>
+                <input type="text" id="lookupTeamInput" class="form-control" autocomplete="username" placeholder="e.g., T050" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Team Access Code (Optional in Local Demo)</label>
+                <input type="password" id="lookupAccessCode" class="form-control" autocomplete="current-password" placeholder="Required if enforced in Settings" />
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;"><i data-lucide="search" width="16"></i> Find My Games</button>
+            </form>
 
-        <div id="lookupResultArea">
-          <div class="empty-state">
-            <div class="empty-icon"><i data-lucide="crosshair" width="26"></i></div>
-            <h3>Enter Your Team ID</h3>
-            <p class="text-muted text-sm mt-1">Enter your Team ID (e.g., <strong>T050</strong>) to view your team profile, announcements, and assigned 2D games.</p>
+            <div class="flex-between mt-2 text-xs text-muted">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="UserPortal.clearLookup()">Reset</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="App.navigate('faq')"><i data-lucide="help-circle" width="14"></i> FAQ &amp; Help Center</button>
+            </div>
           </div>
         </div>
+
+        <div id="lookupResultArea"></div>
       </div>
     </section>
 
@@ -375,7 +363,7 @@
               <option value="">All Difficulties</option><option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option>
             </select>
             <select id="libSortSelect" class="form-control" onchange="LibraryModule.render(1)">
-              <option value="id_asc">Sort: Game ID (G0001→)</option><option value="title_asc">Sort: Title (A→Z)</option><option value="title_desc">Sort: Title (Z→A)</option>
+              <option value="id_asc">Sort: Game ID (G0001→G1750)</option><option value="title_asc">Sort: Title (A→Z)</option><option value="title_desc">Sort: Title (Z→A)</option>
             </select>
           </div>
         </div>
@@ -545,6 +533,32 @@
 
             <!-- A. DASHBOARD OVERVIEW -->
             <div id="admin-tab-overview" class="admin-tab active">
+              <!-- Obsidian & Gold Hero Banner -->
+              <div class="fx-hero-banner">
+                <div class="fx-hero-copy">
+                  <div class="fx-hero-eyebrow">Welcome back, <span id="adminHeroUser">admin</span></div>
+                  <h2 class="fx-hero-title">GameHub <span>Dashboard</span></h2>
+                  <p class="fx-hero-sub">Monitor event activity, track contributions and manage the platform efficiently.</p>
+                </div>
+                <div class="fx-hero-actions">
+                  <button type="button" class="btn btn-sm btn-hero-glass" onclick="PdfReportModule.exportCurrentView()"><i data-lucide="file-text" width="15"></i> Export PDF</button>
+                </div>
+              </div>
+
+              <!-- Filter & Status Pill Bar -->
+              <div class="fx-filter-bar">
+                <div class="fx-pill-group">
+                  <button type="button" class="fx-pill-tab active" onclick="AdminUI.switchTab('overview')"><i data-lucide="bar-chart-2" width="14"></i> Dashboard</button>
+                  <button type="button" class="fx-pill-tab" onclick="AdminUI.switchTab('alloc-control')"><i data-lucide="check-circle-2" width="14"></i> Published</button>
+                  <button type="button" class="fx-pill-tab" onclick="AdminUI.switchTab('teams')"><i data-lucide="unlock" width="14"></i> Unlocked</button>
+                  <button type="button" class="fx-pill-tab" onclick="AdminUI.switchTab('games')"><i data-lucide="layout-grid" width="14"></i> All</button>
+                </div>
+                <div class="flex-center" style="gap:0.5rem;">
+                  <button type="button" class="fx-icon-btn" onclick="AdminDashboardModule.refreshLive(true)" title="Sync Dashboard"><i data-lucide="refresh-cw" width="15"></i></button>
+                  <span class="fx-year-chip"><i data-lucide="calendar" width="14" style="color:var(--fx-orange);"></i> Academic Year: <strong>2026-27</strong></span>
+                </div>
+              </div>
+
               <!-- Automated Risk Alerts Panel -->
               <div class="surface-card fx-risk-panel mb-2" id="adminRiskAlertsPanel">
                 <div class="flex-between mb-1">
@@ -557,6 +571,31 @@
                 </div>
                 <div id="adminRiskAlertsList" class="fx-risk-list">
                   <div class="text-xs text-muted">Loading risk alerts...</div>
+                </div>
+              </div>
+
+              <!-- Top Analytics Row (matching Executive Layout) -->
+              <div class="fx-analytics-grid">
+                <div class="fx-chart-card fx-span-6">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">Department-Wise Team Distribution</div>
+                      <div class="fx-chart-sub">Registered teams across academic departments</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="AdminUI.switchTab('teams')">View Details →</button>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartDeptTeams"></canvas></div>
+                </div>
+
+                <div class="fx-chart-card fx-span-6">
+                  <div class="fx-chart-head">
+                    <div>
+                      <div class="fx-chart-title">Faculty Mentor-Wise Team Load</div>
+                      <div class="fx-chart-sub">Teams assigned per faculty mentor</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="AdminUI.switchTab('mentors')">View Details →</button>
+                  </div>
+                  <div class="fx-chart-wrap"><canvas id="chartMentorTeams"></canvas></div>
                 </div>
               </div>
 
@@ -646,7 +685,7 @@
                 <span id="kpiValidationStatus">Pending</span>
               </div>
 
-              <!-- Analytics Visualizations -->
+              <!-- Bottom Analytics Row -->
               <div class="fx-analytics-grid">
                 <div class="fx-chart-card fx-span-4">
                   <div class="fx-chart-head">
@@ -668,26 +707,6 @@
                     <span class="badge badge-amber" id="badgeChartGitHub">Multi-Repo</span>
                   </div>
                   <div class="fx-chart-wrap"><canvas id="chartGitHubActivity"></canvas></div>
-                </div>
-
-                <div class="fx-chart-card fx-span-4">
-                  <div class="fx-chart-head">
-                    <div>
-                      <div class="fx-chart-title">Department-Wise Team Distribution</div>
-                      <div class="fx-chart-sub">Registered teams across academic departments</div>
-                    </div>
-                  </div>
-                  <div class="fx-chart-wrap"><canvas id="chartDeptTeams"></canvas></div>
-                </div>
-
-                <div class="fx-chart-card fx-span-8">
-                  <div class="fx-chart-head">
-                    <div>
-                      <div class="fx-chart-title">Faculty Mentor-Wise Team Load</div>
-                      <div class="fx-chart-sub">Teams assigned per faculty mentor</div>
-                    </div>
-                  </div>
-                  <div class="fx-chart-wrap"><canvas id="chartMentorTeams"></canvas></div>
                 </div>
               </div>
             </div>
@@ -725,7 +744,11 @@
             <div id="admin-tab-teams" class="admin-tab">
               <div class="flex-between mb-2">
                 <div><h2 style="font-size:1.5rem;">Team Management</h2><p class="text-muted text-sm">Admin-only contact info, edit team details, and manage Team Leader Workspace activation.</p></div>
-                <div class="flex-center">
+                <div class="flex-center" style="gap:0.5rem; flex-wrap:wrap;">
+                  <div class="fx-pill-group" role="group" aria-label="Team View Mode">
+                    <button type="button" class="fx-pill-tab active" id="btnTeamViewTable" onclick="TeamManager.setViewMode('table')"><i data-lucide="table-2" width="14"></i> Table</button>
+                    <button type="button" class="fx-pill-tab" id="btnTeamViewCards" onclick="TeamManager.setViewMode('cards')"><i data-lucide="layout-grid" width="14"></i> Cards</button>
+                  </div>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="PdfReportModule.exportAdminSubpage('teams')"><i data-lucide="file-text" width="15"></i> Export PDF Report</button>
                   <button type="button" class="btn btn-primary btn-sm" onclick="AdminTeamAccounts.openModal()"><i data-lucide="key-round" width="15"></i> Team Leader Activation</button>
                   <span class="badge badge-blue" id="adminTeamCountBadge">0 Teams</span>
@@ -742,12 +765,13 @@
                 </div>
               </div>
 
-              <div class="table-wrap">
+              <div class="table-wrap" id="adminTeamsTableWrap">
                 <table>
                   <thead><tr><th>Team ID</th><th>Dept</th><th>Leader</th><th>Register No</th><th>GitHub Status</th><th>Faculty Mentor</th><th>Mentor Mobile</th><th>Games</th><th>Actions</th></tr></thead>
                   <tbody id="adminTeamsTbody"></tbody>
                 </table>
               </div>
+              <div id="adminTeamsCards" class="team-cards-grid" style="display:none;"></div>
               <div id="adminTeamsPagination" class="flex-center mt-2" style="justify-content:center;"></div>
             </div>
 
@@ -867,7 +891,11 @@
             <div id="admin-tab-mentors" class="admin-tab">
               <div class="flex-between mb-2">
                 <div><h2 style="font-size:1.5rem;">Faculty Mentor Management</h2><p class="text-muted text-sm">Auto-synced from the team roster. Manage accounts, password resets, status, and team reassignments.</p></div>
-                <div class="flex-center">
+                <div class="flex-center" style="gap:0.5rem; flex-wrap:wrap;">
+                  <div class="fx-pill-group" role="group" aria-label="Mentor View Mode">
+                    <button type="button" class="fx-pill-tab active" id="btnMentorViewTable" onclick="MentorAdminModule.setViewMode('table')"><i data-lucide="table-2" width="14"></i> Table</button>
+                    <button type="button" class="fx-pill-tab" id="btnMentorViewCards" onclick="MentorAdminModule.setViewMode('cards')"><i data-lucide="layout-grid" width="14"></i> Cards</button>
+                  </div>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="PdfReportModule.exportAdminSubpage('mentors')"><i data-lucide="file-text" width="15"></i> Export PDF Report</button>
                   <button class="btn btn-secondary btn-sm" onclick="AdminHodAccounts.openModal()"><i data-lucide="building-2" width="15"></i> Department HOD Accounts</button>
                   <button class="btn btn-secondary btn-sm" onclick="MentorAdminModule.openReassignModal()">Reassign Team to Mentor</button>
@@ -877,12 +905,13 @@
               <div class="surface-card mb-2" style="padding:1rem;">
                 <input type="text" id="adminMentorSearch" class="form-control" placeholder="Search mentor name or username..." oninput="MentorAdminModule.render()" />
               </div>
-              <div class="table-wrap">
+              <div class="table-wrap" id="adminMentorsTableWrap">
                 <table>
                   <thead><tr><th>Mentor Name</th><th>Username</th><th>Teams</th><th>Progress Summary</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead>
                   <tbody id="adminMentorsTbody"></tbody>
                 </table>
               </div>
+              <div id="adminMentorsCards" class="team-cards-grid" style="display:none;"></div>
             </div>
 
             <!-- F. TEAM PROGRESS MANAGEMENT -->
@@ -1407,6 +1436,12 @@
             <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px solid var(--border-subtle); width:100%; display:grid; gap:0.4rem;">
               <button class="btn btn-secondary btn-sm" style="width:100%;" onclick="TeamAuthModule.openChangePasswordModal()"><i data-lucide="key" width="14"></i><span class="sidebar-label">Password</span></button>
               <button class="btn btn-danger btn-sm" style="width:100%;" onclick="TeamAuthModule.logout()"><i data-lucide="log-out" width="14"></i><span class="sidebar-label">Logout</span></button>
+            </div>
+
+            <div class="ws-sidebar-promo">
+              <div class="fx-promo-crown" style="background:rgba(200,138,30,0.18); color:#B87B14;"><i data-lucide="trophy" width="18"></i></div>
+              <strong style="display:block; font-size:0.8rem;">Build · Play · Learn</strong>
+              <span style="display:block; font-size:0.68rem; opacity:0.75; margin-top:0.15rem;">Together in GameHub</span>
             </div>
           </aside>
 
