@@ -1511,21 +1511,42 @@ html.dark #section-admin-dashboard .sidebar-btn.active svg { color: #141311; }
   gap: 0.45rem;
   margin-top: auto;
 }
-.team-card-pill-btn {
+.team-card-pill-btn,
+.game-card .js-view-details {
   width: 100%;
-  border-radius: 999px !important;
-  padding: 0.52rem 0.9rem !important;
+  border-radius: 14px !important;
+  padding: 0.56rem 0.95rem !important;
   font-size: 0.8rem !important;
   font-weight: 600 !important;
   justify-content: center;
-  background: var(--fx-elevated) !important;
-  border: 1px solid var(--fx-border) !important;
-  color: var(--fx-ink) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(251, 248, 242, 0.45) 100%) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(200, 138, 30, 0.30) !important;
+  box-shadow: 0 6px 16px -6px rgba(24, 20, 12, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  color: var(--fx-ink, var(--text-primary)) !important;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
 }
-.team-card-pill-btn:hover {
-  background: var(--fx-orange-soft) !important;
-  border-color: var(--fx-orange-border) !important;
-  color: var(--fx-orange) !important;
+.team-card-pill-btn:hover,
+.game-card .js-view-details:hover {
+  background: linear-gradient(135deg, rgba(223, 172, 68, 0.24) 0%, rgba(255, 255, 255, 0.78) 100%) !important;
+  border-color: rgba(200, 138, 30, 0.58) !important;
+  box-shadow: 0 10px 20px -6px rgba(200, 138, 30, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  color: #8A5A08 !important;
+  transform: translateY(-1px);
+}
+html.dark .team-card-pill-btn,
+html.dark .game-card .js-view-details {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.04) 100%) !important;
+  border-color: rgba(223, 172, 68, 0.28) !important;
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  color: #FAF7F0 !important;
+}
+html.dark .team-card-pill-btn:hover,
+html.dark .game-card .js-view-details:hover {
+  background: linear-gradient(135deg, rgba(223, 172, 68, 0.24) 0%, rgba(255, 255, 255, 0.10) 100%) !important;
+  border-color: rgba(223, 172, 68, 0.55) !important;
+  color: #F5CE75 !important;
 }
 .team-card-foot-row {
   display: grid;
@@ -1629,7 +1650,13 @@ html.dark #section-admin-dashboard .sidebar-btn.active svg { color: #141311; }
   overflow: hidden;
 }
 .lookup-profile-card::before,
-.lookup-profile-card::after {
+.lookup-profile-card::after,
+.game-card::before,
+.game-card::after,
+.portal-game-card::before,
+.portal-game-card::after,
+.team-card-item::before,
+.team-card-item::after {
   content: '';
   position: absolute;
   width: 170px;
@@ -1637,19 +1664,108 @@ html.dark #section-admin-dashboard .sidebar-btn.active svg { color: #141311; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C88A1E' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='6' x2='10' y1='11' y2='11'/%3E%3Cline x1='8' x2='8' y1='9' y2='13'/%3E%3Cline x1='15' x2='15.01' y1='12' y2='12'/%3E%3Cline x1='18' x2='18.01' y1='10' y2='10'/%3E%3Cpath d='M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-size: contain;
-  opacity: 0.14;
+  opacity: 0.12;
   pointer-events: none;
   z-index: 0;
 }
-.lookup-profile-card::before {
+.game-card::before,
+.game-card::after,
+.portal-game-card::before,
+.portal-game-card::after,
+.team-card-item::before,
+.team-card-item::after {
+  width: 112px;
+  height: 112px;
+}
+.lookup-profile-card::before,
+.game-card::before,
+.portal-game-card::before,
+.team-card-item::before {
   top: -10px;
   right: -12px;
   transform: rotate(-14deg);
 }
-.lookup-profile-card::after {
+.lookup-profile-card::after,
+.game-card::after,
+.portal-game-card::after,
+.team-card-item::after {
   bottom: -14px;
   left: -12px;
   transform: rotate(16deg);
+}
+.game-card,
+.portal-game-card,
+.team-card-item {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(200px circle at 100% 0%, rgba(223, 172, 68, 0.22), transparent 68%),
+    radial-gradient(180px circle at 0% 0%, rgba(212, 154, 42, 0.12), transparent 65%),
+    radial-gradient(200px circle at 0% 100%, rgba(200, 138, 30, 0.18), transparent 68%),
+    radial-gradient(180px circle at 100% 100%, rgba(223, 172, 68, 0.14), transparent 65%),
+    var(--bg-surface) !important;
+  border-color: rgba(200, 138, 30, 0.25) !important;
+}
+.game-card > *,
+.portal-game-card > *,
+.team-card-item > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Difficulty-based Card Outline, Corner Gradient & Console Watermark */
+.game-card:has(.badge-green),
+.portal-game-card:has(.badge-green) {
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  background:
+    radial-gradient(200px circle at 100% 0%, rgba(16, 185, 129, 0.18), transparent 68%),
+    radial-gradient(180px circle at 0% 0%, rgba(16, 185, 129, 0.10), transparent 65%),
+    radial-gradient(200px circle at 0% 100%, rgba(16, 185, 129, 0.16), transparent 68%),
+    radial-gradient(180px circle at 100% 100%, rgba(16, 185, 129, 0.12), transparent 65%),
+    var(--bg-surface) !important;
+}
+.game-card:has(.badge-green)::before,
+.game-card:has(.badge-green)::after,
+.portal-game-card:has(.badge-green)::before,
+.portal-game-card:has(.badge-green)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310B981' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='6' x2='10' y1='11' y2='11'/%3E%3Cline x1='8' x2='8' y1='9' y2='13'/%3E%3Cline x1='15' x2='15.01' y1='12' y2='12'/%3E%3Cline x1='18' x2='18.01' y1='10' y2='10'/%3E%3Cpath d='M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z'/%3E%3C/svg%3E");
+  opacity: 0.16;
+}
+
+.game-card:has(.badge-amber),
+.portal-game-card:has(.badge-amber) {
+  border-color: rgba(249, 115, 22, 0.45) !important;
+  background:
+    radial-gradient(200px circle at 100% 0%, rgba(249, 115, 22, 0.18), transparent 68%),
+    radial-gradient(180px circle at 0% 0%, rgba(249, 115, 22, 0.10), transparent 65%),
+    radial-gradient(200px circle at 0% 100%, rgba(249, 115, 22, 0.16), transparent 68%),
+    radial-gradient(180px circle at 100% 100%, rgba(249, 115, 22, 0.12), transparent 65%),
+    var(--bg-surface) !important;
+}
+.game-card:has(.badge-amber)::before,
+.game-card:has(.badge-amber)::after,
+.portal-game-card:has(.badge-amber)::before,
+.portal-game-card:has(.badge-amber)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F97316' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='6' x2='10' y1='11' y2='11'/%3E%3Cline x1='8' x2='8' y1='9' y2='13'/%3E%3Cline x1='15' x2='15.01' y1='12' y2='12'/%3E%3Cline x1='18' x2='18.01' y1='10' y2='10'/%3E%3Cpath d='M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z'/%3E%3C/svg%3E");
+  opacity: 0.16;
+}
+
+.game-card:has(.badge-rose),
+.portal-game-card:has(.badge-rose) {
+  border-color: rgba(239, 68, 68, 0.45) !important;
+  background:
+    radial-gradient(200px circle at 100% 0%, rgba(239, 68, 68, 0.18), transparent 68%),
+    radial-gradient(180px circle at 0% 0%, rgba(239, 68, 68, 0.10), transparent 65%),
+    radial-gradient(200px circle at 0% 100%, rgba(239, 68, 68, 0.16), transparent 68%),
+    radial-gradient(180px circle at 100% 100%, rgba(239, 68, 68, 0.12), transparent 65%),
+    var(--bg-surface) !important;
+}
+.game-card:has(.badge-rose)::before,
+.game-card:has(.badge-rose)::after,
+.portal-game-card:has(.badge-rose)::before,
+.portal-game-card:has(.badge-rose)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EF4444' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='6' x2='10' y1='11' y2='11'/%3E%3Cline x1='8' x2='8' y1='9' y2='13'/%3E%3Cline x1='15' x2='15.01' y1='12' y2='12'/%3E%3Cline x1='18' x2='18.01' y1='10' y2='10'/%3E%3Cpath d='M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z'/%3E%3C/svg%3E");
+  opacity: 0.16;
 }
 .lookup-profile-card > * {
   position: relative;
