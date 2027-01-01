@@ -30,17 +30,17 @@ window.AdminDashboardModule = (() => {
   function palette() {
     const isDark = document.documentElement.classList.contains('dark');
     return {
-      ink: isDark ? '#FAFAFA' : '#111113',
-      muted: isDark ? '#A1A1AA' : '#71717A',
-      grid: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(17,17,19,0.06)',
-      orange: '#FF6B00',
-      orangeSoft: '#FB923C',
-      orangePale: '#FDBA74',
-      black: isDark ? '#3F3F46' : '#18181B',
-      charcoal: '#52525B',
-      slate: isDark ? '#52525B' : '#E4E4E7',
+      ink: isDark ? '#FAF7F0' : '#141311',
+      muted: isDark ? '#9C9486' : '#787166',
+      grid: isDark ? 'rgba(223,172,68,0.10)' : 'rgba(20,19,17,0.06)',
+      orange: '#C88A1E',
+      orangeSoft: '#DFAC44',
+      orangePale: '#F3D68F',
+      black: isDark ? '#2A2823' : '#18181B',
+      charcoal: '#4B463C',
+      slate: isDark ? '#3A3730' : '#E7E0D2',
       emerald: '#10B981',
-      amber: '#F59E0B',
+      amber: '#D97706',
       rose: '#EF4444'
     };
   }
@@ -76,6 +76,7 @@ window.AdminDashboardModule = (() => {
     };
     setTxt('adminSessionUser', uname);
     setTxt('adminHeaderName', uname);
+    setTxt('adminHeroUser', uname);
     setTxt('adminProfileName', uname);
     setTxt('adminDropdownUsername', uname);
     setTxt('adminProfileAvatar', initial);
@@ -499,17 +500,76 @@ window.AdminDashboardModule = (() => {
       });
     };
 
-    // 1. Team Participation
+    // 1. Team Participation (Smooth Circular Radar Chart)
     const partLabels = mon
       ? ['In Development', 'Submitted', 'Approved', 'Not Started']
       : ['In Progress', 'Completed', 'Not Started'];
     const partData = mon
       ? [mon.inDevelopmentTeams || 0, mon.submittedTeams || 0, mon.approvedTeams || 0, mon.notStartedTeams || 0]
       : [ip, cp, ns];
-    const partColors = mon
-      ? [p.orange, p.black, p.emerald, p.slate]
-      : [p.orange, p.emerald, p.slate];
-    mkDoughnut('chartStudentProgress', partLabels, partData, partColors);
+    const partSum = partData.reduce((a, b) => a + (Number(b) || 0), 0);
+    const radarAxisDotsPlugin = {
+      id: 'radarAxisDots',
+      afterDraw(chart) {
+        const scale = chart.scales?.r;
+        if (!scale || !partLabels.length) return;
+        const { ctx } = chart;
+        ctx.save();
+        for (let i = 0; i < partLabels.length; i++) {
+          const pt = scale.getPointPositionForValue(i, scale.max);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = p.orange;
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    };
+    makeChart('chartStudentProgress', {
+      type: 'radar',
+      data: {
+        labels: partLabels,
+        datasets: [{
+          label: 'Teams',
+          data: partData,
+          fill: true,
+          tension: 0.45,
+          backgroundColor: 'rgba(200, 138, 30, 0.22)',
+          borderColor: p.orange,
+          borderWidth: 2.5,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointHoverBackgroundColor: p.orange
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: 8 },
+        scales: {
+          r: {
+            beginAtZero: true,
+            grid: { circular: true, color: p.grid },
+            angleLines: { color: p.grid },
+            pointLabels: { color: p.ink, font: { size: 11, weight: '600' }, padding: 12 },
+            ticks: { color: p.muted, backdropColor: 'transparent', font: { size: 10 }, maxTicksLimit: 4, precision: 0 }
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const v = Number(ctx.raw) || 0;
+                const pct = partSum > 0 ? Math.round((v / partSum) * 100) : 0;
+                return ` ${ctx.label}: ${v} teams (${pct}%)`;
+              }
+            }
+          }
+        }
+      },
+      plugins: [radarAxisDotsPlugin]
+    });
 
     // 2. Project Submission Progress
     const subs = liveState.submissions || [];
