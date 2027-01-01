@@ -366,21 +366,55 @@ async function executeAutoAllocation({ actor = 'admin', actorRole = 'admin', ip 
     allocatedAt: now
   }));
 
+  let usedTransaction = false;
   const session = await mongoose.startSession();
   try {
-    await session.withTransaction(async () => {
-      await AdditionalGameAllocation.insertMany(docs, { session, ordered: true });
-      const gameOps = docs.map(d => ({
-        updateOne: {
-          filter: { gameId: d.gameId, datasetSource: 'ADDITIONAL', allocationType: 'EXTRA' },
-          update: { $set: { allocationType: 'ADDITIONAL', allocatedTeamId: d.teamId } }
+    try {
+      await session.withTransaction(async () => {
+        await AdditionalGameAllocation.insertMany(docs, { session, ordered: true });
+        const gameOps = docs.map(d => ({
+          updateOne: {
+            filter: { gameId: d.gameId, datasetSource: 'ADDITIONAL', allocationType: 'EXTRA' },
+            update: { $set: { allocationType: 'ADDITIONAL', allocatedTeamId: d.teamId } }
+          }
+        }));
+        const bulkRes = await Game.bulkWrite(gameOps, { session, ordered: true });
+        if (bulkRes.modifiedCount !== docs.length) {
+          throw new Error(`Atomic state check failed: updated ${bulkRes.modifiedCount}/${docs.length} game records. Rolled back.`);
         }
-      }));
-      const bulkRes = await Game.bulkWrite(gameOps, { session, ordered: true });
-      if (bulkRes.modifiedCount !== docs.length) {
-        throw new Error(`Atomic state check failed: updated ${bulkRes.modifiedCount}/${docs.length} game records. Rolled back.`);
+      });
+      usedTransaction = true;
+    } catch (txErr) {
+      const msg = String(txErr?.message || '');
+      const isStandalone = msg.includes('Transaction numbers are only allowed on a replica set member or mongos') || txErr?.code === 20;
+      if (!isStandalone) throw txErr;
+
+      // Fallback atomic batch with compensating rollback for standalone MongoDB
+      const insertedIds = [];
+      try {
+        const inserted = await AdditionalGameAllocation.insertMany(docs, { ordered: true });
+        inserted.forEach(d => insertedIds.push(d.gameId));
+        const gameOps = docs.map(d => ({
+          updateOne: {
+            filter: { gameId: d.gameId, datasetSource: 'ADDITIONAL', allocationType: 'EXTRA' },
+            update: { $set: { allocationType: 'ADDITIONAL', allocatedTeamId: d.teamId } }
+          }
+        }));
+        const bulkRes = await Game.bulkWrite(gameOps, { ordered: true });
+        if (bulkRes.modifiedCount !== docs.length) {
+          throw new Error(`Atomic state check failed: updated ${bulkRes.modifiedCount}/${docs.length} game records. Rolling back.`);
+        }
+      } catch (fbErr) {
+        if (insertedIds.length > 0) {
+          await AdditionalGameAllocation.deleteMany({ batchId });
+          await Game.updateMany(
+            { gameId: { $in: insertedIds }, datasetSource: 'ADDITIONAL' },
+            { $set: { allocationType: 'EXTRA', allocatedTeamId: '' } }
+          );
+        }
+        throw fbErr;
       }
-    });
+    }
   } finally {
     await session.endSession();
   }
@@ -398,6 +432,7 @@ async function executeAutoAllocation({ actor = 'admin', actorRole = 'admin', ip 
     ok: true,
     idempotent: false,
     batchId,
+    usedTransaction,
     allocatedCount: docs.length,
     stats: after.stats
   };
@@ -432,8 +467,34 @@ async function manualAllocateExtra({ gameId, teamId, actor = 'admin', actorRole 
 
   const session = await mongoose.startSession();
   try {
-    await session.withTransaction(async () => {
-      await AdditionalGameAllocation.create([{
+    try {
+      await session.withTransaction(async () => {
+        await AdditionalGameAllocation.create([{
+          gameId: gid,
+          teamId: tid,
+          allocationType: 'ADDITIONAL',
+          source: 'MANUAL',
+          slotOrder: teamAddCount + 1,
+          batchId,
+          allocatedBy: actor,
+          allocatedAt: now
+        }], { session });
+
+        const upd = await Game.updateOne(
+          { gameId: gid, datasetSource: 'ADDITIONAL', allocationType: 'EXTRA' },
+          { $set: { allocationType: 'ADDITIONAL', allocatedTeamId: tid } },
+          { session }
+        );
+        if (upd.modifiedCount !== 1) {
+          throw new Error(`Game ${gid} is no longer available in Extras.`);
+        }
+      });
+    } catch (txErr) {
+      const msg = String(txErr?.message || '');
+      const isStandalone = msg.includes('Transaction numbers are only allowed on a replica set member or mongos') || txErr?.code === 20;
+      if (!isStandalone) throw txErr;
+
+      await AdditionalGameAllocation.create({
         gameId: gid,
         teamId: tid,
         allocationType: 'ADDITIONAL',
@@ -442,17 +503,16 @@ async function manualAllocateExtra({ gameId, teamId, actor = 'admin', actorRole 
         batchId,
         allocatedBy: actor,
         allocatedAt: now
-      }], { session });
-
+      });
       const upd = await Game.updateOne(
         { gameId: gid, datasetSource: 'ADDITIONAL', allocationType: 'EXTRA' },
-        { $set: { allocationType: 'ADDITIONAL', allocatedTeamId: tid } },
-        { session }
+        { $set: { allocationType: 'ADDITIONAL', allocatedTeamId: tid } }
       );
       if (upd.modifiedCount !== 1) {
+        await AdditionalGameAllocation.deleteOne({ gameId: gid, batchId });
         throw new Error(`Game ${gid} is no longer available in Extras.`);
       }
-    });
+    }
   } finally {
     await session.endSession();
   }

@@ -306,18 +306,18 @@ window.AdditionalGamesModule = (() => {
         games.push({
           gameId,
           title,
-          genre: pick(row, ['Genre', 'Category'], 'General'),
+          genre: pick(row, ['Genre / Category', 'Genre', 'Category'], 'General'),
           difficulty: pick(row, ['Difficulty', 'Level'], 'Medium'),
           coreMechanic: pick(row, ['Core Mechanic', 'Mechanic']),
-          description: pick(row, ['Description', 'Game Description', 'Summary']),
-          objective: pick(row, ['Objective', 'Gameplay Objective', 'Goal']),
+          description: pick(row, ['Game Description', 'Description', 'Summary']),
+          objective: pick(row, ['Gameplay Objective', 'Objective', 'Goal']),
           level1Focus: pick(row, ['Level 1 Focus', 'Level 1', 'Level 1 Requirement', 'Level 1 Requirements']),
           level2Focus: pick(row, ['Level 2 Focus', 'Level 2', 'Level 2 Requirement', 'Level 2 Requirements']),
           implementation2D: pick(row, ['2D Implementation', 'Implementation 2D']),
           scope12Hour: pick(row, ['12-Hour Scope', '12 Hour Scope', 'Scope']),
-          conceptOrigin: pick(row, ['Concept Origin']),
-          originalRef: pick(row, ['Original Ref']),
-          uniquenessCheck: pick(row, ['Uniqueness Check'])
+          conceptOrigin: pick(row, ['Concept Origin / Status', 'Concept Origin']),
+          originalRef: pick(row, ['Original File Reference', 'Original Ref']),
+          uniquenessCheck: pick(row, ['Live Title Uniqueness Check', 'Uniqueness Check'])
         });
       }
       if (!games.length) throw new Error('No valid games found in "1250 Extra Games" worksheet.');

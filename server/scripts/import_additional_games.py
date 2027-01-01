@@ -96,18 +96,18 @@ def main() -> int:
             games.append({
                 "gameId": game_id,
                 "title": title,
-                "genre": pick(row, col_map, ["Genre", "Category"], "General"),
+                "genre": pick(row, col_map, ["Genre / Category", "Genre", "Category"], "General"),
                 "difficulty": norm_diff(pick(row, col_map, ["Difficulty", "Level"], "Medium")),
                 "coreMechanic": pick(row, col_map, ["Core Mechanic", "CoreMechanic", "Mechanic"]),
-                "description": pick(row, col_map, ["Description", "Game Description", "Summary"]),
-                "objective": pick(row, col_map, ["Objective", "Gameplay Objective", "Goal"]),
+                "description": pick(row, col_map, ["Game Description", "Description", "Summary"]),
+                "objective": pick(row, col_map, ["Gameplay Objective", "Objective", "Goal"]),
                 "level1Focus": pick(row, col_map, ["Level 1 Focus", "Level 1", "Level 1 Requirement", "Level 1 Requirements"]),
                 "level2Focus": pick(row, col_map, ["Level 2 Focus", "Level 2", "Level 2 Requirement", "Level 2 Requirements"]),
                 "implementation2D": pick(row, col_map, ["2D Implementation", "Implementation 2D", "Implementation"]),
                 "scope12Hour": pick(row, col_map, ["12-Hour Scope", "12 Hour Scope", "Scope"]),
-                "conceptOrigin": pick(row, col_map, ["Concept Origin", "Origin"]),
-                "originalRef": pick(row, col_map, ["Original Ref", "Reference"]),
-                "uniquenessCheck": pick(row, col_map, ["Uniqueness Check", "Uniqueness"]),
+                "conceptOrigin": pick(row, col_map, ["Concept Origin / Status", "Concept Origin", "Origin"]),
+                "originalRef": pick(row, col_map, ["Original File Reference", "Original Ref", "Reference"]),
+                "uniquenessCheck": pick(row, col_map, ["Live Title Uniqueness Check", "Uniqueness Check", "Uniqueness"]),
             })
     finally:
         wb.close()
