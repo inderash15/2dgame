@@ -1432,9 +1432,66 @@ html.dark #section-admin-dashboard {
   --fx-rose-soft: rgba(239, 68, 68, 0.14);
   --fx-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.55);
 }
-  --fx-amber-soft: rgba(245, 158, 11, 0.14);
-  --fx-rose-soft: rgba(239, 68, 68, 0.14);
-  --fx-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.45);
+
+/* Pro Maintenance Bar & Analytics Funnel */
+.adm-maint-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.9rem;
+  margin-bottom: 1rem;
+  border-radius: 14px;
+  background: var(--fx-surface);
+  border: 1px solid var(--fx-border);
+  box-shadow: var(--fx-shadow);
+}
+.adm-maint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.38rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--fx-border);
+  background: var(--fx-elevated);
+  color: var(--fx-ink-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.adm-maint-pill:hover {
+  border-color: var(--fx-orange);
+  color: var(--fx-orange);
+  background: var(--fx-orange-soft);
+}
+.adm-funnel-list { display: grid; gap: 0.65rem; }
+.adm-funnel-row { display: grid; gap: 0.25rem; }
+.adm-funnel-head { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 600; }
+.adm-funnel-track {
+  height: 9px;
+  border-radius: 999px;
+  background: var(--fx-elevated);
+  border: 1px solid var(--fx-border);
+  overflow: hidden;
+}
+.adm-funnel-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #DFAC44, #B87B14);
+  transition: width 0.35s ease;
+}
+.adm-dept-matrix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (max-width: 600px) { .adm-dept-matrix { grid-template-columns: minmax(0, 1fr); } }
+.adm-dept-tile {
+  padding: 0.85rem 0.95rem;
+  border-radius: 14px;
+  background: var(--fx-elevated);
+  border: 1px solid var(--fx-border);
 }
 
 #section-admin-dashboard > .container {

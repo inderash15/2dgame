@@ -947,12 +947,94 @@ window.AdminDashboardModule = (() => {
     return liveState;
   }
 
+  function renderProAnalytics(stats) {
+    const st = getAppState();
+    const { teams, totalG, allocG, ip, cp } = stats;
+    const mon = liveState.monOverview?.overview || null;
+    const ghStats = liveState.github?.stats || null;
+    const evalStats = liveState.evaluations?.stats || null;
+    const totalTeams = Math.max(1, mon?.totalTeams ?? teams.length);
+
+    const funnelEl = document.getElementById('adminAnalyticsFunnel');
+    if (funnelEl) {
+      const allocTeams = teams.length;
+      const ghLinked = ghStats?.connectedTeams ?? mon?.githubConnectedTeams ?? 0;
+      const activeTeams = mon?.activeTeams ?? (ip + cp);
+      const submitted = mon?.submittedTeams ?? (liveState.submissions || []).filter(s => s.status !== 'Draft').length;
+      const approved = mon?.approvedTeams ?? (liveState.submissions || []).filter(s => s.status === 'Approved').length;
+      const evaluated = evalStats?.evaluatedTeams ?? mon?.finalizedEvaluations ?? 0;
+      const stages = [
+        { label: 'Teams Allocated', val: allocTeams, max: totalTeams },
+        { label: 'GitHub Linked', val: ghLinked, max: totalTeams },
+        { label: 'Active Development', val: activeTeams, max: totalTeams },
+        { label: 'Submitted Projects', val: submitted, max: totalTeams },
+        { label: 'Approved Projects', val: approved, max: totalTeams },
+        { label: 'Evaluated & Scored', val: evaluated, max: totalTeams }
+      ];
+      funnelEl.innerHTML = stages.map(s => {
+        const pct = Math.min(100, Math.round((Number(s.val || 0) / s.max) * 100));
+        return `
+          <div class="adm-funnel-row">
+            <div class="adm-funnel-head"><span>${s.label}</span><span class="mono">${s.val} (${pct}%)</span></div>
+            <div class="adm-funnel-track"><div class="adm-funnel-fill" style="width:${pct}%;"></div></div>
+          </div>`;
+      }).join('');
+    }
+
+    if (window.Chart && document.getElementById('chartDeptHealthPie')) {
+      const p = palette();
+      const deptMap = new Map();
+      teams.forEach(t => {
+        const d = t.department || 'Other';
+        if (!deptMap.has(d)) deptMap.set(d, { dept: d, teams: 0, active: 0, pctSum: 0 });
+        const rec = deptMap.get(d);
+        rec.teams += 1;
+        const tp = (st?.teamProgress && st.teamProgress[t.teamId]) || { status: t.progressStatus || 'Not Started', pct: t.completionPct || 0 };
+        if (tp.status !== 'Not Started' || Number(tp.pct) > 0) rec.active += 1;
+        rec.pctSum += Number(tp.pct || 0);
+      });
+      const depts = Array.from(deptMap.values()).sort((a, b) => b.teams - a.teams);
+      const pieColors = [p.orange, p.orangeSoft, p.black, p.charcoal, p.emerald, p.amber];
+      makeChart('chartDeptHealthPie', {
+        type: 'pie',
+        data: {
+          labels: depts.map(d => `${d.dept} (${Math.round((d.active / Math.max(1, d.teams)) * 100)}% active)`),
+          datasets: [{
+            data: depts.map(d => d.teams),
+            backgroundColor: depts.map((_, i) => pieColors[i % pieColors.length]),
+            borderColor: document.documentElement.classList.contains('dark') ? '#17171C' : '#FFFFFF',
+            borderWidth: 3,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: p.muted, boxWidth: 11, padding: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const d = depts[ctx.dataIndex];
+                  const avg = d ? Math.round(d.pctSum / Math.max(1, d.teams)) : 0;
+                  const actPct = d ? Math.round((d.active / Math.max(1, d.teams)) * 100) : 0;
+                  return ` ${d?.dept}: ${ctx.raw} teams · ${actPct}% active · Avg ${avg}%`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+
   function renderAll() {
     syncProfileHeader();
     const valEngine = getValidation();
     const val = valEngine ? valEngine.validateAll() : { t6: 0, t7: 0, allPassed: false };
     const stats = computeLocalStats(val);
     renderKpis(stats);
+    renderProAnalytics(stats);
     renderCharts(stats);
     renderRiskAlerts();
     buildActivitiesFeed();
