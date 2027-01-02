@@ -1228,18 +1228,18 @@
          SECTION 7: FACULTY MENTOR DASHBOARD
          ==================================================================== -->
     <section id="section-mentor-dashboard" class="page-section">
-      <div class="container" style="padding-top:1.75rem;">
-        <div class="flex-between mb-2">
+      <div class="container" style="padding-top:1.25rem;">
+        <div class="mentor-header-card">
           <div>
-            <span class="badge badge-blue mb-1">Faculty Mentor Portal</span>
-            <h1 style="font-size:1.85rem;" id="mentorWelcomeTitle">Welcome, Faculty Mentor</h1>
-            <p class="text-muted text-sm">Monitor assigned student teams, inspect workspaces, review submissions, and submit rubric evaluations.</p>
+            <span class="badge badge-amber mb-1" style="letter-spacing:0.06em;">FACULTY MENTOR PORTAL</span>
+            <h1 style="font-size:1.65rem; margin:0 0 0.2rem;" id="mentorWelcomeTitle">Welcome back, Faculty Mentor!</h1>
+            <p class="text-muted text-sm" style="margin:0;">Monitor assigned teams, inspect workspaces, review submissions and evaluate projects.</p>
           </div>
-          <div class="flex-center">
-            <button type="button" class="btn btn-primary btn-sm" onclick="PdfReportModule.exportCurrentView()"><i data-lucide="file-text" width="15"></i> Export PDF Report</button>
-            <button class="btn btn-secondary btn-sm" onclick="MentorPortal.exportMyReport()"><i data-lucide="file-spreadsheet" width="15"></i> Export My Teams (.xlsx)</button>
-            <button class="btn btn-secondary btn-sm" onclick="MentorPortal.openChangePasswordModal()"><i data-lucide="key" width="15"></i> Change Password</button>
-            <button class="btn btn-danger btn-sm" onclick="MentorPortal.logout()"><i data-lucide="log-out" width="15"></i> Logout</button>
+          <div class="mentor-header-actions">
+            <button type="button" class="btn btn-primary btn-sm hero-btn-gold" onclick="PdfReportModule.exportCurrentView()"><i data-lucide="file-text" width="15"></i> Export PDF Report</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="MentorPortal.exportMyReport()"><i data-lucide="file-spreadsheet" width="15"></i> Export My Teams (.xlsx)</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="MentorPortal.openChangePasswordModal()"><i data-lucide="key" width="15"></i> Change Password</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="MentorPortal.logout()"><i data-lucide="log-out" width="15"></i> Logout</button>
           </div>
         </div>
 
@@ -1253,30 +1253,50 @@
         </nav>
 
         <div id="mentor-tab-teams" class="mentor-tab active">
-          <div class="grid-3 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr));">
-            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">MY ASSIGNED TEAMS</div><div class="stat-value mt-1" id="mKpiTeams">0</div></div>
-            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">TOTAL STUDENTS</div><div class="stat-value mt-1" id="mKpiStudents">0</div></div>
-            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">ALLOCATED GAMES</div><div class="stat-value mt-1" id="mKpiGames">0</div></div>
-            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">NOT STARTED</div><div class="stat-value mt-1" id="mKpiNotStarted">0</div></div>
-            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">IN PROGRESS</div><div class="stat-value mt-1" style="color:#2563eb;" id="mKpiInProgress">0</div></div>
-            <div class="surface-card" style="padding:1rem;"><div class="text-xs text-muted">COMPLETED</div><div class="stat-value mt-1" style="color:#059669;" id="mKpiCompleted">0</div></div>
+          <div class="mentor-kpi-grid">
+            <div class="mentor-kpi-card">
+              <div class="mentor-kpi-top"><span class="text-xs text-muted">ASSIGNED TEAMS</span><div class="mentor-kpi-icon" style="background:rgba(223,172,68,0.16); color:#B87B14;"><i data-lucide="users" width="15"></i></div></div>
+              <div class="stat-value" id="mKpiTeams">0</div>
+            </div>
+            <div class="mentor-kpi-card">
+              <div class="mentor-kpi-top"><span class="text-xs text-muted">TOTAL STUDENTS</span><div class="mentor-kpi-icon" style="background:rgba(20,19,17,0.08); color:#141311;"><i data-lucide="user-check" width="15"></i></div></div>
+              <div class="stat-value" id="mKpiStudents">0</div>
+            </div>
+            <div class="mentor-kpi-card">
+              <div class="mentor-kpi-top"><span class="text-xs text-muted">ALLOCATED GAMES</span><div class="mentor-kpi-icon" style="background:rgba(217,119,6,0.14); color:#D97706;"><i data-lucide="gamepad-2" width="15"></i></div></div>
+              <div class="stat-value" id="mKpiGames">0</div>
+            </div>
+            <div class="mentor-kpi-card">
+              <div class="mentor-kpi-top"><span class="text-xs text-muted">NOT STARTED</span><div class="mentor-kpi-icon" style="background:rgba(100,116,139,0.12); color:#475569;"><i data-lucide="clock" width="15"></i></div></div>
+              <div class="stat-value" id="mKpiNotStarted">0</div>
+            </div>
+            <div class="mentor-kpi-card">
+              <div class="mentor-kpi-top"><span class="text-xs text-muted">IN PROGRESS</span><div class="mentor-kpi-icon" style="background:rgba(37,99,235,0.12); color:#2563EB;"><i data-lucide="activity" width="15"></i></div></div>
+              <div class="stat-value" style="color:#2563eb;" id="mKpiInProgress">0</div>
+            </div>
+            <div class="mentor-kpi-card">
+              <div class="mentor-kpi-top"><span class="text-xs text-muted">COMPLETED</span><div class="mentor-kpi-icon" style="background:rgba(16,185,129,0.14); color:#059669;"><i data-lucide="check-circle-2" width="15"></i></div></div>
+              <div class="stat-value" style="color:#059669;" id="mKpiCompleted">0</div>
+            </div>
           </div>
 
-          <div class="surface-card mb-2" style="padding:1rem;">
-            <div class="grid-4">
-              <input type="text" id="mentorSearchInput" class="form-control" placeholder="Search Team ID or Student Name..." oninput="MentorPortal.renderTeams()" />
-              <select id="mentorDeptFilter" class="form-control" onchange="MentorPortal.renderTeams()"><option value="">All Departments</option></select>
-              <select id="mentorStatusFilter" class="form-control" onchange="MentorPortal.renderTeams()"><option value="">All Statuses</option><option>Not Started</option><option>Planning</option><option>Development In Progress</option><option>Testing</option><option>Completed</option><option>Submitted</option></select>
-              <select id="mentorSortSelect" class="form-control" onchange="MentorPortal.renderTeams()"><option value="id">Sort: Team ID</option><option value="prog_desc">Progress: High → Low</option><option value="prog_asc">Progress: Low → High</option></select>
+          <div class="surface-card mb-2" style="padding:0.9rem 1rem; border-radius:16px;">
+            <div class="mentor-toolbar-grid">
+              <input type="text" id="mentorSearchInput" class="form-control" placeholder="Search Team ID or Student Name..." oninput="MentorPortal.renderTeams(1)" />
+              <select id="mentorDeptFilter" class="form-control" onchange="MentorPortal.renderTeams(1)"><option value="">All Departments</option></select>
+              <select id="mentorStatusFilter" class="form-control" onchange="MentorPortal.renderTeams(1)"><option value="">All Statuses</option><option>Not Started</option><option>Planning</option><option>Development In Progress</option><option>Testing</option><option>Completed</option><option>Submitted</option></select>
+              <select id="mentorSortSelect" class="form-control" onchange="MentorPortal.renderTeams(1)"><option value="id">Sort: Team ID</option><option value="prog_desc">Progress: High → Low</option><option value="prog_asc">Progress: Low → High</option></select>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="MentorPortal.clearFilters()"><i data-lucide="rotate-ccw" width="14"></i> Clear Filters</button>
             </div>
           </div>
 
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Team ID</th><th>Team Leader</th><th>Dept</th><th>Class</th><th>Register No</th><th>Games</th><th>Project Status</th><th>Completion</th><th>Action</th></tr></thead>
+              <thead><tr><th>Team ID</th><th>Team Leader</th><th>Department</th><th>Class</th><th>Register Number</th><th>Allocated Games</th><th>Project Status</th><th>Completion</th><th>Actions</th></tr></thead>
               <tbody id="mentorTeamsTbody"></tbody>
             </table>
           </div>
+          <div id="mentorTeamsPagination" class="flex-center mt-2" style="justify-content:center; gap:0.5rem;"></div>
         </div>
 
         <div id="mentor-tab-monitoring" class="mentor-tab"><div id="mentorMonitoringContent"></div></div>

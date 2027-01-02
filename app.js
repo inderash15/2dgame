@@ -2580,7 +2580,7 @@ const MentorPortal = {
   },
   _renderDashboardDOM() {
     const s = this.getSession(); if (!s) return;
-    document.getElementById('mentorWelcomeTitle').textContent = `Welcome, ${s.displayName}`;
+    document.getElementById('mentorWelcomeTitle').textContent = `Welcome back, ${s.displayName}!`;
     const myTeams = this.getMyTeams();
     const depts = [...new Set(myTeams.map(t => t.department))].sort();
     const dSel = document.getElementById('mentorDeptFilter'); const curD = dSel.value;
@@ -2603,7 +2603,18 @@ const MentorPortal = {
     document.getElementById('mKpiCompleted').textContent = cp;
     this.renderTeams();
   },
-  renderTeams() {
+  clearFilters() {
+    const si = document.getElementById('mentorSearchInput');
+    const df = document.getElementById('mentorDeptFilter');
+    const sf = document.getElementById('mentorStatusFilter');
+    const ss = document.getElementById('mentorSortSelect');
+    if (si) si.value = '';
+    if (df) df.value = '';
+    if (sf) sf.value = '';
+    if (ss) ss.value = 'id';
+    this.renderTeams(1);
+  },
+  renderTeams(page = 1) {
     const q = (document.getElementById('mentorSearchInput')?.value || '').toLowerCase();
     const df = document.getElementById('mentorDeptFilter')?.value || '';
     const sf = document.getElementById('mentorStatusFilter')?.value || '';
@@ -2622,23 +2633,43 @@ const MentorPortal = {
     else if (sort === 'prog_asc') list.sort((a, b) => (AppState.teamProgress[a.teamId]?.pct || 0) - (AppState.teamProgress[b.teamId]?.pct || 0));
     else list.sort((a, b) => a.teamId.localeCompare(b.teamId));
 
-    document.getElementById('mentorTeamsTbody').innerHTML = list.map(t => {
+    const pageSize = 15;
+    const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+    const safePage = Math.min(Math.max(1, page), totalPages);
+    const slice = list.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+    document.getElementById('mentorTeamsTbody').innerHTML = slice.map(t => {
       const p = AppState.teamProgress[t.teamId] || { status: 'Not Started', pct: 0 };
+      const pct = Math.max(0, Math.min(100, Number(p.pct || 0)));
+      const st = p.status || 'Not Started';
+      const stCls = (st === 'Completed' || st === 'Submitted') ? 'badge-green' : st === 'Not Started' ? 'badge-slate' : 'badge-blue';
       return `<tr>
         <td class="mono"><strong>${Utils.escapeHtml(t.teamId)}</strong></td>
-        <td>${Utils.escapeHtml(t.leaderName)}</td>
-        <td>${Utils.escapeHtml(t.department)}</td>
+        <td><strong>${Utils.escapeHtml(t.leaderName)}</strong></td>
+        <td><span class="badge badge-amber">${Utils.escapeHtml(t.department)}</span></td>
         <td class="text-xs">${Utils.escapeHtml(t.leaderClass || t.classSheet)}</td>
         <td class="mono text-xs">${Utils.escapeHtml(t.registerNumber)}</td>
-        <td class="mono">${counts[t.teamId] || 0}</td>
-        <td><span class="badge badge-blue">${Utils.escapeHtml(p.status)}</span></td>
-        <td class="mono">${p.pct || 0}%</td>
-        <td class="flex-center">
-          <button class="btn btn-primary btn-sm" onclick="MentorPortal.openTeamDetails('${Utils.escapeHtml(t.teamId)}')">Manage & Games</button>
+        <td><span class="badge badge-slate mono">${counts[t.teamId] || 0} Games</span></td>
+        <td><span class="badge ${stCls}">${Utils.escapeHtml(st)}</span></td>
+        <td>
+          <div class="mentor-prog-cell">
+            <div class="mentor-prog-track"><div class="mentor-prog-fill" style="width:${pct}%;"></div></div>
+            <span class="mono text-xs"><strong>${pct}%</strong></span>
+          </div>
+        </td>
+        <td class="flex-center" style="gap:0.4rem;">
+          <button class="btn btn-primary btn-sm hero-btn-gold" onclick="MentorPortal.openTeamDetails('${Utils.escapeHtml(t.teamId)}')">Manage &amp; Games</button>
           <button class="btn btn-secondary btn-sm" onclick="WorkspaceModule.openInspectModal('${Utils.escapeHtml(t.teamId)}', true)">Workspace</button>
         </td>
       </tr>`;
     }).join('') || `<tr><td colspan="9" class="text-muted">No assigned teams match filters.</td></tr>`;
+
+    const pagEl = document.getElementById('mentorTeamsPagination');
+    if (pagEl) {
+      pagEl.innerHTML = totalPages > 1
+        ? `<button type="button" class="btn btn-secondary btn-sm" ${safePage <= 1 ? 'disabled' : ''} onclick="MentorPortal.renderTeams(${safePage - 1})">Prev</button><span class="text-sm text-muted">Page ${safePage} / ${totalPages} (${list.length} teams)</span><button type="button" class="btn btn-secondary btn-sm" ${safePage >= totalPages ? 'disabled' : ''} onclick="MentorPortal.renderTeams(${safePage + 1})">Next</button>`
+        : '';
+    }
   },
   openTeamDetails(teamId) {
     const s = this.getSession(); if (!s) return;
