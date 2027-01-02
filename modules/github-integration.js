@@ -313,22 +313,53 @@ window.GitHubModule = (() => {
               <span class="text-xs text-muted">${hasInstall ? 'Select a repository below and click Connect Repository' : 'Click "+ Add GitHub Account" above first to authorize repositories'}</span>
             </div>
             <div class="flex-center" style="gap:0.4rem;">
-              ${unlinkedGames.map(g => `<span class="badge badge-amber mono">${Utils.escapeHtml(g.gameId)}: ${Utils.escapeHtml(g.title)}</span>`).join('')}
+              ${unlinkedGames.map(g => `<span class="badge ${g.allocationType === 'ADDITIONAL' ? 'badge-additional' : 'badge-amber'} mono">${g.allocationType === 'ADDITIONAL' ? '[ADDITIONAL] ' : ''}${Utils.escapeHtml(g.gameId)}: ${Utils.escapeHtml(g.title)}</span>`).join('')}
             </div>
           </div>` : (totalAllocated > 0 ? `<div class="alert-box alert-success mb-2">All ${totalAllocated} allocated games have linked GitHub repositories.</div>` : '')}
 
         ${repoFilterBarHtml}
 
-        <div style="display:grid; gap:0.85rem;" class="mb-3">
-          ${games.map(g => renderGameRepoCard(g, hasInstall, configured, filteredAvail)).join('') || `<div class="empty-state">No allocated games published for your team yet.</div>`}
-        </div>
+        ${(() => {
+          const origGames = games.filter(g => g.allocationType !== 'ADDITIONAL');
+          const addGames = games.filter(g => g.allocationType === 'ADDITIONAL');
+          if (!games.length) {
+            return `<div class="empty-state mb-3">No allocated games published for your team yet.</div>`;
+          }
+          if (!addGames.length) {
+            return `<div style="display:grid; gap:0.85rem;" class="mb-3">${games.map(g => renderGameRepoCard(g, hasInstall, configured, filteredAvail)).join('')}</div>`;
+          }
+          return `
+            <div class="mb-3">
+              <div class="flex-between mb-1" style="flex-wrap:wrap; gap:0.5rem;">
+                <h3 class="text-sm" style="margin:0;">Existing Games (${origGames.length})</h3>
+                <span class="badge badge-blue mono">Original Allocation</span>
+              </div>
+              <div style="display:grid; gap:0.85rem;">
+                ${origGames.map(g => renderGameRepoCard(g, hasInstall, configured, filteredAvail)).join('')}
+              </div>
+            </div>
+            <div class="mb-3" style="padding:1rem; border:1px solid rgba(212,175,55,0.45); border-left:3px solid #d4af37; border-radius:12px;">
+              <div class="flex-between mb-1" style="flex-wrap:wrap; gap:0.5rem;">
+                <div class="flex-center" style="gap:0.45rem;">
+                  <h3 class="text-sm" style="margin:0;">Additional Games (${addGames.length})</h3>
+                  <span class="badge badge-additional">ADDITIONAL</span>
+                </div>
+                <span class="badge badge-green mono">Total: ${games.length}/10</span>
+              </div>
+              <div class="text-xs text-muted mb-2">Purely Additional — Complete your original ${origGames.length} allocated games first before starting these ${addGames.length} additional games.</div>
+              <div style="display:grid; gap:0.85rem;">
+                ${addGames.map(g => renderGameRepoCard(g, hasInstall, configured, filteredAvail)).join('')}
+              </div>
+            </div>
+          `;
+        })()}
 
         <div class="surface-card" style="padding:1.25rem;">
           <div class="flex-between mb-2">
             <h3 class="text-sm">Aggregated Team GitHub Activity (${filteredActivities.length})</h3>
             <select id="ghActivityGameFilter" class="form-control" style="max-width:240px;" onchange="GitHubModule.loadTeamGitHub()">
               <option value="">All Allocated Games</option>
-              ${games.map(g => `<option value="${Utils.escapeHtml(g.gameId)}" ${activityFilterId === g.gameId ? 'selected' : ''}>${Utils.escapeHtml(g.gameId)}: ${Utils.escapeHtml(g.title)}</option>`).join('')}
+              ${games.map(g => `<option value="${Utils.escapeHtml(g.gameId)}" ${activityFilterId === g.gameId ? 'selected' : ''}>${g.allocationType === 'ADDITIONAL' ? '[ADDITIONAL] ' : ''}${Utils.escapeHtml(g.gameId)}: ${Utils.escapeHtml(g.title)}</option>`).join('')}
             </select>
           </div>
           <div style="max-height:300px; overflow-y:auto; display:grid; gap:0.45rem;">
@@ -351,12 +382,14 @@ window.GitHubModule = (() => {
 
   function renderGameRepoCard(g, hasInstall, configured, filteredAvail = availableReposCache) {
     const r = g.repository;
+    const isAdd = g.allocationType === 'ADDITIONAL';
     if (!r) {
       return `
-        <div class="surface-card" style="padding:1.1rem;">
+        <div class="surface-card" style="padding:1.1rem;${isAdd ? ' border-left:3px solid #d4af37;' : ''}">
           <div class="flex-between mb-2">
             <div>
               <span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span>
+              ${isAdd ? '<span class="badge badge-additional">ADDITIONAL</span>' : ''}
               <strong>${Utils.escapeHtml(g.title)}</strong>
               <span class="badge badge-slate">${Utils.escapeHtml(g.genre)}</span>
               <span class="badge ${Utils.diffBadgeClass(g.difficulty)}">${Utils.escapeHtml(g.difficulty)}</span>
@@ -384,6 +417,7 @@ window.GitHubModule = (() => {
         <div class="flex-between mb-2" style="gap:0.5rem; flex-wrap:wrap;">
           <div>
             <span class="badge badge-purple mono">${Utils.escapeHtml(g.gameId)}</span>
+            ${isAdd ? '<span class="badge badge-additional">ADDITIONAL</span>' : ''}
             <strong>${Utils.escapeHtml(g.title)}</strong>
             <span class="badge ${acctDisconnected ? 'badge-rose' : 'badge-green'}">${acctDisconnected ? `Account @${Utils.escapeHtml(ownerAcct)} Disconnected` : 'Linked'}</span>
             ${ownerAcct ? `<span class="badge badge-slate mono">@${Utils.escapeHtml(ownerAcct)}</span>` : ''}

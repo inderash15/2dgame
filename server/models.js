@@ -20,10 +20,14 @@ const GameSchema = new mongoose.Schema({
   conceptOrigin: String,
   originalRef: String,
   uniquenessCheck: String,
+  datasetSource: { type: String, enum: ['ORIGINAL', 'ADDITIONAL'], default: 'ORIGINAL', index: true },
+  allocationType: { type: String, enum: ['ORIGINAL', 'ADDITIONAL', 'EXTRA'], default: 'ORIGINAL', index: true },
+  allocatedTeamId: { type: String, default: '', uppercase: true, trim: true, index: true },
   archived: { type: Boolean, default: false }
 }, { timestamps: true });
 GameSchema.index({ archived: 1, genre: 1 });
 GameSchema.index({ archived: 1, difficulty: 1 });
+GameSchema.index({ datasetSource: 1, allocationType: 1 });
 
 const TeamSchema = new mongoose.Schema({
   teamId: { type: String, required: true, unique: true, index: true, uppercase: true, trim: true },
@@ -582,6 +586,19 @@ EvaluationSchema.index({ teamId: 1, revision: 1 }, { unique: true });
 EvaluationSchema.index({ mentorUsername: 1, status: 1 });
 EvaluationSchema.index({ status: 1, finalizedAt: -1 });
 
+// Additional Games Allocation (kept completely separate from original v1 Allocation)
+const AdditionalGameAllocationSchema = new mongoose.Schema({
+  gameId: { type: String, required: true, unique: true, uppercase: true, trim: true, index: true },
+  teamId: { type: String, required: true, uppercase: true, trim: true, index: true },
+  allocationType: { type: String, enum: ['ADDITIONAL'], default: 'ADDITIONAL' },
+  source: { type: String, enum: ['AUTO', 'MANUAL'], default: 'AUTO' },
+  slotOrder: { type: Number, default: 1 },
+  batchId: { type: String, default: '', index: true },
+  allocatedBy: { type: String, default: 'admin' },
+  allocatedAt: { type: Date, default: Date.now }
+}, { timestamps: true });
+AdditionalGameAllocationSchema.index({ teamId: 1, gameId: 1 }, { unique: true });
+
 module.exports = {
   Game: mongoose.model('Game', GameSchema),
   Team: mongoose.model('Team', TeamSchema),
@@ -604,5 +621,6 @@ module.exports = {
   GitHubSyncLog: mongoose.model('GitHubSyncLog', GitHubSyncLogSchema),
   ProjectSubmission: mongoose.model('ProjectSubmission', ProjectSubmissionSchema),
   EvaluationRubric: mongoose.model('EvaluationRubric', EvaluationRubricSchema),
-  Evaluation: mongoose.model('Evaluation', EvaluationSchema)
+  Evaluation: mongoose.model('Evaluation', EvaluationSchema),
+  AdditionalGameAllocation: mongoose.model('AdditionalGameAllocation', AdditionalGameAllocationSchema)
 };
