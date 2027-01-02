@@ -9,7 +9,7 @@ if (window.pdfjsLib) {
 const Utils = {
   escapeHtml(s) {
     if (s === null || s === undefined) return '';
-    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   },
   normalizeTeamNumber(input) {
     const cleaned = String(input || '').trim().toUpperCase().replace(/^TEAM\s*/i, '').replace(/[\s\-_]+/g, '');
@@ -143,7 +143,7 @@ const DataRepository = {
     });
   },
   async loadAll() {
-    for (const k of ['games','teams','mentors','allocations','publishedAllocations','teamMeta','sixGameTeams','allocationVersions','teamProgress','progressHistory','announcements','auditHistory']) {
+    for (const k of ['games', 'teams', 'mentors', 'allocations', 'publishedAllocations', 'teamMeta', 'sixGameTeams', 'allocationVersions', 'teamProgress', 'progressHistory', 'announcements', 'auditHistory']) {
       AppState[k] = await this.get(k, AppState[k]);
     }
     const savedSettings = await this.get('settings', null);
@@ -191,7 +191,7 @@ const DataRepository = {
     }
     AppState.mentors = Array.from(byDisplay.values()).sort((a, b) => a.displayName.localeCompare(b.displayName));
   },
-  async saveState(keys = ['games','teams','mentors','allocations','publishedAllocations','teamMeta','sixGameTeams','allocationVersions','teamProgress','progressHistory','announcements','auditHistory','settings']) {
+  async saveState(keys = ['games', 'teams', 'mentors', 'allocations', 'publishedAllocations', 'teamMeta', 'sixGameTeams', 'allocationVersions', 'teamProgress', 'progressHistory', 'announcements', 'auditHistory', 'settings']) {
     for (const k of keys) await this.set(k, AppState[k]);
   },
   async logAudit(action, details, actor = 'Admin') {
@@ -437,7 +437,7 @@ const ExcelModule = {
     AppState.games = AppState.pendingExcelGames;
     AppState.pendingExcelGames = null;
     AppState.allocations = []; AppState.settings.locked = false;
-    await DataRepository.saveState(['games','allocations','settings']);
+    await DataRepository.saveState(['games', 'allocations', 'settings']);
     await DataRepository.logAudit('EXCEL_IMPORT', `Imported ${AppState.games.length} games (${stats.duplicateCount} dupes, ${stats.failedCount} failed).`);
     document.getElementById('excelPreviewArea').innerHTML = `
       <div class="alert-box alert-success">
@@ -590,7 +590,7 @@ const PdfRosterModule = {
     AppState.teams = AppState.pendingPdfTeams; AppState.pendingPdfTeams = null;
     AppState.allocations = []; AppState.settings.locked = false; AppState.settings.published = false;
     AllocationEngine.autoSelectSixGameTeams();
-    await DataRepository.saveState(['teams','sixGameTeams','allocations','settings']);
+    await DataRepository.saveState(['teams', 'sixGameTeams', 'allocations', 'settings']);
     await DataRepository.logAudit('PDF_IMPORT', `Imported ${AppState.teams.length} teams (T001–T263).`);
     document.getElementById('pdfVerificationArea').innerHTML = `<div class="alert-box alert-success">Saved ${AppState.teams.length} teams!</div>`;
     App.refreshAllUI();
@@ -601,7 +601,7 @@ const PdfRosterModule = {
    5. SEEDED INTELLIGENT ALLOCATION ENGINE (DYNAMIC 6/7-GAME QUOTA)
    ======================================================================== */
 const AllocationEngine = {
-  STOPWORDS: new Set(['the','and','for','with','that','this','from','into','while','each','both','stages','level','players','player','control','using','before','without','letting','around','across','inside','under']),
+  STOPWORDS: new Set(['the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'while', 'each', 'both', 'stages', 'level', 'players', 'player', 'control', 'using', 'before', 'without', 'letting', 'around', 'across', 'inside', 'under']),
 
   getExpectedSplit(teamCount = AppState.teams.length, gameCount = AppState.games.filter(g => !g.archived).length || 1750) {
     const n = Math.max(0, teamCount);
@@ -640,12 +640,12 @@ const AllocationEngine = {
     AppState.sixGameTeams = selected.slice(0, sixCount).sort();
   },
   getTeamQuota(tNo) { return AppState.sixGameTeams.includes(tNo) ? 6 : 7; },
-  extractTokens(txt) { return new Set(String(txt||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w => w.length > 3 && !this.STOPWORDS.has(w))); },
-  extractMechStem(m) { return String(m||'').split('(')[0].trim().toLowerCase(); },
+  extractTokens(txt) { return new Set(String(txt || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 3 && !this.STOPWORDS.has(w))); },
+  extractMechStem(m) { return String(m || '').split('(')[0].trim().toLowerCase(); },
   deptAffinity(dept, g) {
-    const d = (dept||'').toUpperCase(), gen = (g.genre||'').toLowerCase();
-    if (d.includes('AI') || d.includes('ML')) return ['logic','simulation','strategy','cyber','puzzle','resource'].some(k => gen.includes(k)) ? 1.0 : 0.6;
-    if (d.includes('CS') || d.includes('DS')) return ['puzzle','simulation','logic','action-puzzle','physics','resource','strategy'].some(k => gen.includes(k)) ? 1.0 : 0.6;
+    const d = (dept || '').toUpperCase(), gen = (g.genre || '').toLowerCase();
+    if (d.includes('AI') || d.includes('ML')) return ['logic', 'simulation', 'strategy', 'cyber', 'puzzle', 'resource'].some(k => gen.includes(k)) ? 1.0 : 0.6;
+    if (d.includes('CS') || d.includes('DS')) return ['puzzle', 'simulation', 'logic', 'action-puzzle', 'physics', 'resource', 'strategy'].some(k => gen.includes(k)) ? 1.0 : 0.6;
     return 0.7;
   },
   score(g, team, bucket, quota, w) {
@@ -665,7 +665,7 @@ const AllocationEngine = {
     }
     const conS = 1.0 - Math.min(1, maxSim * 2.2);
     const feasS = /two distinct playable levels/i.test(g.scope12Hour) ? 0.95 : 0.75;
-    return catS*(w.category/wSum) + diffS*(w.difficulty/wSum) + mechS*(w.mechanic/wSum) + deptS*(w.department/wSum) + conS*(w.concept/wSum) + feasS*(w.feasibility/wSum);
+    return catS * (w.category / wSum) + diffS * (w.difficulty / wSum) + mechS * (w.mechanic / wSum) + deptS * (w.department / wSum) + conS * (w.concept / wSum) + feasS * (w.feasibility / wSum);
   },
   runGlobalOptimization(weights, seedStr) {
     const activeGames = AppState.games.filter(g => !g.archived);
@@ -924,7 +924,7 @@ const UserPortal = {
             </div>
             <div class="portal-games-controls">
               <input type="text" id="portalSearchTitle" class="form-control" style="max-width:220px;" placeholder="Search assigned games..." oninput="UserPortal.renderGames()" />
-              <select id="portalFilterCat" class="form-control" style="max-width:165px;" onchange="UserPortal.renderGames()"><option value="">All Genres</option>${cats.map(c=>`<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('')}</select>
+              <select id="portalFilterCat" class="form-control" style="max-width:165px;" onchange="UserPortal.renderGames()"><option value="">All Genres</option>${cats.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('')}</select>
               <select id="portalFilterDiff" class="form-control" style="max-width:165px;" onchange="UserPortal.renderGames()"><option value="">All Difficulties</option><option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option></select>
               <div class="fx-pill-group" role="group" aria-label="Game View Mode">
                 <button type="button" class="fx-pill-tab active" id="btnPortalViewGrid" onclick="UserPortal.setViewMode('grid')" title="Grid View"><i data-lucide="layout-grid" width="14"></i></button>
@@ -994,8 +994,8 @@ const UserPortal = {
           <thead><tr><th>Game ID</th><th>Type</th><th>Title</th><th>Genre</th><th>Difficulty</th><th>Mechanic</th><th>Details</th></tr></thead>
           <tbody>
             ${list.map(g => {
-              const isAdd = g.allocationType === 'ADDITIONAL';
-              return `
+        const isAdd = g.allocationType === 'ADDITIONAL';
+        return `
               <tr>
                 <td class="mono"><strong>${Utils.escapeHtml(g.gameId)}</strong></td>
                 <td>${isAdd ? '<span class="badge badge-additional">ADDITIONAL</span>' : '<span class="badge badge-slate">EXISTING</span>'}</td>
@@ -1005,7 +1005,7 @@ const UserPortal = {
                 <td class="text-xs text-muted">${Utils.escapeHtml(g.coreMechanic)}</td>
                 <td><button type="button" class="btn btn-secondary btn-sm js-view-details" data-game-id="${Utils.escapeHtml(g.gameId)}" data-team-id="${Utils.escapeHtml(tid)}">View Full Details</button></td>
               </tr>`;
-            }).join('') || `<tr><td colspan="7" class="text-muted">No games match filter.</td></tr>`}
+      }).join('') || `<tr><td colspan="7" class="text-muted">No games match filter.</td></tr>`}
           </tbody>
         </table>`;
     }
@@ -1123,7 +1123,7 @@ const LibraryModule = {
     else list.sort((a, b) => a.gameId.localeCompare(b.gameId));
     const total = Math.max(1, Math.ceil(list.length / this.pageSize)); page = Math.min(Math.max(1, page), total);
     document.getElementById('libraryGrid').innerHTML = list.slice((page - 1) * this.pageSize, page * this.pageSize).map(GameCardHTML).join('') || `<div class="empty-state">No games found.</div>`;
-    document.getElementById('libraryPagination').innerHTML = `<button class="btn btn-secondary btn-sm" ${page<=1?'disabled':''} onclick="LibraryModule.render(${page-1})">Prev</button><span class="text-sm text-muted">Page ${page}/${total}</span><button class="btn btn-secondary btn-sm" ${page>=total?'disabled':''} onclick="LibraryModule.render(${page+1})">Next</button>`;
+    document.getElementById('libraryPagination').innerHTML = `<button class="btn btn-secondary btn-sm" ${page <= 1 ? 'disabled' : ''} onclick="LibraryModule.render(${page - 1})">Prev</button><span class="text-sm text-muted">Page ${page}/${total}</span><button class="btn btn-secondary btn-sm" ${page >= total ? 'disabled' : ''} onclick="LibraryModule.render(${page + 1})">Next</button>`;
   }
 };
 
@@ -1273,17 +1273,17 @@ const GameManager = {
           </td>
         </tr>`;
     }).join('') || `<tr><td colspan="8" class="text-muted">No games found.</td></tr>`;
-    document.getElementById('adminGamesPagination').innerHTML = `<button class="btn btn-secondary btn-sm" ${page<=1?'disabled':''} onclick="GameManager.render(${page-1})">Prev</button><span class="text-sm text-muted">Page ${page}/${total} (${list.length})</span><button class="btn btn-secondary btn-sm" ${page>=total?'disabled':''} onclick="GameManager.render(${page+1})">Next</button>`;
+    document.getElementById('adminGamesPagination').innerHTML = `<button class="btn btn-secondary btn-sm" ${page <= 1 ? 'disabled' : ''} onclick="GameManager.render(${page - 1})">Prev</button><span class="text-sm text-muted">Page ${page}/${total} (${list.length})</span><button class="btn btn-secondary btn-sm" ${page >= total ? 'disabled' : ''} onclick="GameManager.render(${page + 1})">Next</button>`;
   },
   openEditModal(gid = '') {
     const g = gid ? AppState.games.find(x => x.gameId === gid) : { gameId: '', title: '', genre: 'Puzzle', difficulty: 'Medium', coreMechanic: '', description: '' };
     ModalUI.openCustom(gid ? `Edit ${gid}` : 'Add New Game', `
       <form onsubmit="GameManager.saveGame(event, '${Utils.escapeHtml(gid)}')">
         <div class="grid-2">
-          <div class="form-group"><label class="form-label">Game ID</label><input id="edGameId" class="form-control" value="${Utils.escapeHtml(g.gameId)}" ${gid?'readonly':''} required /></div>
+          <div class="form-group"><label class="form-label">Game ID</label><input id="edGameId" class="form-control" value="${Utils.escapeHtml(g.gameId)}" ${gid ? 'readonly' : ''} required /></div>
           <div class="form-group"><label class="form-label">Title</label><input id="edGameTitle" class="form-control" value="${Utils.escapeHtml(g.title)}" required /></div>
           <div class="form-group"><label class="form-label">Genre</label><input id="edGameGenre" class="form-control" value="${Utils.escapeHtml(g.genre)}" required /></div>
-          <div class="form-group"><label class="form-label">Difficulty</label><select id="edGameDiff" class="form-control"><option ${g.difficulty==='Easy'?'selected':''}>Easy</option><option ${g.difficulty==='Medium'?'selected':''}>Medium</option><option ${g.difficulty==='Hard'?'selected':''}>Hard</option></select></div>
+          <div class="form-group"><label class="form-label">Difficulty</label><select id="edGameDiff" class="form-control"><option ${g.difficulty === 'Easy' ? 'selected' : ''}>Easy</option><option ${g.difficulty === 'Medium' ? 'selected' : ''}>Medium</option><option ${g.difficulty === 'Hard' ? 'selected' : ''}>Hard</option></select></div>
         </div>
         <div class="form-group"><label class="form-label">Core Mechanic</label><input id="edGameMech" class="form-control" value="${Utils.escapeHtml(g.coreMechanic)}" /></div>
         <div class="form-group"><label class="form-label">Description</label><textarea id="edGameDesc" class="form-control">${Utils.escapeHtml(g.description)}</textarea></div>
@@ -1445,7 +1445,7 @@ const TeamManager = {
       if (window.lucide) lucide.createIcons();
     }
 
-    document.getElementById('adminTeamsPagination').innerHTML = `<button class="btn btn-secondary btn-sm" ${page<=1?'disabled':''} onclick="TeamManager.render(${page-1})">Prev</button><span class="text-sm text-muted">Page ${page}/${total}</span><button class="btn btn-secondary btn-sm" ${page>=total?'disabled':''} onclick="TeamManager.render(${page+1})">Next</button>`;
+    document.getElementById('adminTeamsPagination').innerHTML = `<button class="btn btn-secondary btn-sm" ${page <= 1 ? 'disabled' : ''} onclick="TeamManager.render(${page - 1})">Prev</button><span class="text-sm text-muted">Page ${page}/${total}</span><button class="btn btn-secondary btn-sm" ${page >= total ? 'disabled' : ''} onclick="TeamManager.render(${page + 1})">Next</button>`;
   },
   openEdit(tNo) {
     const t = AppState.teams.find(x => x.teamNumber === tNo); if (!t) return;
@@ -1453,10 +1453,10 @@ const TeamManager = {
       <form onsubmit="TeamManager.saveEdit(event, '${Utils.escapeHtml(tNo)}')">
         <div class="grid-2">
           <div class="form-group"><label class="form-label">Team Leader</label><input id="edTLeader" class="form-control" value="${Utils.escapeHtml(t.leaderName)}" required /></div>
-          <div class="form-group"><label class="form-label">Register Number</label><input id="edTRegNo" class="form-control mono" value="${Utils.escapeHtml(t.registerNumber||'')}" required /></div>
+          <div class="form-group"><label class="form-label">Register Number</label><input id="edTRegNo" class="form-control mono" value="${Utils.escapeHtml(t.registerNumber || '')}" required /></div>
           <div class="form-group"><label class="form-label">Department</label><input id="edTDept" class="form-control" value="${Utils.escapeHtml(t.department)}" required /></div>
           <div class="form-group"><label class="form-label">Faculty Mentor</label><input id="edTMentor" class="form-control" value="${Utils.escapeHtml(t.facultyMentor)}" required /></div>
-          <div class="form-group"><label class="form-label">Optional Access Code</label><input id="edTCode" class="form-control" value="${Utils.escapeHtml(t.accessCode||'')}" placeholder="Blank = open lookup" /></div>
+          <div class="form-group"><label class="form-label">Optional Access Code</label><input id="edTCode" class="form-control" value="${Utils.escapeHtml(t.accessCode || '')}" placeholder="Blank = open lookup" /></div>
         </div>
         <button type="submit" class="btn btn-primary">Save Team</button>
       </form>`);
@@ -1530,7 +1530,7 @@ const AllocationUI = {
         summary: `${g.toLocaleString()} games → ${n} teams (${sevenCount}×7 + ${sixCount}×6)`, status: 'Draft',
         allocations: JSON.parse(JSON.stringify(allocations)), teamMeta: JSON.parse(JSON.stringify(teamMeta)), sixGameTeams: [...AppState.sixGameTeams]
       });
-      await DataRepository.saveState(['allocations','teamMeta','settings','allocationVersions']);
+      await DataRepository.saveState(['allocations', 'teamMeta', 'settings', 'allocationVersions']);
       await DataRepository.logAudit('ALLOC_GENERATE', `Generated Draft ${ver} with seed ${seed}.`);
       this.render(); App.refreshAllUI(); Utils.toast(`Generated Draft ${ver}. Validate and click Approve & Publish when ready.`, 'success');
     } catch (err) { Utils.toast(err.message, 'error'); }
@@ -1541,7 +1541,7 @@ const AllocationUI = {
     AppState.publishedAllocations = JSON.parse(JSON.stringify(AppState.allocations));
     AppState.settings.published = true;
     if (AppState.allocationVersions[0]) AppState.allocationVersions[0].status = 'Published';
-    await DataRepository.saveState(['publishedAllocations','settings','allocationVersions']);
+    await DataRepository.saveState(['publishedAllocations', 'settings', 'allocationVersions']);
     await DataRepository.logAudit('ALLOC_PUBLISH', 'Approved and published allocation to Team Leader Portal.');
     App.refreshAllUI(); Utils.toast('Allocation Approved & Published!', 'success');
   },
@@ -1566,15 +1566,15 @@ const PreviewModule = {
   render(page = 1) {
     const val = ValidationEngine.validateAll();
     document.getElementById('validationReportCard').innerHTML = `
-      <div class="flex-between mb-1"><h3 class="text-sm">11-Rule Data Integrity Report</h3><span class="badge ${val.allPassed?'badge-green':'badge-rose'}">${val.allPassed?'ALL 11 RULES PASSED':'ACTION REQUIRED'}</span></div>
-      <div class="grid-3" style="gap:0.4rem;">${val.checks.map(c=>`<div class="flex-between text-xs" style="padding:0.4rem 0.6rem; border:1px solid ${c.pass?'rgba(16,185,129,0.3)':'rgba(244,63,94,0.3)'}; border-radius:6px;"><span>${c.pass?'✓':'✗'} ${Utils.escapeHtml(c.name)}</span><strong class="mono">${Utils.escapeHtml(c.detail)}</strong></div>`).join('')}</div>`;
+      <div class="flex-between mb-1"><h3 class="text-sm">11-Rule Data Integrity Report</h3><span class="badge ${val.allPassed ? 'badge-green' : 'badge-rose'}">${val.allPassed ? 'ALL 11 RULES PASSED' : 'ACTION REQUIRED'}</span></div>
+      <div class="grid-3" style="gap:0.4rem;">${val.checks.map(c => `<div class="flex-between text-xs" style="padding:0.4rem 0.6rem; border:1px solid ${c.pass ? 'rgba(16,185,129,0.3)' : 'rgba(244,63,94,0.3)'}; border-radius:6px;"><span>${c.pass ? '✓' : '✗'} ${Utils.escapeHtml(c.name)}</span><strong class="mono">${Utils.escapeHtml(c.detail)}</strong></div>`).join('')}</div>`;
 
     const depts = [...new Set(AppState.teams.map(t => t.department))].sort();
     const mentors = [...new Set(AppState.teams.map(t => t.facultyMentor))].sort();
     const dS = document.getElementById('previewDeptFilter'); const curD = dS.value;
-    dS.innerHTML = `<option value="">All Departments</option>` + depts.map(d=>`<option value="${Utils.escapeHtml(d)}">${Utils.escapeHtml(d)}</option>`).join(''); dS.value = curD;
+    dS.innerHTML = `<option value="">All Departments</option>` + depts.map(d => `<option value="${Utils.escapeHtml(d)}">${Utils.escapeHtml(d)}</option>`).join(''); dS.value = curD;
     const mS = document.getElementById('previewMentorFilter'); const curM = mS.value;
-    mS.innerHTML = `<option value="">All Mentors</option>` + mentors.map(m=>`<option value="${Utils.escapeHtml(m)}">${Utils.escapeHtml(m)}</option>`).join(''); mS.value = curM;
+    mS.innerHTML = `<option value="">All Mentors</option>` + mentors.map(m => `<option value="${Utils.escapeHtml(m)}">${Utils.escapeHtml(m)}</option>`).join(''); mS.value = curM;
 
     const q = (document.getElementById('previewSearchInput').value || '').toLowerCase();
     const cf = document.getElementById('previewCountFilter').value;
@@ -1597,10 +1597,10 @@ const PreviewModule = {
       return `<div class="surface-card mb-2" style="padding:1rem;">
         <div class="flex-between mb-1"><div><span class="badge badge-purple mono">${Utils.escapeHtml(t.teamNumber)}</span> <strong>${Utils.escapeHtml(t.leaderName)}</strong> <span class="text-xs text-muted">${Utils.escapeHtml(t.department)} · ${Utils.escapeHtml(t.facultyMentor)}</span></div><div><span class="badge badge-blue">${gs.length} Games</span> <span class="badge badge-green">Score: ${meta.score}%</span></div></div>
         <div class="text-xs text-muted mb-1">${Utils.escapeHtml(meta.explanation)}</div>
-        <div class="flex-center" style="gap:0.35rem;">${gs.map(g=>`<span class="badge badge-slate">${Utils.escapeHtml(g.gameId)}: ${Utils.escapeHtml(g.title)}</span>`).join('')}</div>
+        <div class="flex-center" style="gap:0.35rem;">${gs.map(g => `<span class="badge badge-slate">${Utils.escapeHtml(g.gameId)}: ${Utils.escapeHtml(g.title)}</span>`).join('')}</div>
       </div>`;
     }).join('') || `<div class="empty-state">No teams to preview.</div>`;
-    document.getElementById('previewPagination').innerHTML = `<button class="btn btn-secondary btn-sm" ${page<=1?'disabled':''} onclick="PreviewModule.render(${page-1})">Prev</button><span class="text-sm text-muted">Page ${page}/${total}</span><button class="btn btn-secondary btn-sm" ${page>=total?'disabled':''} onclick="PreviewModule.render(${page+1})">Next</button>`;
+    document.getElementById('previewPagination').innerHTML = `<button class="btn btn-secondary btn-sm" ${page <= 1 ? 'disabled' : ''} onclick="PreviewModule.render(${page - 1})">Prev</button><span class="text-sm text-muted">Page ${page}/${total}</span><button class="btn btn-secondary btn-sm" ${page >= total ? 'disabled' : ''} onclick="PreviewModule.render(${page + 1})">Next</button>`;
   }
 };
 
@@ -1614,7 +1614,7 @@ const ManualModule = {
     if (!a1 || !a2) { Utils.toast('Both Game IDs must be assigned.', 'error'); return; }
     const tmp = a1.teamNumber; a1.teamNumber = a2.teamNumber; a2.teamNumber = tmp;
     AppState.settings.locked = false;
-    await DataRepository.saveState(['allocations','settings']);
+    await DataRepository.saveState(['allocations', 'settings']);
     await DataRepository.logAudit('MANUAL_SWAP', `Swapped ${idA} and ${idB}`);
     PreviewModule.render(1); App.refreshAllUI(); Utils.toast(`Swapped ${idA} and ${idB}`, 'success');
   },
@@ -1627,7 +1627,7 @@ const ManualModule = {
     const ex = AppState.allocations.find(a => a.gameId === gid);
     if (ex) ex.teamNumber = tNo; else AppState.allocations.push({ gameId: gid, teamNumber: tNo, allocatedAt: new Date().toISOString() });
     AppState.settings.locked = false;
-    await DataRepository.saveState(['allocations','settings']);
+    await DataRepository.saveState(['allocations', 'settings']);
     await DataRepository.logAudit('MANUAL_REASSIGN', `Reassigned ${gid} to ${tNo}`);
     PreviewModule.render(1); App.refreshAllUI(); Utils.toast(`Reassigned ${gid} to ${tNo}`, 'warn');
   }
@@ -1642,7 +1642,7 @@ const AllocationHistoryModule = {
         <td>${Utils.escapeHtml(v.admin)}</td>
         <td class="mono text-xs">${Utils.escapeHtml(v.seed)}</td>
         <td class="text-xs">${Utils.escapeHtml(v.summary)}</td>
-        <td><span class="badge ${v.status==='Published'?'badge-green':'badge-blue'}">${Utils.escapeHtml(v.status)}</span></td>
+        <td><span class="badge ${v.status === 'Published' ? 'badge-green' : 'badge-blue'}">${Utils.escapeHtml(v.status)}</span></td>
         <td><button class="btn btn-warning btn-sm" onclick="AllocationHistoryModule.rollback(${i})">Rollback</button></td>
       </tr>`).join('') || `<tr><td colspan="7" class="text-muted">No allocation versions yet.</td></tr>`;
   },
@@ -1653,7 +1653,7 @@ const AllocationHistoryModule = {
     AppState.teamMeta = JSON.parse(JSON.stringify(v.teamMeta));
     AppState.sixGameTeams = [...v.sixGameTeams];
     AppState.settings.shuffleSeed = v.seed; AppState.settings.locked = false;
-    await DataRepository.saveState(['allocations','teamMeta','sixGameTeams','settings']);
+    await DataRepository.saveState(['allocations', 'teamMeta', 'sixGameTeams', 'settings']);
     await DataRepository.logAudit('ALLOC_ROLLBACK', `Rolled back to ${v.version}`);
     App.refreshAllUI(); Utils.toast(`Rolled back to ${v.version}`, 'success');
   }
@@ -1711,8 +1711,8 @@ const MentorAdminModule = {
     const list = AppState.mentors.filter(m => !q || m.displayName.toLowerCase().includes(q) || m.username.toLowerCase().includes(q));
     document.getElementById('adminMentorsTbody').innerHTML = list.map(m => {
       const myTeams = AppState.teams.filter(t => t.facultyMentor === m.displayName);
-      const comp = myTeams.filter(t => ['Completed','Submitted'].includes(AppState.teamProgress[t.teamId]?.status)).length;
-      const inProg = myTeams.filter(t => ['Planning','Development In Progress','Testing'].includes(AppState.teamProgress[t.teamId]?.status)).length;
+      const comp = myTeams.filter(t => ['Completed', 'Submitted'].includes(AppState.teamProgress[t.teamId]?.status)).length;
+      const inProg = myTeams.filter(t => ['Planning', 'Development In Progress', 'Testing'].includes(AppState.teamProgress[t.teamId]?.status)).length;
       return `<tr>
         <td><strong>${Utils.escapeHtml(m.displayName)}</strong></td>
         <td class="mono text-xs">${Utils.escapeHtml(m.username)}</td>
@@ -1731,8 +1731,8 @@ const MentorAdminModule = {
     if (cardsEl) {
       cardsEl.innerHTML = list.map(m => {
         const myTeams = AppState.teams.filter(t => t.facultyMentor === m.displayName);
-        const comp = myTeams.filter(t => ['Completed','Submitted'].includes(AppState.teamProgress[t.teamId]?.status)).length;
-        const inProg = myTeams.filter(t => ['Planning','Development In Progress','Testing'].includes(AppState.teamProgress[t.teamId]?.status)).length;
+        const comp = myTeams.filter(t => ['Completed', 'Submitted'].includes(AppState.teamProgress[t.teamId]?.status)).length;
+        const inProg = myTeams.filter(t => ['Planning', 'Development In Progress', 'Testing'].includes(AppState.teamProgress[t.teamId]?.status)).length;
         const initials = (m.displayName || 'M').replace(/^(Dr|Mr|Mrs|Ms|Prof)\.?\s*/i, '').trim().slice(0, 2).toUpperCase() || 'M';
         return `
         <div class="team-card-item">
@@ -1867,13 +1867,13 @@ const ProgressModule = {
     const mentors = [...new Set(AppState.teams.map(t => t.facultyMentor).filter(Boolean))].sort();
     const depts = [...new Set(AppState.teams.map(t => t.department).filter(Boolean))].sort();
     const mSel = document.getElementById('progressMentorFilter'); const curM = mSel?.value || '';
-    if (mSel) { mSel.innerHTML = `<option value="">All Mentors</option>` + mentors.map(m=>`<option value="${Utils.escapeHtml(m)}">${Utils.escapeHtml(m)}</option>`).join(''); mSel.value = curM; }
+    if (mSel) { mSel.innerHTML = `<option value="">All Mentors</option>` + mentors.map(m => `<option value="${Utils.escapeHtml(m)}">${Utils.escapeHtml(m)}</option>`).join(''); mSel.value = curM; }
     const dSel = document.getElementById('progressDeptFilter'); const curD = dSel?.value || '';
-    if (dSel) { dSel.innerHTML = `<option value="">All Departments</option>` + depts.map(d=>`<option value="${Utils.escapeHtml(d)}">${Utils.escapeHtml(d)}</option>`).join(''); dSel.value = curD; }
+    if (dSel) { dSel.innerHTML = `<option value="">All Departments</option>` + depts.map(d => `<option value="${Utils.escapeHtml(d)}">${Utils.escapeHtml(d)}</option>`).join(''); dSel.value = curD; }
 
     const q = (document.getElementById('progressSearch')?.value || '').toLowerCase();
     const sf = document.getElementById('progressStatusFilter')?.value || '';
-    const statuses = ['Not Started','Planning','Development In Progress','Testing','Completed','Submitted'];
+    const statuses = ['Not Started', 'Planning', 'Development In Progress', 'Testing', 'Completed', 'Submitted'];
     const counts = {};
     (AppState.publishedAllocations.length ? AppState.publishedAllocations : AppState.allocations).forEach(a => { counts[a.teamId || a.teamNumber] = (counts[a.teamId || a.teamNumber] || 0) + 1; });
 
@@ -1894,7 +1894,7 @@ const ProgressModule = {
         <td class="text-xs">${Utils.escapeHtml(t.facultyMentor)}</td>
         <td>${Utils.escapeHtml(t.department)}</td>
         <td class="mono">${counts[t.teamId] || 0}</td>
-        <td><select id="progSt_${t.teamId}" class="form-control">${statuses.map(s=>`<option ${p.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
+        <td><select id="progSt_${t.teamId}" class="form-control">${statuses.map(s => `<option ${p.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
         <td><input id="progPct_${t.teamId}" type="number" min="0" max="100" class="form-control" style="width:74px;" value="${p.pct || 0}" /></td>
         <td class="text-xs text-muted">${p.updatedAt ? new Date(p.updatedAt).toLocaleDateString() : '—'}</td>
         <td><button class="btn btn-secondary btn-sm" onclick="ProgressModule.save('${t.teamId}')">Save</button></td>
@@ -1965,7 +1965,7 @@ const ReportsModule = {
     });
     document.getElementById('reportsSummaryArea').innerHTML = `
       <div class="table-wrap"><table><thead><tr><th>Department</th><th>Teams</th><th>7-Game Teams</th><th>6-Game Teams</th><th>Total Games</th></tr></thead>
-      <tbody>${Object.entries(depts).map(([d,s])=>`<tr><td><strong>${Utils.escapeHtml(d)}</strong></td><td>${s.teams}</td><td>${s.t7}</td><td>${s.t6}</td><td><strong>${s.games}</strong></td></tr>`).join('')}</tbody></table></div>`;
+      <tbody>${Object.entries(depts).map(([d, s]) => `<tr><td><strong>${Utils.escapeHtml(d)}</strong></td><td>${s.teams}</td><td>${s.t7}</td><td>${s.t6}</td><td><strong>${s.games}</strong></td></tr>`).join('')}</tbody></table></div>`;
   }
 };
 
@@ -1981,27 +1981,27 @@ const ExportModule = {
     const gMap = new Map(AppState.games.map(g => [g.gameId, g]));
     const tMap = new Map(AppState.teams.map(t => [t.teamNumber, t]));
     const aMap = new Map(AppState.allocations.map(a => [a.gameId, a.teamNumber]));
-    const s1 = wb.addWorksheet('1750 Games'); s1.addRow(['Game ID','Assigned Team','Title','Genre','Difficulty','Core Mechanic']);
-    AppState.games.forEach(g => s1.addRow([g.gameId, aMap.get(g.gameId)||'UNASSIGNED', g.title, g.genre, g.difficulty, g.coreMechanic]));
-    const s2 = wb.addWorksheet(`${AppState.teams.length} Teams`); s2.addRow(['Team ID','Department','Leader','Register No','Faculty Mentor']);
+    const s1 = wb.addWorksheet('1750 Games'); s1.addRow(['Game ID', 'Assigned Team', 'Title', 'Genre', 'Difficulty', 'Core Mechanic']);
+    AppState.games.forEach(g => s1.addRow([g.gameId, aMap.get(g.gameId) || 'UNASSIGNED', g.title, g.genre, g.difficulty, g.coreMechanic]));
+    const s2 = wb.addWorksheet(`${AppState.teams.length} Teams`); s2.addRow(['Team ID', 'Department', 'Leader', 'Register No', 'Faculty Mentor']);
     AppState.teams.forEach(t => s2.addRow([t.teamNumber, t.department, t.leaderName, t.registerNumber, t.facultyMentor]));
-    const s3 = wb.addWorksheet('Final Allocation'); s3.addRow(['Team ID','Leader','Dept','Mentor','Game ID','Title','Genre','Difficulty']);
-    AppState.allocations.forEach(a => { const t=tMap.get(a.teamNumber)||{}, g=gMap.get(a.gameId)||{}; s3.addRow([a.teamNumber,t.leaderName,t.department,t.facultyMentor,a.gameId,g.title,g.genre,g.difficulty]); });
-    const s4 = wb.addWorksheet('Validation'); ValidationEngine.validateAll().checks.forEach(c => s4.addRow([c.name, c.pass?'PASS':'FAIL', c.detail]));
+    const s3 = wb.addWorksheet('Final Allocation'); s3.addRow(['Team ID', 'Leader', 'Dept', 'Mentor', 'Game ID', 'Title', 'Genre', 'Difficulty']);
+    AppState.allocations.forEach(a => { const t = tMap.get(a.teamNumber) || {}, g = gMap.get(a.gameId) || {}; s3.addRow([a.teamNumber, t.leaderName, t.department, t.facultyMentor, a.gameId, g.title, g.genre, g.difficulty]); });
+    const s4 = wb.addWorksheet('Validation'); ValidationEngine.validateAll().checks.forEach(c => s4.addRow([c.name, c.pass ? 'PASS' : 'FAIL', c.detail]));
     await this.dl(wb, 'GameHub_Complete_Allocation.xlsx');
   },
   async exportGamesOnly() {
     const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Games');
-    ws.addRow(['Game ID','Title','Genre','Difficulty','Core Mechanic']);
+    ws.addRow(['Game ID', 'Title', 'Genre', 'Difficulty', 'Core Mechanic']);
     AppState.games.forEach(g => ws.addRow([g.gameId, g.title, g.genre, g.difficulty, g.coreMechanic]));
     await this.dl(wb, 'GameHub_Games_Catalog.xlsx');
   },
   async exportTeamWiseExcel() { await this.exportCompleteWorkbook(); },
   async exportAnalyticsWorkbook() {
     const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Genre & Difficulty');
-    ws.addRow(['Genre','Count']);
+    ws.addRow(['Genre', 'Count']);
     const gs = {}; AppState.games.forEach(g => { gs[g.genre] = (gs[g.genre] || 0) + 1; });
-    Object.entries(gs).forEach(([k,v]) => ws.addRow([k, v]));
+    Object.entries(gs).forEach(([k, v]) => ws.addRow([k, v]));
     await this.dl(wb, 'GameHub_Analytics_Report.xlsx');
   },
   exportTeamPDF(overrideTeam) {
@@ -2333,8 +2333,8 @@ const BackupModule = {
   },
   async clearAllData() {
     if (!confirm('Clear all IndexedDB data?')) return;
-    AppState.games=[]; AppState.teams=[]; AppState.allocations=[]; AppState.allocationVersions=[];
-    AppState.settings.locked=false; AppState.settings.published=false;
+    AppState.games = []; AppState.teams = []; AppState.allocations = []; AppState.allocationVersions = [];
+    AppState.settings.locked = false; AppState.settings.published = false;
     await DataRepository.saveState(); App.refreshAllUI();
   }
 };
@@ -2353,7 +2353,7 @@ const TestSuite = {
     document.getElementById('testSuiteResults').innerHTML = `
       <div class="alert-box ${passed === tests.length ? 'alert-success' : 'alert-warn'} mb-2"><strong>${passed} / ${tests.length} Checks Passed</strong></div>
       <div class="table-wrap"><table><thead><tr><th>Check</th><th>Status</th><th>Detail</th></tr></thead>
-      <tbody>${tests.map(t=>`<tr><td>${Utils.escapeHtml(t.name)}</td><td><span class="badge ${t.pass?'badge-green':'badge-rose'}">${t.pass?'PASS':'FAIL'}</span></td><td class="mono text-xs">${Utils.escapeHtml(t.detail)}</td></tr>`).join('')}</tbody></table></div>`;
+      <tbody>${tests.map(t => `<tr><td>${Utils.escapeHtml(t.name)}</td><td><span class="badge ${t.pass ? 'badge-green' : 'badge-rose'}">${t.pass ? 'PASS' : 'FAIL'}</span></td><td class="mono text-xs">${Utils.escapeHtml(t.detail)}</td></tr>`).join('')}</tbody></table></div>`;
   }
 };
 
@@ -2485,7 +2485,7 @@ const MentorPortal = {
         headers: Utils.apiHeaders('mentor'),
         body: JSON.stringify({ currentPassword: s.curPass || 'pass123', newPassword: p1 })
       });
-      if (!res.ok) { const d = await res.json().catch(()=>({})); Utils.toast(d.error || 'Password update failed.', 'error'); return; }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); Utils.toast(d.error || 'Password update failed.', 'error'); return; }
     }
     const m = AppState.mentors.find(x => x.username === s.username);
     if (m) { m.passwordHash = AuthModule.hashPass(p1); m.mustChangePassword = false; await DataRepository.saveState(['mentors']); }
@@ -2601,7 +2601,130 @@ const MentorPortal = {
     document.getElementById('mKpiNotStarted').textContent = ns;
     document.getElementById('mKpiInProgress').textContent = ip;
     document.getElementById('mKpiCompleted').textContent = cp;
+    this.renderAnalytics(myTeams, myGamesCount, ns, ip, cp);
     this.renderTeams();
+  },
+  _charts: {},
+  renderAnalytics(myTeams, myGamesCount, ns, ip, cp) {
+    const total = myTeams.length;
+    const avgPct = total ? Math.round(myTeams.reduce((s, t) => s + Number(AppState.teamProgress[t.teamId]?.pct || 0), 0) / total) : 0;
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+    setTxt('mAnTeams', total);
+    setTxt('mAnStudents', total);
+    setTxt('mAnGames', myGamesCount);
+    setTxt('mAnAvgPct', `${avgPct}%`);
+    setTxt('mentorAnPctBadge', `${avgPct}% Overall`);
+    setTxt('mAnDonutTotal', total);
+    setTxt('mAnLegendNS', ns);
+    setTxt('mAnLegendIP', ip);
+    setTxt('mAnLegendCP', cp);
+
+    const attnEl = document.getElementById('mentorAttentionList');
+    if (attnEl) {
+      attnEl.innerHTML = `
+        <div class="mentor-attn-row">
+          <div><strong class="text-xs">${ns} Teams Not Started</strong><div class="text-xs text-muted">Awaiting initial progress update</div></div>
+          <span class="badge ${ns > 0 ? 'badge-rose' : 'badge-green'}">${ns > 0 ? 'Attention' : 'Clear'}</span>
+        </div>
+        <div class="mentor-attn-row">
+          <div><strong class="text-xs">${ip} Teams In Progress</strong><div class="text-xs text-muted">Active development / testing</div></div>
+          <span class="badge badge-amber">${ip > 0 ? 'Pending' : 'None'}</span>
+        </div>
+        <div class="mentor-attn-row">
+          <div><strong class="text-xs">${cp} Teams Completed</strong><div class="text-xs text-muted">Ready for final review</div></div>
+          <span class="badge badge-green">On Track</span>
+        </div>`;
+    }
+
+    const pulseEl = document.getElementById('mentorPulseBox');
+    if (pulseEl) {
+      const myIds = new Set(myTeams.map(t => t.teamId));
+      const hist = (AppState.progressHistory || []).filter(h => myIds.has(h.teamId));
+      pulseEl.innerHTML = `
+        <div class="mentor-attn-row"><span class="text-xs text-muted">Progress Updates Logged</span><strong class="mono">${hist.length}</strong></div>
+        <div class="mentor-attn-row"><span class="text-xs text-muted">Avg Team Completion</span><strong class="mono">${avgPct}%</strong></div>
+        <div class="mentor-attn-row"><span class="text-xs text-muted">Allocated Games / Team</span><strong class="mono">${total ? (myGamesCount / total).toFixed(1) : '0'}</strong></div>`;
+    }
+
+    if (!window.Chart) return;
+    const mk = (id, cfg) => {
+      const canvas = document.getElementById(id);
+      if (!canvas) return;
+      if (this._charts[id]) { this._charts[id].destroy(); }
+      this._charts[id] = new Chart(canvas, cfg);
+    };
+
+    // 1. Status Donut
+    mk('chartMentorStatusDist', {
+      type: 'doughnut',
+      data: {
+        labels: ['Not Started', 'In Progress', 'Completed'],
+        datasets: [{ data: total > 0 ? [ns, ip, cp] : [1, 0, 0], backgroundColor: ['#DFAC44', '#3B82F6', '#10B981'], borderWidth: 0 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false } } }
+    });
+
+    // 2. Team Performance Horizontal Bar (top 6 teams)
+    const topTeams = [...myTeams].sort((a, b) => (AppState.teamProgress[b.teamId]?.pct || 0) - (AppState.teamProgress[a.teamId]?.pct || 0)).slice(0, 6);
+    mk('chartMentorPerf', {
+      type: 'bar',
+      data: {
+        labels: topTeams.map(t => t.teamId),
+        datasets: [{ data: topTeams.map(t => Number(AppState.teamProgress[t.teamId]?.pct || 0)), backgroundColor: '#DFAC44', borderRadius: 6, barThickness: 12 }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { min: 0, max: 100, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { size: 10 } } }, y: { grid: { display: false }, ticks: { font: { size: 11 } } } }
+      }
+    });
+
+    // 3. Activity Trends Line Chart
+    const trendLabels = topTeams.length ? topTeams.map(t => t.teamId) : ['T1', 'T2', 'T3'];
+    mk('chartMentorTrends', {
+      type: 'line',
+      data: {
+        labels: trendLabels,
+        datasets: [
+          { label: 'Completion %', data: topTeams.map(t => Number(AppState.teamProgress[t.teamId]?.pct || 0)), borderColor: '#DFAC44', backgroundColor: 'rgba(223,172,68,0.18)', fill: true, tension: 0.4, pointRadius: 3 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { min: 0, max: 100, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { size: 10 } } }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+      }
+    });
+
+    // 4. Department Analytics Grouped Bar
+    const deptMap = new Map();
+    myTeams.forEach(t => {
+      const d = t.department || 'Other';
+      if (!deptMap.has(d)) deptMap.set(d, { count: 0, pctSum: 0 });
+      const rec = deptMap.get(d);
+      rec.count += 1;
+      rec.pctSum += Number(AppState.teamProgress[t.teamId]?.pct || 0);
+    });
+    const dLabels = Array.from(deptMap.keys());
+    mk('chartMentorDept', {
+      type: 'bar',
+      data: {
+        labels: dLabels,
+        datasets: [
+          { label: 'Teams', data: dLabels.map(d => deptMap.get(d).count), backgroundColor: '#DFAC44', borderRadius: 6, maxBarThickness: 22 },
+          { label: 'Avg %', data: dLabels.map(d => Math.round(deptMap.get(d).pctSum / Math.max(1, deptMap.get(d).count))), backgroundColor: '#E7DEC9', borderRadius: 6, maxBarThickness: 22 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+        scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { size: 10 }, precision: 0 } }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+      }
+    });
   },
   clearFilters() {
     const si = document.getElementById('mentorSearchInput');
@@ -2680,7 +2803,7 @@ const MentorPortal = {
     const games = allocList.filter(a => (a.teamId || a.teamNumber) === teamId).map(a => gMap.get(a.gameId)).filter(Boolean);
     const p = AppState.teamProgress[teamId] || { status: 'Not Started', pct: 0, remarks: '', updatedAt: '' };
     const hist = (AppState.progressHistory || []).filter(h => h.teamId === teamId);
-    const statuses = ['Not Started','Planning','Development In Progress','Testing','Completed','Submitted'];
+    const statuses = ['Not Started', 'Planning', 'Development In Progress', 'Testing', 'Completed', 'Submitted'];
 
     ModalUI.openCustom(`Team ${teamId} — ${team.leaderName}`, `
       <div class="grid-3 mb-2" style="padding:0.8rem; background:var(--bg-elevated); border-radius:10px;">
@@ -2692,9 +2815,9 @@ const MentorPortal = {
       <h3 class="text-sm mb-1">Update Project Progress</h3>
       <form onsubmit="MentorPortal.saveTeamProgress(event, '${Utils.escapeHtml(teamId)}')" class="mb-3">
         <div class="grid-3">
-          <div class="form-group"><label class="form-label">Project Status</label><select id="mpStatus" class="form-control">${statuses.map(st=>`<option ${p.status===st?'selected':''}>${st}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">Project Status</label><select id="mpStatus" class="form-control">${statuses.map(st => `<option ${p.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select></div>
           <div class="form-group"><label class="form-label">Completion % (0–100)</label><input id="mpPct" type="number" min="0" max="100" class="form-control" value="${p.pct || 0}" required /></div>
-          <div class="form-group"><label class="form-label">Review Date</label><input id="mpDate" type="date" class="form-control" value="${new Date().toISOString().slice(0,10)}" /></div>
+          <div class="form-group"><label class="form-label">Review Date</label><input id="mpDate" type="date" class="form-control" value="${new Date().toISOString().slice(0, 10)}" /></div>
         </div>
         <div class="form-group"><label class="form-label">Progress Remarks & Feedback</label><textarea id="mpRemarks" class="form-control" rows="2" placeholder="Enter milestone remarks & feedback...">${Utils.escapeHtml(p.remarks || '')}</textarea></div>
         <button type="submit" class="btn btn-primary btn-sm">Save Progress Update</button>
@@ -2783,7 +2906,7 @@ const App = {
             AppState.sixGameTeams = pub.sixGameTeams || [];
             AppState.settings.published = true;
             if (pubStamp) AppState.settings.publishedAt = pubStamp;
-            await DataRepository.saveState(['games','teams','mentors','allocations','publishedAllocations','teamMeta','sixGameTeams','settings']);
+            await DataRepository.saveState(['games', 'teams', 'mentors', 'allocations', 'publishedAllocations', 'teamMeta', 'sixGameTeams', 'settings']);
             this.refreshAllUI();
           }
           return true;
@@ -2956,7 +3079,7 @@ const App = {
     const phone = btn?.dataset?.phone || '';
     if (!phone) return;
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(phone).catch(() => {});
+      navigator.clipboard.writeText(phone).catch(() => { });
     }
     btn.classList.add('copied');
     btn.innerHTML = '<i data-lucide="check" width="13"></i>';
@@ -2971,4 +3094,3 @@ const App = {
 };
 
 window.addEventListener('DOMContentLoaded', () => { App.init(); App.initCoordinatorPasses(); });
-  

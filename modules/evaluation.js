@@ -64,17 +64,36 @@ window.EvaluationModule = (() => {
       const teams = data.teams || [];
       const evals = data.evaluations || [];
 
+      const evalByTeam = new Map();
+      evals.forEach(ev => {
+        if (!evalByTeam.has(ev.teamId) || ev.status === 'Finalized' || ev.status === 'Draft') {
+          evalByTeam.set(ev.teamId, ev);
+        }
+      });
+
       el.innerHTML = `
-        <div class="surface-card mb-2" style="padding:1.25rem;">
-          <h3 class="text-sm mb-2">Evaluate Assigned Team (${Utils.escapeHtml(rubric.name)} — ${rubric.totalMaxMarks} Marks)</h3>
-          <div class="grid-2 mb-2">
-            <div class="form-group">
-              <label class="form-label">Select Assigned Team</label>
-              <select id="evalTeamSelect" class="form-control" onchange="EvaluationModule.populateMentorForm()">
-                ${teams.map(t => `<option value="${Utils.escapeHtml(t.teamId)}">${Utils.escapeHtml(t.teamId)} — ${Utils.escapeHtml(t.leaderName)} (${Utils.escapeHtml(t.department)})</option>`).join('')}
-              </select>
+        <div class="surface-card mb-2" style="padding:1.25rem; border-radius:18px;">
+          <div class="flex-between mb-2" style="gap:0.5rem; flex-wrap:wrap;">
+            <div>
+              <span class="badge badge-amber mb-1">EVALUATION WORKSPACE</span>
+              <h3 class="text-sm" style="margin:0;">${Utils.escapeHtml(rubric.name)} (${rubric.totalMaxMarks} Marks)</h3>
             </div>
-            <div id="evalStatusInfo" class="flex-center" style="justify-content:flex-end;"></div>
+            <div id="evalStatusInfo" class="flex-center"></div>
+          </div>
+
+          <div class="eval-team-pills" id="evalTeamPills">
+            ${teams.map((t, idx) => {
+              const ev = evalByTeam.get(t.teamId);
+              const dotColor = ev?.status === 'Finalized' ? '#10B981' : ev?.status === 'Draft' ? '#F59E0B' : '#94A3B8';
+              return `<button type="button" class="eval-team-pill ${idx === 0 ? 'active' : ''}" data-eval-team="${Utils.escapeHtml(t.teamId)}" onclick="EvaluationModule.selectTeam('${Utils.escapeHtml(t.teamId)}')"><span style="width:7px;height:7px;border-radius:50%;background:${dotColor};"></span><span class="mono">${Utils.escapeHtml(t.teamId)}</span></button>`;
+            }).join('')}
+          </div>
+
+          <div class="form-group mb-2" style="max-width:420px;">
+            <label class="form-label">Select Assigned Team</label>
+            <select id="evalTeamSelect" class="form-control" onchange="EvaluationModule.populateMentorForm()">
+              ${teams.map(t => `<option value="${Utils.escapeHtml(t.teamId)}">${Utils.escapeHtml(t.teamId)} — ${Utils.escapeHtml(t.leaderName)} (${Utils.escapeHtml(t.department)})</option>`).join('')}
+            </select>
           </div>
           <div id="mentorEvalFormHost"></div>
         </div>
@@ -107,11 +126,35 @@ window.EvaluationModule = (() => {
     }
   }
 
+  function selectTeam(teamId) {
+    const sel = document.getElementById('evalTeamSelect');
+    if (sel) sel.value = teamId;
+    populateMentorForm();
+  }
+
+  function setCriterionPct(key, maxMarks, ratio) {
+    const val = Math.round(maxMarks * ratio * 2) / 2;
+    const num = document.querySelector(`.eval-mark-input[data-key="${key}"]`);
+    const rng = document.querySelector(`.eval-range-input[data-key="${key}"]`);
+    if (num) num.value = String(val);
+    if (rng) rng.value = String(val);
+    recalcFormTotal();
+  }
+
+  function applyAllPreset(ratio) {
+    if (!cachedRubric) return;
+    cachedRubric.criteria.forEach(c => setCriterionPct(c.key, c.maxMarks, ratio));
+  }
+
   function populateMentorForm() {
     const teamId = document.getElementById('evalTeamSelect')?.value;
     const host = document.getElementById('mentorEvalFormHost');
     const info = document.getElementById('evalStatusInfo');
     if (!teamId || !host || !cachedRubric) return;
+
+    document.querySelectorAll('#evalTeamPills .eval-team-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.evalTeam === teamId);
+    });
 
     const evals = (window._mentorEvalList || []).filter(e => e.teamId === teamId);
     const activeEval = evals.find(e => e.status === 'Draft' || e.status === 'Finalized');
@@ -124,40 +167,73 @@ window.EvaluationModule = (() => {
     }
 
     const scoreMap = new Map((activeEval?.scores || []).map(s => [s.key, s]));
+    const initTotal = activeEval ? activeEval.totalMarks : 0;
+    const initPct = cachedRubric.totalMaxMarks ? Math.round((initTotal / cachedRubric.totalMaxMarks) * 100) : 0;
+
     host.innerHTML = `
       ${isFinalized ? `<div class="alert-box alert-success mb-2">This evaluation is <strong>Finalized</strong> and immutable. Click "Create Revision" below if an audited correction is required.</div>` : ''}
       <form onsubmit="EvaluationModule.saveMentorEval(event, '${activeEval?._id || ''}', '${Utils.escapeHtml(teamId)}')">
-        <div class="table-wrap mb-2">
-          <table>
-            <thead><tr><th>Criterion</th><th>Max</th><th>Marks</th><th>Criterion Comment</th></tr></thead>
-            <tbody>
-              ${cachedRubric.criteria.map(c => {
-                const sc = scoreMap.get(c.key);
-                return `
-                  <tr>
-                    <td><strong>${Utils.escapeHtml(c.label)}</strong><div class="text-xs text-muted">${Utils.escapeHtml(c.description || '')}</div></td>
-                    <td class="mono">${c.maxMarks}</td>
-                    <td><input type="number" step="0.5" min="0" max="${c.maxMarks}" class="form-control eval-mark-input" data-key="${Utils.escapeHtml(c.key)}" style="width:90px;" value="${sc ? sc.marks : 0}" ${isFinalized ? 'disabled' : ''} oninput="EvaluationModule.recalcFormTotal()" required /></td>
-                    <td><input type="text" class="form-control eval-comment-input" data-key="${Utils.escapeHtml(c.key)}" maxlength="1000" value="${Utils.escapeHtml(sc?.comment || '')}" ${isFinalized ? 'disabled' : ''} placeholder="Optional comment..." /></td>
-                  </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
+        <div class="eval-score-banner">
+          <div style="flex:1; min-width:200px;">
+            <div class="text-xs" style="color:#D6CEBE; letter-spacing:0.06em;">LIVE EVALUATION SCORE</div>
+            <div style="display:flex; align-items:baseline; gap:0.5rem; margin:0.2rem 0 0.45rem;">
+              <strong id="evalLiveTotal" class="mono" style="font-size:1.75rem; color:#F5CE75;">${initTotal}</strong>
+              <span class="mono" style="color:#D6CEBE;">/ ${cachedRubric.totalMaxMarks} (<span id="evalLivePct">${initPct}</span>%)</span>
+            </div>
+            <div class="mentor-prog-track" style="background:rgba(255,255,255,0.12); border-color:rgba(255,255,255,0.16); max-width:340px;">
+              <div id="evalLiveBar" class="mentor-prog-fill" style="width:${initPct}%;"></div>
+            </div>
+          </div>
+          ${!isFinalized ? `
+            <div class="flex-center" style="gap:0.4rem; flex-wrap:wrap;">
+              <span class="text-xs" style="color:#D6CEBE;">Quick Fill:</span>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="EvaluationModule.applyAllPreset(1)">100%</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="EvaluationModule.applyAllPreset(0.8)">80%</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="EvaluationModule.applyAllPreset(0.6)">60%</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="EvaluationModule.applyAllPreset(0)">Reset</button>
+            </div>` : ''}
         </div>
-        <div class="flex-between mb-2">
-          <strong>Calculated Total: <span id="evalLiveTotal" class="mono">${activeEval ? activeEval.totalMarks : 0}</span> / ${cachedRubric.totalMaxMarks}</strong>
+
+        <div class="eval-criteria-grid">
+          ${cachedRubric.criteria.map(c => {
+            const sc = scoreMap.get(c.key);
+            const curVal = sc ? sc.marks : 0;
+            return `
+              <div class="eval-criterion-card">
+                <div class="flex-between" style="gap:0.5rem;">
+                  <div>
+                    <strong class="text-sm">${Utils.escapeHtml(c.label)}</strong>
+                    <div class="text-xs text-muted">${Utils.escapeHtml(c.description || '')}</div>
+                  </div>
+                  <span class="badge badge-amber mono">Max ${c.maxMarks}</span>
+                </div>
+                <div class="eval-slider-row">
+                  <input type="range" step="0.5" min="0" max="${c.maxMarks}" class="eval-range-input" data-key="${Utils.escapeHtml(c.key)}" value="${curVal}" ${isFinalized ? 'disabled' : ''} oninput="const n=document.querySelector('.eval-mark-input[data-key=&quot;${Utils.escapeHtml(c.key)}&quot;]'); if(n) n.value=this.value; EvaluationModule.recalcFormTotal();" />
+                  <input type="number" step="0.5" min="0" max="${c.maxMarks}" class="form-control eval-mark-input mono" data-key="${Utils.escapeHtml(c.key)}" style="width:82px; text-align:center; font-weight:700;" value="${curVal}" ${isFinalized ? 'disabled' : ''} oninput="const r=document.querySelector('.eval-range-input[data-key=&quot;${Utils.escapeHtml(c.key)}&quot;]'); if(r) r.value=this.value; EvaluationModule.recalcFormTotal();" required />
+                </div>
+                ${!isFinalized ? `
+                  <div class="eval-quick-chips">
+                    <button type="button" class="eval-chip-btn" onclick="EvaluationModule.setCriterionPct('${Utils.escapeHtml(c.key)}', ${c.maxMarks}, 0)">0%</button>
+                    <button type="button" class="eval-chip-btn" onclick="EvaluationModule.setCriterionPct('${Utils.escapeHtml(c.key)}', ${c.maxMarks}, 0.5)">50%</button>
+                    <button type="button" class="eval-chip-btn" onclick="EvaluationModule.setCriterionPct('${Utils.escapeHtml(c.key)}', ${c.maxMarks}, 0.75)">75%</button>
+                    <button type="button" class="eval-chip-btn" onclick="EvaluationModule.setCriterionPct('${Utils.escapeHtml(c.key)}', ${c.maxMarks}, 1)">100%</button>
+                  </div>` : ''}
+                <input type="text" class="form-control eval-comment-input" data-key="${Utils.escapeHtml(c.key)}" maxlength="1000" value="${Utils.escapeHtml(sc?.comment || '')}" ${isFinalized ? 'disabled' : ''} placeholder="Criterion feedback (optional)..." />
+              </div>`;
+          }).join('')}
         </div>
+
         <div class="form-group">
           <label class="form-label">Overall Written Feedback</label>
-          <textarea id="evalWrittenFeedback" class="form-control" rows="3" maxlength="4000" ${isFinalized ? 'disabled' : ''}>${Utils.escapeHtml(activeEval?.writtenFeedback || '')}</textarea>
+          <textarea id="evalWrittenFeedback" class="form-control" rows="3" maxlength="4000" ${isFinalized ? 'disabled' : ''} placeholder="Summarize strengths, improvements, and overall project feedback...">${Utils.escapeHtml(activeEval?.writtenFeedback || '')}</textarea>
         </div>
         <div class="grid-2 mb-2">
           <label class="flex-center text-sm"><input type="checkbox" id="evalRevReq" ${activeEval?.revisionRequested ? 'checked' : ''} ${isFinalized ? 'disabled' : ''} /> Request Team Revision</label>
           <input id="evalRevNotes" class="form-control" placeholder="Revision notes (if requested)..." value="${Utils.escapeHtml(activeEval?.revisionNotes || '')}" ${isFinalized ? 'disabled' : ''} />
         </div>
-        <div class="flex-center">
+        <div class="flex-center" style="gap:0.5rem;">
           ${!isFinalized ? `<button type="submit" class="btn btn-secondary btn-sm">Save Draft</button>` : ''}
-          ${activeEval && activeEval.status === 'Draft' ? `<button type="button" class="btn btn-primary btn-sm" onclick="EvaluationModule.finalizeEval('${activeEval._id}')">Finalize Evaluation (Immutable)</button>` : ''}
+          ${activeEval && activeEval.status === 'Draft' ? `<button type="button" class="btn btn-primary btn-sm hero-btn-gold" onclick="EvaluationModule.finalizeEval('${activeEval._id}')">Finalize Evaluation (Immutable)</button>` : ''}
           ${isFinalized ? `<button type="button" class="btn btn-warning btn-sm" onclick="EvaluationModule.openReviseModal('${activeEval._id}', '${Utils.escapeHtml(teamId)}')">Create Revision</button>` : ''}
         </div>
       </form>
@@ -167,8 +243,15 @@ window.EvaluationModule = (() => {
   function recalcFormTotal() {
     let sum = 0;
     document.querySelectorAll('.eval-mark-input').forEach(inp => { sum += Number(inp.value) || 0; });
+    const rounded = Math.round(sum * 100) / 100;
+    const maxTotal = cachedRubric?.totalMaxMarks || 100;
+    const pct = Math.min(100, Math.max(0, Math.round((rounded / maxTotal) * 100)));
     const el = document.getElementById('evalLiveTotal');
-    if (el) el.textContent = String(Math.round(sum * 100) / 100);
+    const pctEl = document.getElementById('evalLivePct');
+    const barEl = document.getElementById('evalLiveBar');
+    if (el) el.textContent = String(rounded);
+    if (pctEl) pctEl.textContent = String(pct);
+    if (barEl) barEl.style.width = `${pct}%`;
   }
 
   async function saveMentorEval(e, existingId, teamId) {
@@ -372,6 +455,9 @@ window.EvaluationModule = (() => {
     fetchRubric,
     loadTeamEvaluations,
     loadMentorEvaluations,
+    selectTeam,
+    setCriterionPct,
+    applyAllPreset,
     populateMentorForm,
     recalcFormTotal,
     saveMentorEval,

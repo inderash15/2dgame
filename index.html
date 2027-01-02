@@ -1280,6 +1280,107 @@
             </div>
           </div>
 
+          <div class="mentor-analytics-top">
+            <div class="mentor-an-card">
+              <div class="mentor-an-head">
+                <div class="mentor-an-title"><i data-lucide="bar-chart-3" width="17"></i> Mentor Analytics Overview</div>
+                <span class="badge badge-amber" id="mentorAnPctBadge">0% Overall</span>
+              </div>
+              <div class="mentor-an-mini-grid">
+                <div class="mentor-an-mini">
+                  <div class="mentor-kpi-icon mb-1" style="background:rgba(223,172,68,0.16); color:#B87B14;"><i data-lucide="users" width="15"></i></div>
+                  <div class="stat-value" id="mAnTeams">0</div>
+                  <div class="text-xs text-muted">Assigned Teams</div>
+                </div>
+                <div class="mentor-an-mini">
+                  <div class="mentor-kpi-icon mb-1" style="background:rgba(20,19,17,0.08); color:#141311;"><i data-lucide="user-check" width="15"></i></div>
+                  <div class="stat-value" id="mAnStudents">0</div>
+                  <div class="text-xs text-muted">Total Students</div>
+                </div>
+                <div class="mentor-an-mini">
+                  <div class="mentor-kpi-icon mb-1" style="background:rgba(217,119,6,0.14); color:#D97706;"><i data-lucide="gamepad-2" width="15"></i></div>
+                  <div class="stat-value" id="mAnGames">0</div>
+                  <div class="text-xs text-muted">Allocated Games</div>
+                </div>
+                <div class="mentor-an-mini">
+                  <div class="mentor-kpi-icon mb-1" style="background:rgba(16,185,129,0.14); color:#059669;"><i data-lucide="check-circle-2" width="15"></i></div>
+                  <div class="stat-value" id="mAnAvgPct">0%</div>
+                  <div class="text-xs text-muted">Overall Completion</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mentor-an-card">
+              <div class="mentor-an-head">
+                <div class="mentor-an-title"><i data-lucide="pie-chart" width="17"></i> Project Status Distribution</div>
+              </div>
+              <div class="mentor-status-row">
+                <div class="mentor-status-donut">
+                  <canvas id="chartMentorStatusDist"></canvas>
+                  <div class="mentor-status-center">
+                    <strong style="font-size:1.35rem; line-height:1;" id="mAnDonutTotal">0</strong>
+                    <span class="text-xs text-muted">Teams</span>
+                  </div>
+                </div>
+                <div style="flex:1; display:grid; gap:0.45rem; font-size:0.8rem;">
+                  <div class="flex-between"><span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#DFAC44;margin-right:6px;"></span>Not Started</span><strong class="mono" id="mAnLegendNS">0</strong></div>
+                  <div class="flex-between"><span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#3B82F6;margin-right:6px;"></span>In Progress</span><strong class="mono" id="mAnLegendIP">0</strong></div>
+                  <div class="flex-between"><span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10B981;margin-right:6px;"></span>Completed</span><strong class="mono" id="mAnLegendCP">0</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mentor-analytics-mid">
+            <div class="mentor-an-card">
+              <div class="mentor-an-head">
+                <div class="mentor-an-title"><i data-lucide="trending-up" width="16"></i> Team Performance</div>
+                <span class="badge badge-slate text-xs">Top Teams</span>
+              </div>
+              <div class="mentor-an-chart-wrap"><canvas id="chartMentorPerf"></canvas></div>
+            </div>
+
+            <div class="mentor-an-card">
+              <div class="mentor-an-head">
+                <div class="mentor-an-title"><i data-lucide="zap" width="16"></i> Activity Trends</div>
+                <span class="badge badge-slate text-xs">Updates</span>
+              </div>
+              <div class="mentor-an-chart-wrap"><canvas id="chartMentorTrends"></canvas></div>
+            </div>
+
+            <div class="mentor-an-card">
+              <div class="mentor-an-head">
+                <div class="mentor-an-title"><i data-lucide="building-2" width="16"></i> Department Analytics</div>
+                <span class="badge badge-slate text-xs">Teams vs %</span>
+              </div>
+              <div class="mentor-an-chart-wrap"><canvas id="chartMentorDept"></canvas></div>
+            </div>
+          </div>
+
+          <div class="mentor-analytics-bot">
+            <div class="mentor-an-card">
+              <div class="mentor-an-head">
+                <div class="mentor-an-title"><i data-lucide="alert-triangle" width="16"></i> Team Attention Required</div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="MentorPortal.switchTab('monitoring')">View All →</button>
+              </div>
+              <div id="mentorAttentionList" style="display:grid; gap:0.45rem;"></div>
+            </div>
+
+            <div class="mentor-an-card">
+              <div class="mentor-an-head">
+                <div class="mentor-an-title"><i data-lucide="git-branch" width="16"></i> Activity &amp; Progress Pulse</div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="MentorPortal.switchTab('github')">View Details →</button>
+              </div>
+              <div id="mentorPulseBox" style="display:grid; gap:0.5rem;"></div>
+            </div>
+
+            <div class="mentor-an-card mentor-trophy-card">
+              <div class="mentor-kpi-icon" style="width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,#F5CE75,#DFAC44);color:#141311;"><i data-lucide="trophy" width="28"></i></div>
+              <strong style="font-size:1.05rem;">Keep up the great work!</strong>
+              <p class="text-xs text-muted" style="margin:0;">Your teams are on the right track. Monitor milestones and review submissions.</p>
+            </div>
+          </div>
+
           <div class="surface-card mb-2" style="padding:0.9rem 1rem; border-radius:16px;">
             <div class="mentor-toolbar-grid">
               <input type="text" id="mentorSearchInput" class="form-control" placeholder="Search Team ID or Student Name..." oninput="MentorPortal.renderTeams(1)" />

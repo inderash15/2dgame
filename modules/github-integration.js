@@ -575,6 +575,15 @@ window.GitHubModule = (() => {
     }
   }
 
+  let mentorGitHubViewMode = 'cards';
+  function setMentorGitHubViewMode(mode) {
+    mentorGitHubViewMode = mode === 'list' ? 'list' : 'cards';
+    document.getElementById('btnMentorGhCards')?.classList.toggle('active', mentorGitHubViewMode === 'cards');
+    document.getElementById('btnMentorGhList')?.classList.toggle('active', mentorGitHubViewMode === 'list');
+    document.querySelectorAll('.mentor-gh-cards-wrap').forEach(el => { el.style.display = mentorGitHubViewMode === 'cards' ? 'grid' : 'none'; });
+    document.querySelectorAll('.mentor-gh-list-wrap').forEach(el => { el.style.display = mentorGitHubViewMode === 'list' ? 'block' : 'none'; });
+  }
+
   async function loadMentorGitHub() {
     const el = document.getElementById('mentorGitHubContent');
     if (!el) return;
@@ -584,13 +593,39 @@ window.GitHubModule = (() => {
       const teamSummary = data.teamSummary || [];
       const repos = data.repositories || [];
       const acts = data.activities || [];
+      const isCards = mentorGitHubViewMode === 'cards';
       el.innerHTML = `
         <div class="surface-card mb-2" style="padding:1.2rem;">
-          <div class="flex-between mb-2">
-            <h3 class="text-sm">Assigned Teams GitHub Coverage (${teamSummary.length} Teams)</h3>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.loadMentorGitHub()">Refresh</button>
+          <div class="flex-between mb-2" style="gap:0.5rem; flex-wrap:wrap;">
+            <h3 class="text-sm" style="margin:0;">Assigned Teams GitHub Coverage (${teamSummary.length} Teams)</h3>
+            <div class="flex-center" style="gap:0.5rem;">
+              <div class="fx-pill-group" role="group" aria-label="GitHub View Mode">
+                <button type="button" class="fx-pill-tab ${isCards ? 'active' : ''}" id="btnMentorGhCards" onclick="GitHubModule.setMentorGitHubViewMode('cards')"><i data-lucide="layout-grid" width="14"></i> Cards</button>
+                <button type="button" class="fx-pill-tab ${!isCards ? 'active' : ''}" id="btnMentorGhList" onclick="GitHubModule.setMentorGitHubViewMode('list')"><i data-lucide="list" width="14"></i> List</button>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GitHubModule.loadMentorGitHub()">Refresh</button>
+            </div>
           </div>
-          <div class="table-wrap">
+          <div class="team-cards-grid mentor-gh-cards-wrap" style="display:${isCards ? 'grid' : 'none'};">
+            ${teamSummary.map(t => `
+              <div class="team-card-item">
+                <div class="team-card-head">
+                  <span class="team-card-avatar mono">${Utils.escapeHtml(t.teamId)}</span>
+                  <span class="badge badge-amber">${Utils.escapeHtml(t.department)}</span>
+                </div>
+                <div>
+                  <h4 class="team-card-title">${Utils.escapeHtml(t.leaderName)}</h4>
+                  <div class="team-card-meta mt-1">
+                    <div>Repos Linked: <span class="badge ${t.connectedRepositories === t.allocatedGames && t.allocatedGames > 0 ? 'badge-green' : 'badge-blue'}">${t.connectedRepositories} / ${t.allocatedGames}</span></div>
+                    <div>Total Commits: <span class="badge ${t.totalCommits > 0 ? 'badge-green' : 'badge-slate'} mono">${t.totalCommits}</span></div>
+                  </div>
+                </div>
+                <div class="team-card-badges">
+                  ${(t.repositories || []).length ? (t.repositories || []).map(r => `<span class="badge badge-slate mono" title="${Utils.escapeHtml(r.fullName)}">${Utils.escapeHtml(r.gameId)}: ${r.commitCount || 0}</span>`).join(' ') : '<span class="text-xs text-muted">No repositories linked</span>'}
+                </div>
+              </div>`).join('') || '<div class="text-muted text-sm">No assigned teams.</div>'}
+          </div>
+          <div class="table-wrap mentor-gh-list-wrap" style="display:${isCards ? 'none' : 'block'};">
             <table>
               <thead><tr><th>Team</th><th>Leader</th><th>Dept</th><th>Repositories Linked</th><th>Per-Repo Commits</th><th>Total Commits</th></tr></thead>
               <tbody>
@@ -609,7 +644,30 @@ window.GitHubModule = (() => {
         </div>
         <div class="surface-card mb-2" style="padding:1.2rem;">
           <h3 class="text-sm mb-2">Linked Game Repositories (${repos.length})</h3>
-          <div class="table-wrap">
+          <div class="team-cards-grid mentor-gh-cards-wrap" style="display:${isCards ? 'grid' : 'none'};">
+            ${repos.map(r => `
+              <div class="team-card-item">
+                <div class="team-card-head">
+                  <span class="team-card-avatar mono">${Utils.escapeHtml(r.teamId)}</span>
+                  <span class="badge badge-purple mono">${Utils.escapeHtml(r.gameId)}</span>
+                </div>
+                <div>
+                  <h4 class="team-card-title">${Utils.escapeHtml(r.gameTitle || r.fullName)}</h4>
+                  <div class="team-card-meta mt-1">
+                    <div><a href="${Utils.escapeHtml(r.htmlUrl)}" target="_blank" rel="noopener noreferrer" class="mono text-xs">${Utils.escapeHtml(r.fullName)}</a></div>
+                    <div>Branch: <strong class="mono">${Utils.escapeHtml(r.defaultBranch)}</strong> · PRs: <strong>${r.pullRequestsSummary?.open || 0}</strong> open / <strong>${r.pullRequestsSummary?.merged || 0}</strong> merged</div>
+                    <div class="text-xs text-muted">${Utils.escapeHtml(r.latestCommit?.message || 'No commits synced yet')}</div>
+                  </div>
+                </div>
+                <div class="team-card-foot">
+                  <div class="team-card-badges">
+                    <span class="badge ${(r.commitCount || 0) > 0 ? 'badge-green' : 'badge-slate'} mono">${r.commitCount || 0} commits</span>
+                    <span class="text-xs text-muted">${r.lastSyncedAt ? new Date(r.lastSyncedAt).toLocaleDateString() : '—'}</span>
+                  </div>
+                </div>
+              </div>`).join('') || '<div class="text-muted text-sm">None of your assigned teams have connected GitHub repositories yet.</div>'}
+          </div>
+          <div class="table-wrap mentor-gh-list-wrap" style="display:${isCards ? 'none' : 'block'};">
             <table>
               <thead><tr><th>Team</th><th>Game</th><th>Repository</th><th>Branch</th><th>Commits</th><th>PRs</th><th>Latest Commit</th><th>Last Synced</th></tr></thead>
               <tbody>
@@ -1337,6 +1395,7 @@ window.GitHubModule = (() => {
     syncRepo,
     disconnectRepo,
     openRepoActivityModal,
+    setMentorGitHubViewMode,
     loadMentorGitHub,
     loadAdminGitHub,
     renderAdminLeaderboardRows,

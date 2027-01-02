@@ -4,6 +4,17 @@ window.MonitoringModule = (() => {
   let eventSource = null;
   let pollTimer = null;
   let activeMode = null; // 'team' | 'mentor' | 'admin'
+  let mentorViewMode = 'cards';
+
+  function setMentorViewMode(mode) {
+    mentorViewMode = mode === 'list' ? 'list' : 'cards';
+    document.getElementById('btnMentorMonCards')?.classList.toggle('active', mentorViewMode === 'cards');
+    document.getElementById('btnMentorMonList')?.classList.toggle('active', mentorViewMode === 'list');
+    const cEl = document.getElementById('mentorMonCardsWrap');
+    const lEl = document.getElementById('mentorMonListWrap');
+    if (cEl) cEl.style.display = mentorViewMode === 'cards' ? 'block' : 'none';
+    if (lEl) lEl.style.display = mentorViewMode === 'list' ? 'block' : 'none';
+  }
 
   function disconnectStream() {
     if (eventSource) {
@@ -127,20 +138,48 @@ window.MonitoringModule = (() => {
           `).join('')}
         </div>
       ` : '';
+      const sparkBars = (vals, color) => {
+        const arr = (vals && vals.length ? vals : [0, 0, 0, 0, 0]).slice(0, 8);
+        const maxV = Math.max(1, ...arr);
+        const bw = Math.floor(84 / Math.max(1, arr.length));
+        const rects = arr.map((v, i) => {
+          const h = Math.max(3, Math.round((Number(v || 0) / maxV) * 26));
+          return `<rect x="${i * (bw + 2)}" y="${28 - h}" width="${Math.max(4, bw - 2)}" height="${h}" rx="2" fill="${color}" opacity="${v > 0 ? '0.92' : '0.22'}" />`;
+        }).join('');
+        return `<svg width="96" height="28" viewBox="0 0 96 28" aria-hidden="true" style="flex-shrink:0;">${rects}</svg>`;
+      };
+      const sparkLine = (vals, color) => {
+        const arr = (vals && vals.length >= 2 ? vals : [0, 0, 0, 0]).slice(0, 10);
+        const maxV = Math.max(1, ...arr);
+        const pts = arr.map((v, i) => `${Math.round((i / Math.max(1, arr.length - 1)) * 90 + 3)},${Math.round(25 - (Number(v || 0) / maxV) * 20)}`).join(' ');
+        return `<svg width="96" height="28" viewBox="0 0 96 28" aria-hidden="true" style="flex-shrink:0;"><polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pts}" /></svg>`;
+      };
+      const opSeries = teams.map(t => t.operationalCompletionPct || 0);
+      const delSeries = teams.map(t => t.milestones?.delayed || 0);
+      const ghSeries = teams.map(t => t.githubEventCount || (t.githubConnected ? 1 : 0));
+      const revSeries = teams.map(t => (t.submissionStatus === 'Submitted' || t.submissionStatus === 'Under Review') ? 1 : 0);
+      const evSeries = teams.map(t => t.evaluationStatus === 'Finalized' ? 0 : 1);
+
       el.innerHTML = `
-        <div class="flex-between mb-2">
-          <h3 class="text-sm">Assigned Teams Live Monitoring</h3>
-          <span class="badge badge-blue" id="mentorLiveStatusBadge">Live</span>
+        <div class="flex-between mb-2" style="gap:0.5rem; flex-wrap:wrap;">
+          <h3 class="text-sm" style="margin:0;">Assigned Teams Live Monitoring</h3>
+          <div class="flex-center" style="gap:0.5rem;">
+            <div class="fx-pill-group" role="group" aria-label="Monitoring View Mode">
+              <button type="button" class="fx-pill-tab ${mentorViewMode === 'cards' ? 'active' : ''}" id="btnMentorMonCards" onclick="MonitoringModule.setMentorViewMode('cards')"><i data-lucide="layout-grid" width="14"></i> Cards</button>
+              <button type="button" class="fx-pill-tab ${mentorViewMode === 'list' ? 'active' : ''}" id="btnMentorMonList" onclick="MonitoringModule.setMentorViewMode('list')"><i data-lucide="list" width="14"></i> List</button>
+            </div>
+            <span class="badge badge-blue" id="mentorLiveStatusBadge">Live</span>
+          </div>
         </div>
         <div class="grid-5 mb-2">
-          <div class="surface-card" style="padding:0.9rem;"><div class="text-xs text-muted">ASSIGNED TEAMS</div><div class="stat-value mt-1">${ov.totalTeams || 0}</div><div class="text-xs text-muted">Avg Op: ${avgOp}%</div></div>
-          <div class="surface-card" style="padding:0.9rem;"><div class="text-xs text-muted">DELAYED MILESTONES</div><div class="stat-value mt-1" style="color:var(--accent-rose);">${ov.delayedMilestoneTeams || 0}</div></div>
-          <div class="surface-card" style="padding:0.9rem;"><div class="text-xs text-muted">GITHUB CONNECTED</div><div class="stat-value mt-1">${ov.githubConnectedTeams || 0}</div></div>
-          <div class="surface-card" style="padding:0.9rem;"><div class="text-xs text-muted">AWAITING REVIEW</div><div class="stat-value mt-1" style="color:var(--accent-blue);">${ov.awaitingReviewTeams || 0}</div></div>
-          <div class="surface-card" style="padding:0.9rem;"><div class="text-xs text-muted">PENDING EVALS</div><div class="stat-value mt-1">${ov.pendingEvaluations || 0}</div></div>
+          <div class="surface-card flex-between" style="padding:0.9rem; gap:0.5rem;"><div><div class="text-xs text-muted">ASSIGNED TEAMS</div><div class="stat-value mt-1">${ov.totalTeams || 0}</div><div class="text-xs text-muted">Avg Op: ${avgOp}%</div></div>${sparkLine(opSeries, '#C88A1E')}</div>
+          <div class="surface-card flex-between" style="padding:0.9rem; gap:0.5rem;"><div><div class="text-xs text-muted">DELAYED MILESTONES</div><div class="stat-value mt-1" style="color:var(--accent-rose);">${ov.delayedMilestoneTeams || 0}</div></div>${sparkBars(delSeries, '#EF4444')}</div>
+          <div class="surface-card flex-between" style="padding:0.9rem; gap:0.5rem;"><div><div class="text-xs text-muted">GITHUB CONNECTED</div><div class="stat-value mt-1">${ov.githubConnectedTeams || 0}</div></div>${sparkBars(ghSeries, '#10B981')}</div>
+          <div class="surface-card flex-between" style="padding:0.9rem; gap:0.5rem;"><div><div class="text-xs text-muted">AWAITING REVIEW</div><div class="stat-value mt-1" style="color:var(--accent-blue);">${ov.awaitingReviewTeams || 0}</div></div>${sparkBars(revSeries, '#3B82F6')}</div>
+          <div class="surface-card flex-between" style="padding:0.9rem; gap:0.5rem;"><div><div class="text-xs text-muted">PENDING EVALS</div><div class="stat-value mt-1">${ov.pendingEvaluations || 0}</div></div>${sparkBars(evSeries, '#DFAC44')}</div>
         </div>
-        ${cardsHtml}
-        <div class="table-wrap mb-2">
+        <div id="mentorMonCardsWrap" style="display:${mentorViewMode === 'cards' ? 'block' : 'none'};">${cardsHtml}</div>
+        <div id="mentorMonListWrap" class="table-wrap mb-2" style="display:${mentorViewMode === 'list' ? 'block' : 'none'};">
           <table>
             <thead><tr><th>Team</th><th>Leader</th><th>Tasks</th><th>Delayed MS</th><th>Operational %</th><th>Faculty %</th><th>GitHub</th><th>Submission</th><th>Eval</th><th>Inspect</th></tr></thead>
             <tbody>
@@ -240,6 +279,7 @@ window.MonitoringModule = (() => {
   return {
     ensureTeamStream: () => startStream('team'),
     disconnectStream,
+    setMentorViewMode,
     loadTeamMonitoring,
     loadMentorMonitoring,
     loadAdminMonitoring
