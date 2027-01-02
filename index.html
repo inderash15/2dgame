@@ -149,32 +149,46 @@
         <div class="hero-grid-subtle" aria-hidden="true"></div>
         <div class="container">
           <div class="hero">
-            <p class="hero-kicker hero-anim hero-anim-1" id="heroInstitutionLabel"><span class="kicker-pulse" aria-hidden="true"></span>School of Intelligent Systems &amp; Data Science — 2D Game Event</p>
-            <h1 class="hero-anim hero-anim-2"><span class="hero-light">Discover Your Team's</span><br><span class="hero-bold hero-gradient-text">2D Game Orbit</span></h1>
-            <p class="subtitle hero-anim hero-anim-3">1,750 Unique Concepts · Dynamic Team Roster · Seeded Intelligent Allocation</p>
+            <div class="hero-split">
+              <div class="hero-copy-col">
+                <p class="hero-kicker hero-anim hero-anim-1" id="heroInstitutionLabel"><span class="kicker-pulse" aria-hidden="true"></span>School of Intelligent Systems &amp; Data Science — 2D Game Event</p>
+                <h1 class="hero-anim hero-anim-2"><span class="hero-light">Discover Your Team's</span><br><span class="hero-bold hero-gradient-text">2D Game Orbit</span></h1>
+                <p class="subtitle hero-anim hero-anim-3">1,750 Unique Concepts · Dynamic Team Roster · Seeded Intelligent Allocation</p>
 
-            <div class="hero-cta-row hero-anim hero-anim-4">
-              <button type="button" class="btn btn-secondary btn-pill hero-btn-glow" onclick="App.navigate('library')">Explore Catalog</button>
-              <button type="button" class="btn btn-primary btn-pill hero-btn-shine" onclick="App.navigate('lookup')">Team Portal <i data-lucide="arrow-right" width="15"></i></button>
+                <div class="hero-cta-row hero-anim hero-anim-4">
+                  <button type="button" class="btn btn-primary btn-pill hero-btn-gold" onclick="App.navigate('library')"><i data-lucide="rocket" width="15"></i> Explore Catalog <i data-lucide="arrow-right" width="15"></i></button>
+                  <button type="button" class="btn btn-secondary btn-pill hero-btn-glass" onclick="App.navigate('lookup')"><i data-lucide="users" width="15"></i> Team Portal</button>
+                </div>
+              </div>
+
+              <div class="hero-visual-col" aria-hidden="true">
+                <div class="hero-orbit-stage">
+                  <img src="./Futuristic Gold-Accented Gaming Controller.png" alt="" class="hero-controller-img" />
+                </div>
+              </div>
             </div>
 
             <form class="hero-search-box hero-anim hero-anim-5" onsubmit="UserPortal.handleHeroLookup(event)">
               <i data-lucide="search" width="17" class="hero-search-icon"></i>
               <input type="text" id="heroTeamInput" placeholder="Enter Team ID (e.g., T001, T050)..." aria-label="Team ID" required />
-              <button type="submit" class="btn btn-primary btn-pill">Find My Games</button>
+              <button type="submit" class="btn btn-primary btn-pill hero-btn-gold">Find My Games <i data-lucide="arrow-right" width="14"></i></button>
             </form>
 
             <div class="stats-grid" style="text-align:left;">
               <div class="stat-card">
+                <div class="stat-icon-circle"><i data-lucide="gamepad-2" width="20"></i></div>
                 <div><div class="stat-value" id="homeStatGames">0</div><div class="stat-label">Unique 2D Games</div></div>
               </div>
               <div class="stat-card">
+                <div class="stat-icon-circle"><i data-lucide="users" width="20"></i></div>
                 <div><div class="stat-value" id="homeStatTeams">0</div><div class="stat-label">Registered Teams</div></div>
               </div>
               <div class="stat-card">
+                <div class="stat-icon-circle"><i data-lucide="trophy" width="20"></i></div>
                 <div><div class="stat-value" id="homeStatAllocated">0</div><div class="stat-label">Allocated Games</div></div>
               </div>
               <div class="stat-card">
+                <div class="stat-icon-circle"><i data-lucide="bar-chart-2" width="20"></i></div>
                 <div><div class="stat-value" id="homeStatPublishStatus" style="font-size:1.15rem;">Draft</div><div class="stat-label">Publication Status</div></div>
               </div>
             </div>
@@ -310,32 +324,52 @@
 
     <!-- SECTION 2: TEAM LEADER PORTAL -->
     <section id="section-lookup" class="page-section">
-      <div class="container" style="padding-top:1.8rem;">
-        <div id="lookupSearchHeader" class="no-print" style="max-width:500px; margin:2.2rem auto 1.25rem;">
-          <div class="glass-card" style="padding:2rem;">
-            <div class="flex-center mb-2">
-              <div class="brand-icon"><i data-lucide="crosshair"></i></div>
+      <div class="container" style="padding-top:1.5rem; padding-bottom:2rem;">
+        <div id="lookupSearchHeader" class="no-print">
+          <div class="auth-split-stage">
+            <div class="auth-split-grid">
               <div>
-                <h1 style="font-size:1.45rem; margin:0;">Team Leader Portal</h1>
-                <p class="text-muted text-xs" style="margin:0.15rem 0 0;">Enter your Team ID (e.g., T050) to view your published game allocation, announcements, and progress status.</p>
+                <span class="auth-split-eyebrow"><i data-lucide="shield-check" width="14"></i> Secure Team Access</span>
+                <h1 class="auth-split-title">Team Leader<span>Portal</span></h1>
+                <p class="auth-split-sub">Enter your Team ID (e.g., T050) to view your published game allocation, announcements, and progress status.</p>
+                <div class="auth-split-visual" aria-hidden="true">
+                  <img src="./Futuristic Gold-Accented Gaming Controller.png" alt="" class="hero-controller-img" />
+                </div>
+                <div class="auth-split-tagline">Together for a Greater Gaming Experience</div>
               </div>
-            </div>
 
-            <form onsubmit="UserPortal.handleLookupSubmit(event)">
-              <div class="form-group">
-                <label class="form-label">Team ID (e.g., T001)</label>
-                <input type="text" id="lookupTeamInput" class="form-control" autocomplete="username" placeholder="e.g., T050" required />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Team Access Code (Optional in Local Demo)</label>
-                <input type="password" id="lookupAccessCode" class="form-control" autocomplete="current-password" placeholder="Required if enforced in Settings" />
-              </div>
-              <button type="submit" class="btn btn-primary" style="width:100%;"><i data-lucide="search" width="16"></i> Find My Games</button>
-            </form>
+              <div class="auth-split-card">
+                <div class="auth-card-badge-wrap">
+                  <div class="auth-card-badge"><i data-lucide="gamepad-2" width="26"></i></div>
+                </div>
+                <h2 style="font-size:1.55rem; margin:0 0 0.25rem;">Team Leader Portal</h2>
+                <p class="text-muted text-xs" style="margin:0 0 1.25rem;">Sign in to view your team's games</p>
 
-            <div class="flex-between mt-2 text-xs text-muted">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="UserPortal.clearLookup()">Reset</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="App.navigate('faq')"><i data-lucide="help-circle" width="14"></i> FAQ &amp; Help Center</button>
+                <form onsubmit="UserPortal.handleLookupSubmit(event)">
+                  <div class="auth-input-row">
+                    <i data-lucide="users" width="17"></i>
+                    <input type="text" id="lookupTeamInput" autocomplete="username" placeholder="Team ID (e.g., T001, T050)" aria-label="Team ID" required />
+                    <span class="auth-input-hint mono">e.g. T001</span>
+                  </div>
+                  <div class="auth-input-row">
+                    <i data-lucide="lock" width="17"></i>
+                    <input type="password" id="lookupAccessCode" autocomplete="current-password" placeholder="Team Access Code (Optional in Local Demo)" aria-label="Team Access Code" />
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-pill hero-btn-gold" style="width:100%; padding:0.72rem 1.2rem; font-size:0.92rem;">
+                    <i data-lucide="search" width="16"></i> Find My Games <i data-lucide="arrow-right" width="15"></i>
+                  </button>
+                </form>
+
+                <div class="auth-card-footer-pills">
+                  <button type="button" class="btn btn-secondary btn-pill btn-sm" onclick="UserPortal.clearLookup()"><i data-lucide="rotate-ccw" width="13"></i> Reset</button>
+                  <button type="button" class="btn btn-secondary btn-pill btn-sm" onclick="App.navigate('faq')"><i data-lucide="help-circle" width="13"></i> FAQ &amp; Help Center</button>
+                </div>
+
+                <div class="auth-security-note">
+                  <i data-lucide="shield-check" width="14" style="color:#B87B14;"></i>
+                  <span>Your team data is secure with <strong>SoISDS GAMEHUB</strong></span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1390,23 +1424,49 @@
          SECTION 8: TEAM LEADER AUTHENTICATION (LOGIN & ACTIVATION)
          ==================================================================== -->
     <section id="section-team-auth" class="page-section">
-      <div class="container" style="padding-top:2.8rem; max-width:540px;">
-        <div class="glass-card" style="padding:2rem;">
-          <div class="flex-center mb-2">
-            <div class="brand-icon" style="width:38px;height:38px;border-radius:10px;background:var(--btn-primary-bg);color:var(--btn-primary-fg);display:grid;place-items:center;"><i data-lucide="folder-kanban"></i></div>
+      <div class="container" style="padding-top:1.5rem; padding-bottom:2rem;">
+        <div class="auth-split-stage">
+          <div class="auth-split-grid">
             <div>
-              <h2 style="font-size:1.4rem;">Team Leader Workspace Access</h2>
-              <p class="text-muted text-xs">Authenticated team workspace for tasks, GitHub App, submissions & evaluations</p>
+              <span class="auth-split-eyebrow"><i data-lucide="shield-check" width="14"></i> Secure Team Access</span>
+              <h1 class="auth-split-title">Team Leader<span>Workspace Access</span></h1>
+              <p class="auth-split-sub">Authenticated team workspace for tasks, GitHub App, submissions &amp; evaluations.</p>
+              <div class="auth-split-visual" aria-hidden="true">
+                <img src="./Futuristic Gold-Accented Gaming Controller.png" alt="" class="hero-controller-img" />
+              </div>
+              <div class="auth-split-tagline">Together for a Greater Gaming Experience</div>
             </div>
-          </div>
 
-          <div id="teamLoginBox">
-            <div class="alert-box alert-info mb-2" style="font-size:0.78rem;"><div>First time signing in? Enter your <strong>Team ID</strong> and your <strong>University Register Number or Roll number</strong> as the password. You can set a custom password anytime inside your workspace.</div></div>
-            <form onsubmit="TeamAuthModule.handleLogin(event)">
-              <div class="form-group"><label class="form-label">Team ID (e.g., T050)</label><input type="text" id="teamLoginId" class="form-control" autocomplete="username" placeholder="e.g., T001" required /></div>
-              <div class="form-group"><label class="form-label">Register Number / Password</label><input type="password" id="teamLoginPassword" class="form-control" autocomplete="current-password" placeholder="Register No (e.g., 24CSD014) or password" required /></div>
-              <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">Open Team Workspace</button>
-            </form>
+            <div class="auth-split-card">
+              <div class="auth-card-badge-wrap">
+                <div class="auth-card-badge"><i data-lucide="folder-kanban" width="24"></i></div>
+              </div>
+              <h2 style="font-size:1.45rem; margin:0 0 0.25rem;">Team Leader Workspace</h2>
+              <p class="text-muted text-xs" style="margin:0 0 1rem;">Sign in to manage your team's project</p>
+
+              <div id="teamLoginBox" style="text-align:left;">
+                <div class="alert-box alert-info mb-2" style="font-size:0.75rem;"><div>First time signing in? Enter your <strong>Team ID</strong> and your <strong>University Register Number or Roll number</strong> as the password. You can set a custom password anytime inside your workspace.</div></div>
+                <form onsubmit="TeamAuthModule.handleLogin(event)">
+                  <div class="auth-input-row">
+                    <i data-lucide="users" width="17"></i>
+                    <input type="text" id="teamLoginId" autocomplete="username" placeholder="Team ID (e.g., T001, T050)" aria-label="Team ID" required />
+                    <span class="auth-input-hint mono">e.g. T001</span>
+                  </div>
+                  <div class="auth-input-row">
+                    <i data-lucide="lock" width="17"></i>
+                    <input type="password" id="teamLoginPassword" autocomplete="current-password" placeholder="Register No (e.g., 24CSD014) or password" aria-label="Register Number or Password" required />
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-pill hero-btn-gold" style="width:100%; padding:0.72rem 1.2rem; font-size:0.92rem;">
+                    Open Team Workspace <i data-lucide="arrow-right" width="15"></i>
+                  </button>
+                </form>
+              </div>
+
+              <div class="auth-security-note">
+                <i data-lucide="shield-check" width="14" style="color:#B87B14;"></i>
+                <span>Your team data is secure with <strong>SoISDS GAMEHUB</strong></span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
