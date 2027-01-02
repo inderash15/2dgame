@@ -575,6 +575,178 @@ html.dark .auth-input-hint { color: #F5CE75; }
   font-size: 0.74rem;
   color: var(--text-muted);
 }
+
+/* --- Obsidian + White Split Login Card (Faculty Mentor & HOD Portals) --- */
+.portal-split-card {
+  max-width: 960px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid rgba(200, 138, 30, 0.28);
+  box-shadow: 0 24px 52px -18px rgba(20, 17, 11, 0.24);
+  background: var(--bg-surface);
+}
+@media (max-width: 860px) {
+  .portal-split-card { grid-template-columns: minmax(0, 1fr); }
+  .portal-dark-visual { display: none; }
+  .portal-dark-side { padding: 1.5rem !important; }
+}
+.portal-dark-side {
+  position: relative;
+  padding: 2.15rem 2rem;
+  background:
+    radial-gradient(ellipse 85% 55% at 80% 18%, rgba(223, 172, 68, 0.26), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 30% 92%, rgba(223, 172, 68, 0.22), transparent 65%),
+    linear-gradient(155deg, #11100E 0%, #1D1810 60%, #2A1F0D 100%);
+  color: #FAF7F0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  overflow: hidden;
+}
+.portal-dark-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.portal-dark-brand-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #F5CE75 0%, #DFAC44 100%);
+  color: #141311;
+  display: grid;
+  place-items: center;
+}
+.portal-dark-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 206, 117, 0.45);
+  background: rgba(245, 206, 117, 0.10);
+  color: #F5CE75;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.85rem;
+}
+.portal-dark-title {
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1.1;
+  margin: 0 0 0.7rem;
+  color: #FFFFFF;
+}
+.portal-dark-title span {
+  display: block;
+  color: #F5CE75;
+}
+.portal-dark-sub {
+  font-size: 0.86rem;
+  color: #D4CCB8;
+  line-height: 1.5;
+  margin: 0;
+  max-width: 310px;
+}
+.portal-dark-accent-bar {
+  width: 34px;
+  height: 4px;
+  border-radius: 999px;
+  background: #F5CE75;
+  margin-top: 1rem;
+}
+.portal-dark-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: auto;
+}
+.portal-dark-visual img {
+  width: 100%;
+  max-width: 230px;
+  height: auto;
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.65));
+}
+.portal-dark-pedestal {
+  width: 78%;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(245, 206, 117, 0.65) 0%, rgba(200, 138, 30, 0.12) 70%, transparent 100%);
+}
+.portal-form-side {
+  padding: 2.15rem 2.25rem;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+@media (max-width: 560px) {
+  .portal-form-side { padding: 1.5rem 1.25rem; }
+}
+.portal-form-badge {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  margin: 0 auto 0.85rem;
+  background: linear-gradient(135deg, #F5CE75 0%, #DFAC44 100%);
+  color: #141311;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 22px -6px rgba(200, 138, 30, 0.45);
+}
+.portal-form-head {
+  text-align: center;
+  margin-bottom: 1.35rem;
+}
+.portal-form-head h2 {
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 0 0 0.35rem;
+}
+.portal-form-head h2 span { color: #B87B14; }
+html.dark .portal-form-head h2 span { color: #F5CE75; }
+.portal-form-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.32rem;
+}
+.portal-form-label-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+.portal-form-label-row label svg { color: #C88A1E; }
+.portal-info-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-top: 1.1rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 14px;
+  background: rgba(223, 172, 68, 0.10);
+  border: 1px solid rgba(200, 138, 30, 0.24);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
 @keyframes heroFloat {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-7px); }
